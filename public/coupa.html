@@ -333,77 +333,13 @@
         }
         .modal-btn:hover { background: #1C4046; }
 
-        /* 🦖 TROCA PARA VALE BASE METAIS: um T-rex vem correndo na direção do "Vale", que foge.
-           O T-rex arrasta o "Vale Base Metais" amarrado numa corda, solta ele no lugar certo
-           e segue correndo atrás do "Vale". */
-        .cena-trex { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
-        .cena-trex .placa {
-            position: absolute; margin: 0; white-space: normal;
-            will-change: transform;
+        /* ⌨️ TROCA DE EMPRESA: o nome é digitado ("Vale" -> "Vale Base Metais") ou apagado letra por letra */
+        .hero-empresa.digitando::after {
+            content: ''; display: inline-block; width: 0.06em; height: 0.85em; margin-left: 0.06em;
+            vertical-align: -0.05em; background: var(--cor-empresa);
+            animation: cursor-pisca 0.9s steps(1) infinite;
         }
-        .cena-trex .placa::before { visibility: hidden; }
-        .cena-trex .placa.pousou { animation: placa-pousa 0.45s cubic-bezier(.3,1.6,.5,1); }
-        @keyframes placa-pousa {
-            0% { transform: translateX(0) scale(1.06, 0.9); }
-            60% { transform: translateX(0) scale(0.97, 1.04); }
-            100% { transform: translateX(0) scale(1); }
-        }
-        .cena-trex .fujao { position: absolute; margin: 0; transform-origin: 50% 100%; will-change: transform; }
-        .cena-trex .fujao::before { visibility: hidden; }
-        .cena-trex .susto {
-            position: absolute; font-weight: 800; color: var(--amarelo);
-            font-size: 2.4rem; line-height: 1; opacity: 0;
-        }
-        .cena-trex .susto.mostra { animation: susto 0.5s ease-out forwards; }
-        @keyframes susto { 0% { scale: 0.4; } 40% { scale: 1.3; } 100% { scale: 1; } }
-
-        .cena-trex .corda { position: absolute; left: 0; top: 0; overflow: visible; }
-        .cena-trex .corda path { fill: none; stroke: #C9A26B; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 7 4; }
-
-        .cena-trex .trex { position: absolute; will-change: transform; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.35)); }
-        .trex .corpo { animation: trex-balanca 0.26s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-        .trex .perna { transform-box: fill-box; transform-origin: 50% 0; }
-        .trex .perna-frente { animation: trex-passo 0.26s ease-in-out infinite alternate; }
-        .trex .perna-tras { animation: trex-passo 0.26s ease-in-out infinite alternate-reverse; }
-        .trex .braco { transform-box: fill-box; transform-origin: 0 0; animation: trex-braco 0.13s ease-in-out infinite alternate; }
-        .trex .boca { transform-box: fill-box; transform-origin: 0 0; animation: trex-boca 0.4s ease-in-out infinite alternate; }
-        @keyframes trex-balanca { from { transform: translateY(0) rotate(-0.8deg); } to { transform: translateY(-4px) rotate(0.8deg); } }
-        @keyframes trex-passo { from { transform: rotate(-24deg); } to { transform: rotate(22deg); } }
-        @keyframes trex-braco { from { transform: rotate(-20deg); } to { transform: rotate(25deg); } }
-        @keyframes trex-boca { from { transform: rotate(0deg); } to { transform: rotate(11deg); } }
-
-        /* 🧔 VOLTA PARA VALE: um senhor de barba branca e terno empurra o "Base", que gruda no "Metais",
-           e leva o "BaseMetais" para trás do painel. Perto do painel ele solta um "Faz o L!". */
-        .cena-trex .palavra { position: absolute; margin: 0; white-space: nowrap; will-change: transform; }
-        .cena-trex .palavra::before { display: none; }
-        .cena-trex .empurrador { position: absolute; will-change: transform; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.35)); }
-        .empurrador .corpo { animation: pres-balanca 0.36s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-        .empurrador .perna { transform-box: fill-box; transform-origin: 50% 0; }
-        .empurrador .perna-frente { animation: pres-passo 0.36s ease-in-out infinite alternate; }
-        .empurrador .perna-tras { animation: pres-passo 0.36s ease-in-out infinite alternate-reverse; }
-        @keyframes pres-balanca { from { transform: translateY(0); } to { transform: translateY(-3px); } }
-        @keyframes pres-passo { from { transform: rotate(-20deg); } to { transform: rotate(18deg); } }
-        .cena-trex .fala {
-            position: absolute; padding: 10px 16px; border-radius: 16px;
-            background: #fff; color: #C8102E; font-weight: 800; font-size: 1.35rem; white-space: nowrap;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
-            transform-origin: 85% 100%; scale: 0; opacity: 0;
-        }
-        .cena-trex .fala::after {
-            content: ''; position: absolute; right: 18px; bottom: -10px;
-            border: 10px solid transparent; border-top-color: #fff; border-bottom: 0;
-        }
-        .cena-trex .fala.mostra { animation: fala-aparece 0.4s cubic-bezier(.3,1.6,.5,1) forwards; }
-        @keyframes fala-aparece { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
-        .cena-trex .fala.some { animation: fala-some 0.3s ease-in forwards; }
-        @keyframes fala-some { from { scale: 1; opacity: 1; } to { scale: 0.8; opacity: 0; } }
-
-        .cena-trex .poeira {
-            position: absolute; width: 16px; height: 16px; border-radius: 50%;
-            background: rgba(230, 220, 200, 0.55);
-            animation: poeira 0.6s ease-out forwards;
-        }
-        @keyframes poeira { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: translate(-18px, -14px) scale(1.8); } }
+        @keyframes cursor-pisca { 50% { opacity: 0; } }
 
         @media (prefers-reduced-motion: reduce) {
             .hero-status::before { animation: none !important; }
@@ -688,6 +624,7 @@
             MEU_PORTAL = EMPRESAS[chave].portal;
             document.body.dataset.empresa = chave;
             const heroEmpresa = document.getElementById('hero-empresa');
+            pararDigitacao();
             if (heroEmpresa) heroEmpresa.textContent = EMPRESAS[chave].nome;
             const radio = document.querySelector(`input[name="empresa"][value="${chave}"]`);
             if (radio) radio.checked = true;
@@ -696,359 +633,42 @@
             if (btnPedidos) btnPedidos.style.display = MEU_PORTAL === 'coupa' ? '' : 'none';
         }
 
-        // 🦖 Vale -> Vale Base Metais: o T-rex corre atrás do "Vale" arrastando o "Vale Base Metais" na corda
-        const TREX_SVG = `
-<svg viewBox="0 0 264 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="trex-pele" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#566541"/>
-      <stop offset="0.55" stop-color="#7A8A52"/>
-      <stop offset="1" stop-color="#C2B888"/>
-    </linearGradient>
-    <linearGradient id="trex-perna" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#6B7B4A"/>
-      <stop offset="1" stop-color="#4A5638"/>
-    </linearGradient>
-    <linearGradient id="trex-perna-longe" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3B4530"/>
-      <stop offset="1" stop-color="#262D1F"/>
-    </linearGradient>
-  </defs>
-  <g class="corpo">
-    <!-- perna de trás (mais longe, mais escura) -->
-    <g class="perna perna-tras" fill="url(#trex-perna-longe)" stroke="#1E2418" stroke-width="1.2" stroke-linejoin="round">
-      <path d="M96 58 C120 52 134 72 127 94 C125 104 123 114 122 121 L133 139 L146 139 L149 145 L118 145 L120 139 L113 123 C112 112 112 104 111 98 C101 86 94 74 96 58 Z"/>
-      <path d="M144 139 l7 4 l-5 2 z M136 139 l6 4 l-5 2 z" fill="#D8CFB0"/>
-    </g>
-
-    <!-- corpo, cauda e pescoço -->
-    <path d="M2 52 C40 42 80 34 112 32 C140 28 166 32 184 42 C192 46 198 48 204 46
-             L206 64 C196 68 184 78 166 86 C146 94 120 90 104 80 C80 68 42 60 2 54 Z"
-          fill="url(#trex-pele)" stroke="#1E2418" stroke-width="1.4" stroke-linejoin="round"/>
-    <!-- listras nas costas -->
-    <g stroke="#2C3423" stroke-width="3" stroke-linecap="round" opacity="0.7" fill="none">
-      <path d="M150 33 q2 8 -2 14"/><path d="M134 31 q2 9 -2 16"/><path d="M118 32 q2 9 -2 16"/>
-      <path d="M100 34 q2 8 -2 14"/><path d="M82 37 q2 7 -2 12"/><path d="M64 41 q1 6 -2 10"/><path d="M46 45 q1 4 -1 8"/>
-    </g>
-    <!-- músculo da coxa visível no corpo -->
-    <path d="M100 52 C112 46 128 50 132 64" stroke="#2C3423" stroke-width="1.5" fill="none" opacity="0.6"/>
-
-    <!-- bracinho com duas garras -->
-    <path class="braco" d="M178 70 q5 7 12 8 m0 0 l4 -2 m-4 2 l3 4" stroke="#3A4430" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- mandíbula (abre e fecha) -->
-    <g class="boca">
-      <path d="M204 52 L248 44 C252 46 250 52 244 54 L212 62 C206 62 203 58 204 52 Z" fill="#8F8660" stroke="#1E2418" stroke-width="1.2" stroke-linejoin="round"/>
-      <path d="M214 56 l3 -5 l2 5 l3 -6 l2 5 l3 -6 l2 5 l3 -6 l2 5 l3 -5 l2 4" fill="#EFE8D2" stroke="none"/>
-    </g>
-    <!-- crânio -->
-    <path d="M196 38 C204 26 222 22 244 25 L256 28 C262 30 262 38 257 41 L248 44 L204 53 C198 50 194 44 196 38 Z"
-          fill="url(#trex-pele)" stroke="#1E2418" stroke-width="1.4" stroke-linejoin="round"/>
-    <path d="M212 50 l2 5 l2 -5 l3 6 l2 -6 l3 6 l2 -6 l3 6 l2 -6 l3 5 l2 -5 l3 4 l2 -4" fill="#EFE8D2"/>
-    <path d="M208 44 C214 38 222 38 226 42" stroke="#2C3423" stroke-width="1.5" fill="none" opacity="0.7"/>
-    <path d="M216 29 Q224 24 233 28" stroke="#1E2418" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <circle cx="225" cy="32" r="2.8" fill="#E0A020"/>
-    <circle cx="225.6" cy="32" r="1.3" fill="#0D0F0A"/>
-    <circle cx="252" cy="31" r="1.4" fill="#1E2418"/>
-
-    <!-- perna da frente -->
-    <g class="perna perna-frente" fill="url(#trex-perna)" stroke="#1E2418" stroke-width="1.2" stroke-linejoin="round">
-      <path d="M104 58 C130 52 144 72 137 96 C135 106 133 116 132 123 L143 140 L156 140 L159 146 L128 146 L130 140 L123 125 C122 114 122 106 121 100 C110 88 102 76 104 58 Z"/>
-      <path d="M112 66 C120 64 128 72 128 84" stroke="#2C3423" stroke-width="1.4" fill="none" opacity="0.6"/>
-      <path d="M154 140 l7 4 l-5 2 z M146 140 l6 4 l-5 2 z" fill="#D8CFB0"/>
-    </g>
-  </g>
-</svg>`;
-
-        let trexRodando = false;
-        function escolherEmpresa(chave) {
+        // ⌨️ Troca de empresa com o nome sendo digitado/apagado no título
+        let timerDigitacao = null;
+        function pararDigitacao() {
+            clearTimeout(timerDigitacao); timerDigitacao = null;
+            const h1 = document.getElementById('hero-empresa');
+            if (h1) h1.classList.remove('digitando');
+        }
+        // Vai do texto atual até o alvo: apaga até sobrar o começo em comum e digita o resto
+        function digitarPara(alvo) {
+            const h1 = document.getElementById('hero-empresa');
             const semAnimacao = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (trexRodando) return;
-            if (chave === empresaAtual || semAnimacao) { trocarEmpresa(chave); return; }
-            if (chave === 'vale_base_metais') correrTrex(() => trocarEmpresa(chave));
-            else if (chave === 'vale') empurrarBaseMetais(() => trocarEmpresa(chave));
-            else trocarEmpresa(chave);
-        }
-
-        // 🧔 Vale Base Metais -> Vale: senhor de barba branca empurra o "BaseMetais" para trás do painel
-        const PRESIDENTE_SVG = `
-<svg viewBox="0 0 110 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g class="corpo">
-    <g class="perna perna-tras">
-      <path d="M40 98 L34 140 L44 141 L50 100 Z" fill="#18223A"/>
-      <path d="M30 138 h18 q5 0 5 5 v3 h-24 z" fill="#111"/>
-    </g>
-    <!-- paletó, inclinado para frente (empurrando) -->
-    <path d="M38 52 C46 46 62 46 70 54 L66 100 L36 102 C32 86 32 66 38 52 Z" fill="#22304F"/>
-    <path d="M56 50 L64 52 L58 76 Z" fill="#F4F4F4"/>
-    <path d="M59 54 L62 55 L60 72 L57 74 Z" fill="#C8102E"/>
-    <path d="M48 52 L58 76 L52 66 Z" fill="#1A2540"/>
-    <!-- braço de trás -->
-    <path d="M60 58 L94 64 L94 71 L58 68 Z" fill="#1A2540"/>
-    <circle cx="97" cy="67.5" r="5" fill="#D9A27E"/>
-    <!-- cabeça -->
-    <circle cx="64" cy="32" r="15" fill="#E2AE88"/>
-    <path d="M50 34 C48 22 54 16 62 16 C56 18 52 24 53 32 Z" fill="#BDBDBD"/>
-    <path d="M52 22 C58 15 70 15 76 21 C70 18 60 18 52 24 Z" fill="#D6D6D6"/>
-    <!-- barba branca -->
-    <path d="M52 34 C52 44 58 52 66 52 C74 52 80 46 80 36 C76 40 72 42 66 42 C60 42 56 40 52 34 Z" fill="#ECECEC"/>
-    <path d="M64 40 C68 38 74 38 77 40 C74 42 68 43 64 40 Z" fill="#DCDCDC"/>
-    <path d="M67 41 q4 2 8 0" stroke="#8A4B3A" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    <path d="M77 30 q4 3 1 6" stroke="#B07A5C" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    <path d="M66 26 q4 -2 8 0" stroke="#7A7A7A" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <circle cx="71" cy="29.5" r="1.5" fill="#2A1A12"/>
-    <circle cx="57" cy="33" r="3" fill="#D9A27E"/>
-    <!-- braço da frente -->
-    <path d="M58 60 L96 70 L96 78 L56 70 Z" fill="#22304F"/>
-    <path d="M94 69 l4 0 l0 10 l-4 -1 z" fill="#F4F4F4"/>
-    <circle cx="101" cy="74" r="5.5" fill="#E2AE88"/>
-    <g class="perna perna-frente">
-      <path d="M48 98 L50 140 L60 140 L60 100 Z" fill="#1F2A44"/>
-      <path d="M46 138 h18 q5 0 5 5 v3 h-24 z" fill="#111"/>
-    </g>
-  </g>
-</svg>`;
-
-        function empurrarBaseMetais(aoSumir) {
-            trexRodando = true;
-            const hero = document.querySelector('.hero');
-            const foto = document.querySelector('.foto-lado');
-            const h1 = document.getElementById('hero-empresa');
-            const rHero = hero.getBoundingClientRect();
-            const fonte = parseFloat(getComputedStyle(h1).fontSize);
-
-            // posição de cada palavra do título atual ("Vale Base Metais")
-            const no = h1.firstChild, texto = no.textContent;
-            const caixa = (ini, fim) => {
-                const r = document.createRange(); r.setStart(no, ini); r.setEnd(no, fim);
-                const b = r.getBoundingClientRect();
-                return { left: b.left - rHero.left, top: b.top - rHero.top, width: b.width, height: b.height };
-            };
-            const iBase = texto.indexOf('Base'), iMetais = texto.indexOf('Metais');
-            const pVale = caixa(0, 4), pBase = caixa(iBase, iBase + 4), pMetais = caixa(iMetais, iMetais + 6);
-
-            const cena = document.createElement('div');
-            cena.className = 'cena-trex';
-            hero.appendChild(cena);
-            const palavra = (txt, p) => {
-                const el = document.createElement('div');
-                el.className = 'hero-empresa palavra'; el.textContent = txt;
-                Object.assign(el.style, { left: p.left + 'px', top: p.top + 'px' });
-                cena.appendChild(el); return el;
-            };
-            const elVale = palavra('Vale', pVale);
-            const elMetais = palavra('Metais', pMetais);
-            const elBase = palavra('Base', pBase);
-
-            const pres = document.createElement('div');
-            pres.className = 'empurrador';
-            pres.innerHTML = PRESIDENTE_SVG;
-            const alt = Math.max(90, fonte * 1.8), larg = alt * 110 / 160;
-            const chao = pBase.top + pBase.height * 0.92;
-            Object.assign(pres.style, { width: larg + 'px', height: alt + 'px', top: (chao - alt) + 'px' });
-            cena.insertBefore(pres, elVale);                          // passa por trás do "Vale"
-            const maoX = larg * 0.97;                                  // ponta das mãos, em relação ao boneco
-
-            const fala = document.createElement('div');
-            fala.className = 'fala'; fala.textContent = 'Faz o L!';
-            fala.style.top = (chao - alt - 48) + 'px';
-            cena.appendChild(fala);
-
-            h1.style.color = 'transparent';
-            h1.style.minHeight = h1.offsetHeight + 'px';   // no celular o título cai de 2 para 1 linha: segura a altura até o fim da cena
-
-            const heroLeft = hero.offsetLeft, borda = foto.clientWidth - heroLeft;   // borda do painel, em coordenadas do .hero
-            const inicio = -heroLeft - larg - 20;
-            const vAndar = 0.34, vEmpurrar = 0.24;
-            // se "Metais" está em outra linha (celular), ele pula para o lado do "Base" quando o empurrão começa
-            const mesmaLinha = Math.abs(pMetais.top - pBase.top) < 4;
-            let t0 = null, xAtual = inicio, ultimo = null, encostou = false, falou = false, sumiu = false, pulo = null;
-
-            function quadro(agora) {
-                if (t0 === null) { t0 = agora; ultimo = agora; }
-                const dt = agora - ultimo; ultimo = agora;
-                const mao = xAtual + maoX;
-
-
-                xAtual += (encostou ? vEmpurrar : vAndar) * dt;
-                pres.style.transform = `translateX(${xAtual}px)`;
-                fala.style.left = (xAtual + larg * 0.62 - fala.offsetWidth) + 'px';   // balão à esquerda da cabeça, sem cortar no painel
-
-                if (!encostou && mao >= pBase.left) {
-                    encostou = true;
-                    if (!mesmaLinha) pulo = agora;
-                }
-                if (encostou && !sumiu) {
-                    const baseX = mao - pBase.left;
-                    elBase.style.transform = `translateX(${baseX}px)`;
-                    const fimBase = pBase.left + baseX + pBase.width;
-                    if (mesmaLinha) {
-                        const metaisX = Math.max(0, fimBase - pMetais.left);
-                        elMetais.style.transform = `translateX(${metaisX}px)`;
-                    } else {
-                        // pulinho de "Metais" até grudar no "Base"
-                        const k = Math.min(1, (agora - pulo) / 350);
-                        const dx = (fimBase - pMetais.left) * k + (1 - k) * 0;
-                        const dy = (pBase.top - pMetais.top) * k - Math.sin(Math.PI * k) * 30;
-                        elMetais.style.transform = `translate(${k < 1 ? dx : fimBase - pMetais.left}px, ${dy}px)`;
-                    }
-                    // "Faz o L!" quando chega perto do painel
-                    if (!falou && mao >= borda - fonte * 2.2) {
-                        falou = true;
-                        fala.classList.add('mostra');
-                    }
-                    // "BaseMetais" sumiu atrás do painel: troca a empresa e ele segue andando
-                    if (pBase.left + baseX >= borda) {
-                        sumiu = true;
-                        elBase.remove(); elMetais.remove();
-                        aoSumir();
-                    }
-                }
-                if (sumiu && xAtual > borda + 10) {
-                    h1.style.color = ''; h1.style.minHeight = '';
-                    cena.remove();
-                    trexRodando = false;
-                    return;
-                }
-                if (falou && xAtual + larg * 0.62 > borda && !fala.classList.contains('some')) {   // cabeça passou para trás do painel
-                    fala.classList.add('some');
-                }
-                requestAnimationFrame(quadro);
-            }
-            requestAnimationFrame(quadro);
-        }
-
-
-        function correrTrex(aoPousar) {
-            trexRodando = true;
-            const hero = document.querySelector('.hero');
-            const foto = document.querySelector('.foto-lado');
-            const h1 = document.getElementById('hero-empresa');
-
-            // Onde o "Vale Base Metais" tem que parar: mede o título com o texto novo e volta
-            const textoAntes = h1.textContent;
-            h1.textContent = EMPRESAS.vale_base_metais.nome;
-            const destino = { left: h1.offsetLeft, top: h1.offsetTop, width: h1.offsetWidth, height: h1.offsetHeight };
-            h1.textContent = textoAntes;
-            const origem = { left: h1.offsetLeft, top: h1.offsetTop, width: h1.offsetWidth, height: h1.offsetHeight };
-
-            // Tamanho do texto "Vale" (sem a barrinha de cima)
-            const medida = document.createRange(); medida.selectNodeContents(h1);
-            const rTexto = medida.getBoundingClientRect(), rHero = hero.getBoundingClientRect();
-            const vale = { left: rTexto.left - rHero.left, top: rTexto.top - rHero.top, width: rTexto.width, height: rTexto.height };
-
-            const cena = document.createElement('div');
-            cena.className = 'cena-trex';
-            hero.appendChild(cena);
-
-            // "Vale" que vai fugir (cópia exata do título); o título real fica invisível
-            const fujao = h1.cloneNode(true);
-            fujao.removeAttribute('id'); fujao.className = 'hero-empresa fujao';
-            Object.assign(fujao.style, { left: origem.left + 'px', top: origem.top + 'px', width: origem.width + 'px' });
-            cena.appendChild(fujao);
-            const susto = document.createElement('div');
-            susto.className = 'susto'; susto.textContent = '!';
-            Object.assign(susto.style, { left: (vale.left + vale.width + 10) + 'px', top: (vale.top + vale.height * 0.05) + 'px' });
-            cena.appendChild(susto);
-
-            // "Vale Base Metais" amarrado na corda
-            const placa = document.createElement('h1');
-            placa.className = 'hero-empresa placa';
-            placa.textContent = EMPRESAS.vale_base_metais.nome;
-            Object.assign(placa.style, { left: destino.left + 'px', top: destino.top + 'px', width: destino.width + 'px' });
-            cena.appendChild(placa);
-            const larguraPlaca = (() => { const r = document.createRange(); r.selectNodeContents(placa); return r.getBoundingClientRect().width; })();
-
-            const corda = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            corda.setAttribute('class', 'corda'); corda.setAttribute('width', '1'); corda.setAttribute('height', '1');
-            const cordaPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            corda.appendChild(cordaPath); cena.appendChild(corda);
-
-            const trex = document.createElement('div');
-            trex.className = 'trex';
-            trex.innerHTML = TREX_SVG;
-            const fonte = parseFloat(getComputedStyle(h1).fontSize);
-            const altTrex = Math.max(90, fonte * 1.9), largTrex = altTrex * 264 / 150;
-            Object.assign(trex.style, { width: largTrex + 'px', height: altTrex + 'px' });
-            const chao = vale.top + vale.height * 0.92;               // pés do T-rex na linha de base do "Vale"
-            trex.style.top = (chao - altTrex) + 'px';
-            cena.appendChild(trex);
-
-            h1.style.color = 'transparent';
-
-            // Linha do tempo (px por ms)
-            const CORDA = Math.max(60, fonte * 0.9);
-            const larguraFoto = foto.clientWidth, heroLeft = hero.offsetLeft;
-            const inicio = -heroLeft - largTrex - 20;                  // T-rex fora da tela, à esquerda
-            const soltar = destino.left + larguraPlaca + CORDA;        // posição do T-rex quando a placa chega no lugar
-            const fim = larguraFoto - heroLeft + 40;                   // T-rex saiu pela direita
-            const vTrex = 0.42, vVale = 0.75;
-            const fugaEm = vale.left - largTrex * 0.9;                // T-rex chegando perto: o "Vale" se assusta
-            const placaTop = destino.top;
-            let t0 = null, fugiuEm = null, pousou = false, ultimaPoeira = 0;
-
-            function desenharCorda(x1, y1, x2, y2) {
-                const meioX = (x1 + x2) / 2, caida = Math.min(40, Math.abs(x2 - x1) * 0.25);
-                cordaPath.setAttribute('d', `M${x1} ${y1} Q${meioX} ${Math.max(y1, y2) + caida} ${x2} ${y2}`);
-            }
-
-            function quadro(agora) {
-                if (t0 === null) t0 = agora;
-                const t = agora - t0;
-                const x = inicio + vTrex * t;
-                trex.style.transform = `translateX(${x}px)`;
-                const engateX = x + largTrex * 0.02, engateY = chao - altTrex * 0.64;   // ponta da cauda
-
-                // poeira nos pés
-                if (t - ultimaPoeira > 110 && x > -heroLeft - 20) {
-                    ultimaPoeira = t;
-                    const p = document.createElement('div');
-                    p.className = 'poeira';
-                    p.style.left = (x + largTrex * 0.5) + 'px'; p.style.top = (chao - 12) + 'px';
-                    cena.appendChild(p); setTimeout(() => p.remove(), 650);
-                }
-
-                // placa: presa na corda até chegar no lugar
-                if (!pousou) {
-                    const placaX = Math.min(x - CORDA - larguraPlaca, destino.left) - destino.left;
-                    placa.style.transform = `translateX(${placaX}px)`;
-                    const pontaX = destino.left + placaX + larguraPlaca + 6;
-                    const pontaY = placaTop + (destino.height - fonte * 0.2) * 0.62;
-                    desenharCorda(pontaX, pontaY, engateX, engateY);
-                    if (x >= soltar) {
-                        pousou = true;
-                        placa.style.transform = 'translateX(0)';
-                        placa.classList.add('pousou');
-                        aoPousar();
-                    }
+            if (!h1 || semAnimacao) { if (h1) h1.textContent = alvo; return; }
+            pararDigitacao();
+            h1.classList.add('digitando');
+            const passo = () => {
+                const atual = h1.textContent;
+                let comum = 0;
+                while (comum < atual.length && comum < alvo.length && atual[comum] === alvo[comum]) comum++;
+                if (atual.length > comum) {
+                    h1.textContent = atual.slice(0, -1);                  // apagando
+                    timerDigitacao = setTimeout(passo, 55);
+                } else if (atual.length < alvo.length) {
+                    h1.textContent = alvo.slice(0, atual.length + 1);     // digitando
+                    timerDigitacao = setTimeout(passo, alvo[atual.length] === ' ' ? 140 : 85);
                 } else {
-                    // corda solta, arrastando atrás do T-rex
-                    desenharCorda(engateX - CORDA * 1.1, chao - 4, engateX, engateY);
+                    timerDigitacao = setTimeout(() => h1.classList.remove('digitando'), 700);
                 }
-
-                // "Vale": susto, pulinho e fuga para a direita
-                if (fugiuEm === null && x >= fugaEm) { fugiuEm = t; susto.style.opacity = '1'; susto.classList.add('mostra'); }
-                if (fugiuEm !== null) {
-                    const tf = t - fugiuEm;
-                    if (tf < 380) {
-                        const pulo = Math.sin(Math.PI * tf / 380) * 38;
-                        fujao.style.transform = `translateY(${-pulo}px) rotate(-6deg)`;
-                        susto.style.transform = `translateY(${-pulo}px)`;
-                    } else {
-                        const dx = vVale * (tf - 380);
-                        fujao.style.transform = `translateX(${dx}px) skewX(-12deg)`;
-                        susto.style.transform = `translateX(${dx}px)`;
-                        susto.style.opacity = String(Math.max(0, 1 - (tf - 380) / 500));
-                    }
-                }
-
-                if (x < fim) { requestAnimationFrame(quadro); return; }
-                // fim: limpa a cena e devolve o título de verdade
-                h1.style.color = '';
-                cena.remove();
-                trexRodando = false;
-            }
-            requestAnimationFrame(quadro);
+            };
+            passo();
+        }
+        function escolherEmpresa(chave) {
+            if (!EMPRESAS[chave]) return;
+            const h1 = document.getElementById('hero-empresa');
+            const textoNaTela = h1 ? h1.textContent : '';
+            trocarEmpresa(chave);
+            if (h1) { h1.textContent = textoNaTela; digitarPara(EMPRESAS[chave].nome); }
         }
 
         function trocarEmpresa(chave) {
