@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
-const { criarFilaPlanilhaGeral } = require('../lib/cache-planilhas');
+const { criarFilaPlanilhaGeral, versaoDe } = require('../lib/cache-planilhas');
 
 const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
 
@@ -28,6 +28,7 @@ test('separacao de planilhas: planilha_vale.html nao recebe dados da Anmyna', ()
     const context = {
         pedidosPlanilhaPorCliente,
         planilhaGeral: criarFilaPlanilhaGeral(),
+        versaoDe,
         bot_socket_id: botId,
         obterPrintsParaCotacoes: () => ({}),
         obterErrosParaCotacoes: () => ({}),

@@ -1142,6 +1142,8 @@
         let baseAnmynaCompleta = {};
         let abaAtiva = "";
         let registrosOriginais = [];
+        let versaoAnmyna = null;       // versão do arquivo que a tela já mostra (o servidor responde "sem mudança")
+        let assinaturaAnmyna = null;
         let registrosFiltrados = [];
         
         let filtroVendedorAtivo = new Set();
@@ -1200,7 +1202,8 @@
             const icon = document.getElementById('icon-refresh');
             if (icon) icon.classList.add('fa-spin');
             
-            socket.emit('solicitar_planilha_anmyna_json');
+            // manda a versão que já tem: se o arquivo não mudou, o servidor não manda tudo de novo
+            socket.emit('solicitar_planilha_anmyna_json', { versao: versaoAnmyna });
             
             // Fallback via API caso socket demore
             setTimeout(() => {
@@ -1220,10 +1223,12 @@
             if (icon) icon.classList.remove('fa-spin');
 
             if (!res.sucesso) {
-                assinaturaAnmyna = null;
+                versaoAnmyna = null;
                 document.getElementById('tbody-anmyna').innerHTML = `<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 30px;"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(res.erro)}</td></tr>`;
                 return;
             }
+            if (res.sem_mudanca) return;
+            versaoAnmyna = res.versao || null;
             processarDadosRecebidos(res.dados);
         });
 
@@ -1231,7 +1236,6 @@
             carregarBancoDados();
         });
 
-        let assinaturaAnmyna = null;
         function processarDadosRecebidos(dados) {
             // A atualização automática (a cada 15s) quase sempre traz o mesmo conteúdo:
             // sem mudança, a tabela e a rolagem ficam como estão.

@@ -28,7 +28,7 @@ const atividadeUsuarios = criarAtividade({ arquivo: path.join(__dirname, 'portal
 setInterval(() => atividadeUsuarios.gravar(), 15 * 1000).unref();
 const { criarEmails, CSP_HTML_EMAIL } = require('./lib/emails');
 const donoCotacao = require('./lib/dono-cotacao');
-const { criarCacheArquivoJson, criarFilaPlanilhaGeral } = require('./lib/cache-planilhas');
+const { criarCacheArquivoJson, criarFilaPlanilhaGeral, versaoDe } = require('./lib/cache-planilhas');
 const { criarDavRespostas, mesclarNcms } = require('./lib/dav-respostas');
 const { criarFinanceiro } = require('./lib/financeiro');
 const { criarCotabot } = require('./lib/cotabot');
@@ -59,7 +59,10 @@ app.use(cors({
     methods: ["GET", "POST"]
 }));
 
-const io = new Server(server, { maxHttpBufferSize: 1e8, 
+const io = new Server(server, { maxHttpBufferSize: 1e8,
+    // Comprime só mensagens grandes: a planilha geral (~6,5 MB de JSON) viaja com ~1,8 MB.
+    // Nível 1 (rápido): no teste com a planilha real custou o mesmo tempo que mandar sem comprimir.
+    perMessageDeflate: { threshold: 64 * 1024, zlibDeflateOptions: { level: 1 } },
     cors: { 
         origin: process.env.ALLOWED_ORIGIN || '*',
         methods: ["GET", "POST"]
@@ -1556,14 +1559,23 @@ io.on('connection', (socket) => {
         const ehPlanilhaGeral = reqInfo.tela === 'planilha_vale' && podeVerPlanilhaGeral &&
             !dados.apenas_meu_vendedor && !dados.vendedor_filtro && !dados.numero_exato;
         if (ehPlanilhaGeral) {
+            // o navegador diz qual versão já tem: se for a atual, recebe só "sem mudança" em vez da planilha inteira
+            const versaoDoCliente = typeof dados.versao === 'string' ? dados.versao : null;
+            delete dados.versao;
             const ultima = planilhaGeral.ultima();
-            if (ultima) socket.emit('retorno_planilha_json', { ...ultima, clientId: socket.id, do_cache: true });
+            if (ultima) {
+                socket.emit('retorno_planilha_json', ultima.versao === versaoDoCliente
+                    ? { sucesso: true, sem_mudanca: true, versao: ultima.versao, clientId: socket.id }
+                    : { ...ultima.dados, versao: ultima.versao, clientId: socket.id, do_cache: true });
+            }
             if (!bot_socket_id) {
                 pedidosPlanilhaPorCliente.delete(socket.id);
                 if (!ultima) socket.emit('retorno_planilha_json', { sucesso: false, erro: "O Robô está offline." });
                 return;
             }
-            if (planilhaGeral.entrar(socket.id)) io.to(bot_socket_id).emit('comando_carregar_planilha_json', dados);
+            if (planilhaGeral.entrar(socket.id, ultima ? ultima.versao : versaoDoCliente)) {
+                io.to(bot_socket_id).emit('comando_carregar_planilha_json', dados);
+            }
             return;
         }
 
@@ -1652,10 +1664,15 @@ io.on('connection', (socket) => {
                 // Planilha geral: a mesma leitura serve a todos que estavam esperando, e fica guardada
                 if (reqInfo && reqInfo.tela === 'planilha_vale' && !reqInfo.vendedor_filtro && !reqInfo.apenas_meu_vendedor) {
                     const { clientId, ...semCliente } = dados;
-                    const ids = new Set([clientId, ...planilhaGeral.receber(semCliente)]);
-                    for (const id of ids) {
+                    const versao = semCliente.sucesso ? versaoDe(semCliente) : null;
+                    const destinos = new Map(planilhaGeral.receber(semCliente, versao));
+                    if (!destinos.has(clientId)) destinos.set(clientId, null);
+                    // quem já tem esta versão recebe só "sem mudança": a planilha inteira não viaja de novo
+                    for (const [id, versaoDoCliente] of destinos) {
                         pedidosPlanilhaPorCliente.delete(id);
-                        io.to(id).emit('retorno_planilha_json', { ...semCliente, clientId: id });
+                        io.to(id).emit('retorno_planilha_json', versao && versaoDoCliente === versao
+                            ? { sucesso: true, sem_mudanca: true, versao, clientId: id }
+                            : { ...semCliente, versao, clientId: id });
                     }
                     return;
                 }
@@ -1679,7 +1696,9 @@ io.on('connection', (socket) => {
             return socket.emit('retorno_planilha_anmyna_json', { sucesso: false, erro: 'Acesso não autorizado às planilhas.' });
         }
         cacheAnmyna.ler()
-            .then(json => socket.emit('retorno_planilha_anmyna_json', { sucesso: true, dados: json }))
+            .then(({ json, versao }) => socket.emit('retorno_planilha_anmyna_json', dados && dados.versao === versao
+                ? { sucesso: true, sem_mudanca: true, versao }      // o navegador já tem esta versão
+                : { sucesso: true, dados: json, versao }))
             .catch(err => {
                 if (err.code === 'ENOENT') {
                     return socket.emit('retorno_planilha_anmyna_json', { sucesso: false, erro: 'Arquivo PLANILHA-ANMYNA.JSON não encontrado.' });
@@ -2420,7 +2439,7 @@ app.get('/api/planilha-anmyna', (req, res) => {
         return res.status(403).json({ sucesso: false, erro: 'Acesso não autorizado às planilhas.' });
     }
     cacheAnmyna.ler()
-        .then(json => res.json(json))
+        .then(({ json }) => res.json(json))
         .catch(err => {
             if (err.code === 'ENOENT') return res.status(404).json({ sucesso: false, erro: 'Arquivo PLANILHA-ANMYNA.JSON não encontrado.' });
             res.status(500).json({ sucesso: false, erro: err.message });
