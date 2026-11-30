@@ -52,8 +52,10 @@ test('preserva menu, painel, robôs e coluna NF da versão boa 43b6c21', () => {
         ['    <div id="modal-sync-nf"', '    <script src=', 'cc523831931eead5a8868d8fd2cc920208c70d39d48f635a55551d40b028549b'],
         // b34566a: manterTipo. 86bfde6: sessionAtual sobe para o início da página. Sincronização, conferência e 61ab1b9 mudam o bloco.
         // 6f0f5b4: seletor de vendedores (ligarSeletorVendedores, lerVendedores, definirVendedores, htmlSeletorVendedores)
-        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '07ff2707f9bdd4e640f71beb70dc5bb2ce6f775612d90ccdfd0fd73e1723d7a8'],
-        ['        window.pageCota = 0;', '    // Add logic for global search', '5867e3e29e2e3a5fd01256be82324722f5388dd05c7d10d5344329b09f1890ff']
+        // perf(planilhas): um pedido só ao abrir; "Atualizar" e erro zeram a assinatura dos dados
+        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', 'acedb9e06b14ecab03add3f60092b40e8971680d95fc409ec5afc126178985b0'],
+        // perf(planilhas): resposta igual à anterior não redesenha a tabela nem zera os filtros
+        ['        window.pageCota = 0;', '    // Add logic for global search', 'f1b62836a52fe7bf0e4716430accc90817233796c8315a8f76e0ab7554e1c288']
     ];
     for (const [start, end, expected] of blocks) {
         const from = source.indexOf(start);

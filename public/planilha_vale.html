@@ -1293,7 +1293,7 @@
             tbody.appendChild(tr);
         }
 
-        window.addEventListener('DOMContentLoaded', () => { carregarBancoDados(true); 
+        window.addEventListener('DOMContentLoaded', () => {
             adicionarLinhaPedidoManual();
         });
 
@@ -1560,7 +1560,7 @@
         }
         
         // Fechar o menu filtro ao clicar fora
-        window.addEventListener('DOMContentLoaded', () => { carregarBancoDados(true); 
+        window.addEventListener('DOMContentLoaded', () => {
             document.addEventListener('click', (e) => {
                 const menu = document.getElementById('menu-filtro-coluna');
                 if (menu && menu.style.display === 'block' && !e.target.closest('#menu-filtro-coluna') && !e.target.closest('.col-header-filter')) {
@@ -1571,6 +1571,7 @@
 
         function carregarBancoDados(silencioso = false) {
             if (!silencioso) {
+                window.assinaturaBanco = null;   // a tabela vira "Carregando...": a resposta tem que redesenhar
                 document.getElementById('tbody-bd-cota').innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>`;
                 document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="7" style="padding: 20px; text-align: center; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>`;
             }
@@ -1860,13 +1861,22 @@
 
         socket.on('retorno_planilha_json', (res) => {
             if (!res.sucesso) {
+                window.assinaturaBanco = null;
                 document.getElementById('tbody-bd-cota').innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #e5534b;">Erro: ${escHtml(res.erro)}</td></tr>`;
                 document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="7" style="padding: 20px; text-align: center; color: #e5534b;">Erro: ${escHtml(res.erro)}</td></tr>`;
                 return;
             }
 
-            window.dadosBanco.cotacoes = (res.cotacoes || []).filter(c => c && c.ORIGEM_PLANILHA !== 'anmyna');
-            window.dadosBanco.pedidos = res.pedidos || [];
+            const cotacoes = (res.cotacoes || []).filter(c => c && c.ORIGEM_PLANILHA !== 'anmyna');
+            const pedidos = res.pedidos || [];
+            // A atualização automática (a cada 10s) quase sempre traz o mesmo conteúdo:
+            // sem mudança, a tabela, os filtros e a rolagem ficam como estão.
+            const assinatura = JSON.stringify([cotacoes, pedidos]);
+            if (assinatura === window.assinaturaBanco) return;
+            window.assinaturaBanco = assinatura;
+
+            window.dadosBanco.cotacoes = cotacoes;
+            window.dadosBanco.pedidos = pedidos;
             
             aplicarFiltroGlobal();
 

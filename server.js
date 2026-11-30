@@ -28,6 +28,7 @@ const atividadeUsuarios = criarAtividade({ arquivo: path.join(__dirname, 'portal
 setInterval(() => atividadeUsuarios.gravar(), 15 * 1000).unref();
 const { criarEmails, CSP_HTML_EMAIL } = require('./lib/emails');
 const donoCotacao = require('./lib/dono-cotacao');
+const { criarCacheArquivoJson, criarFilaPlanilhaGeral } = require('./lib/cache-planilhas');
 const { criarDavRespostas, mesclarNcms } = require('./lib/dav-respostas');
 const { criarFinanceiro } = require('./lib/financeiro');
 const { criarCotabot } = require('./lib/cotabot');
@@ -544,6 +545,10 @@ function obterCotacoesAnmynaFormatadas(vendedorFiltro) {
     }
 }
 const pedidosPlanilhaPorCliente = new Map();
+// planilha_vale abre na hora com a última leitura do robô; pedidos simultâneos viram uma leitura só
+const planilhaGeral = criarFilaPlanilhaGeral();
+// PLANILHA-ANMYNA.JSON só é relido quando o arquivo muda
+const cacheAnmyna = criarCacheArquivoJson(obterCaminhoPlanilhaAnmyna);
 const dashboardCotacoes = criarDashboardCotacoes({
     sessoes: cofreSessoes, io, obterRobo: () => bot_socket_id,
     obterSocket: id => io.sockets.sockets.get(id)
@@ -1257,6 +1262,8 @@ io.on('connection', (socket) => {
 
     socket.on('disconnect', () => {
         emailsPendentes.delete(socket.id);
+        planilhaGeral.sair(socket.id);
+        if (socket.id === bot_socket_id) planilhaGeral.roboCaiu();
         for (let email in usuarios_logados) {
             if (usuarios_logados[email] === socket.id) delete usuarios_logados[email];
         }
@@ -1509,7 +1516,7 @@ io.on('connection', (socket) => {
         if (dados.antes) extra.antes = dados.antes;
         if (dados.linha_apagada) extra.linha_apagada = dados.linha_apagada;
         fecharPelaResposta(dados.audit_id, dados, Object.keys(extra).length ? extra : null);
-        if (dados.sucesso) io.emit('planilha_atualizada');
+        if (dados.sucesso) { planilhaGeral.invalidar(); io.emit('planilha_atualizada'); }
         if (dados.clientId) {
             io.to(dados.clientId).emit('resposta_acao_linha', dados);
         }
@@ -1542,6 +1549,22 @@ io.on('connection', (socket) => {
         socket.reqPlanilha = reqInfo;
         if (typeof pedidosPlanilhaPorCliente !== 'undefined') {
             pedidosPlanilhaPorCliente.set(socket.id, reqInfo);
+        }
+
+        // Planilha geral (planilha_vale.html): mesma resposta para todos que têm acesso a ela.
+        // Entrega já a última leitura e só pede ao robô se ele não estiver lendo para outra pessoa.
+        const ehPlanilhaGeral = reqInfo.tela === 'planilha_vale' && podeVerPlanilhaGeral &&
+            !dados.apenas_meu_vendedor && !dados.vendedor_filtro && !dados.numero_exato;
+        if (ehPlanilhaGeral) {
+            const ultima = planilhaGeral.ultima();
+            if (ultima) socket.emit('retorno_planilha_json', { ...ultima, clientId: socket.id, do_cache: true });
+            if (!bot_socket_id) {
+                pedidosPlanilhaPorCliente.delete(socket.id);
+                if (!ultima) socket.emit('retorno_planilha_json', { sucesso: false, erro: "O Robô está offline." });
+                return;
+            }
+            if (planilhaGeral.entrar(socket.id)) io.to(bot_socket_id).emit('comando_carregar_planilha_json', dados);
+            return;
         }
 
         if (bot_socket_id) {
@@ -1626,6 +1649,16 @@ io.on('connection', (socket) => {
                 if (dados.cotacoes && Array.isArray(dados.cotacoes)) {
                     dados.cotacoes = dados.cotacoes.filter(c => c && c.ORIGEM_PLANILHA !== 'anmyna');
                 }
+                // Planilha geral: a mesma leitura serve a todos que estavam esperando, e fica guardada
+                if (reqInfo && reqInfo.tela === 'planilha_vale' && !reqInfo.vendedor_filtro && !reqInfo.apenas_meu_vendedor) {
+                    const { clientId, ...semCliente } = dados;
+                    const ids = new Set([clientId, ...planilhaGeral.receber(semCliente)]);
+                    for (const id of ids) {
+                        pedidosPlanilhaPorCliente.delete(id);
+                        io.to(id).emit('retorno_planilha_json', { ...semCliente, clientId: id });
+                    }
+                    return;
+                }
             }
 
             io.to(dados.clientId).emit('retorno_planilha_json', dados);
@@ -1645,18 +1678,15 @@ io.on('connection', (socket) => {
         if (!podeVerPlanilha) {
             return socket.emit('retorno_planilha_anmyna_json', { sucesso: false, erro: 'Acesso não autorizado às planilhas.' });
         }
-        try {
-            const caminho = obterCaminhoPlanilhaAnmyna();
-            if (!fs.existsSync(caminho)) {
-                return socket.emit('retorno_planilha_anmyna_json', { sucesso: false, erro: 'Arquivo PLANILHA-ANMYNA.JSON não encontrado.' });
-            }
-            const conteudo = fs.readFileSync(caminho, 'utf-8');
-            const json = JSON.parse(conteudo);
-            socket.emit('retorno_planilha_anmyna_json', { sucesso: true, dados: json });
-        } catch (err) {
-            console.error('Erro ao ler PLANILHA-ANMYNA.JSON:', err);
-            socket.emit('retorno_planilha_anmyna_json', { sucesso: false, erro: err.message });
-        }
+        cacheAnmyna.ler()
+            .then(json => socket.emit('retorno_planilha_anmyna_json', { sucesso: true, dados: json }))
+            .catch(err => {
+                if (err.code === 'ENOENT') {
+                    return socket.emit('retorno_planilha_anmyna_json', { sucesso: false, erro: 'Arquivo PLANILHA-ANMYNA.JSON não encontrado.' });
+                }
+                console.error('Erro ao ler PLANILHA-ANMYNA.JSON:', err);
+                socket.emit('retorno_planilha_anmyna_json', { sucesso: false, erro: err.message });
+            });
     });
 
     socket.on('comando_editar_linha_anmyna', (dados = {}) => {
@@ -1830,7 +1860,10 @@ io.on('connection', (socket) => {
 
     // O robô (Auto-Pilot) ou o serviço de NF avisam que a planilha mudou: as telas recarregam
     socket.on('planilha_atualizada', () => {
-        if (socket.id === bot_socket_id || socket.id === sync_socket_id) io.to('frontend').emit('planilha_atualizada');
+        if (socket.id === bot_socket_id || socket.id === sync_socket_id) {
+            planilhaGeral.invalidar();
+            io.to('frontend').emit('planilha_atualizada');
+        }
     });
 
     socket.on('pedir_dados_dashboard', (filtros) => {
@@ -1918,7 +1951,7 @@ io.on('connection', (socket) => {
 
     socket.on('retorno_registro_vendedor_cotacao', (dados) => {
         if (doRobo()) fecharPelaResposta(dados.audit_id, dados);
-        if (dados.sucesso) io.emit('planilha_atualizada');
+        if (dados.sucesso) { planilhaGeral.invalidar(); io.emit('planilha_atualizada'); }
         if (dados.clientId) {
             io.to(dados.clientId).emit('resposta_registro_vendedor_cotacao', dados);
         }
@@ -1951,7 +1984,7 @@ io.on('connection', (socket) => {
 
     socket.on('resposta_registro_pedido_manual', (dados) => {
         if (doRobo()) fecharPelaResposta(dados.audit_id, dados);
-        if (dados.sucesso) io.emit('planilha_atualizada');
+        if (dados.sucesso) { planilhaGeral.invalidar(); io.emit('planilha_atualizada'); }
         if (dados.clientId) {
             io.to(dados.clientId).emit('resposta_registro_pedido_manual', dados);
         }
@@ -1998,7 +2031,7 @@ io.on('connection', (socket) => {
 
     socket.on('retorno_registro_cotacao_manual', (dados) => {
         if (doRobo()) fecharPelaResposta(dados.audit_id, dados);
-        if (dados.sucesso) io.emit('planilha_atualizada');
+        if (dados.sucesso) { planilhaGeral.invalidar(); io.emit('planilha_atualizada'); }
         if (dados.clientId) {
             io.to(dados.clientId).emit('resposta_registro_cotacao_manual', dados);
         }
@@ -2386,17 +2419,12 @@ app.get('/api/planilha-anmyna', (req, res) => {
     if (!ficha.admin && !ficha.planilha_access) {
         return res.status(403).json({ sucesso: false, erro: 'Acesso não autorizado às planilhas.' });
     }
-    try {
-        const caminho = obterCaminhoPlanilhaAnmyna();
-        if (!fs.existsSync(caminho)) {
-            return res.status(404).json({ sucesso: false, erro: 'Arquivo PLANILHA-ANMYNA.JSON não encontrado.' });
-        }
-        const conteudo = fs.readFileSync(caminho, 'utf-8');
-        res.setHeader('Content-Type', 'application/json');
-        res.send(conteudo);
-    } catch (err) {
-        res.status(500).json({ sucesso: false, erro: err.message });
-    }
+    cacheAnmyna.ler()
+        .then(json => res.json(json))
+        .catch(err => {
+            if (err.code === 'ENOENT') return res.status(404).json({ sucesso: false, erro: 'Arquivo PLANILHA-ANMYNA.JSON não encontrado.' });
+            res.status(500).json({ sucesso: false, erro: err.message });
+        });
 });
 
 // === ROTA DE SAÚDE EXCLUSIVA PARA O RENDER ===

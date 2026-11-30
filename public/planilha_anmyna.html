@@ -1220,6 +1220,7 @@
             if (icon) icon.classList.remove('fa-spin');
 
             if (!res.sucesso) {
+                assinaturaAnmyna = null;
                 document.getElementById('tbody-anmyna').innerHTML = `<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 30px;"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(res.erro)}</td></tr>`;
                 return;
             }
@@ -1230,7 +1231,13 @@
             carregarBancoDados();
         });
 
+        let assinaturaAnmyna = null;
         function processarDadosRecebidos(dados) {
+            // A atualização automática (a cada 15s) quase sempre traz o mesmo conteúdo:
+            // sem mudança, a tabela e a rolagem ficam como estão.
+            const assinatura = JSON.stringify(dados || {});
+            if (assinatura === assinaturaAnmyna) return;
+            assinaturaAnmyna = assinatura;
             baseAnmynaCompleta = dados || {};
             const abas = Object.keys(baseAnmynaCompleta);
             if (!abas.length) {
