@@ -94,11 +94,25 @@ test('comandos aos robôs: sem acesso aos portais nada chega; com acesso só mod
   operador.socket.emit('comando_direto', { modo: 'extrair_pedidos', portal: 'coupa' });
   assert.deepEqual(await pedidos, { modo: 'extrair_pedidos', portal: 'coupa' });
 
+  // Botão "Pesquisar evento" (Coupa e Vale Base Metals): os números seguem como texto, para o gerenciador validar
+  const pesquisa = event(bot, 'comando_para_robo');
+  operador.socket.emit('comando_direto', { modo: 'pesquisar_eventos', portal: 'vale', eventos: '317680, 317702', clientId: 'x' });
+  assert.deepEqual(await pesquisa, { modo: 'pesquisar_eventos', portal: 'vale', eventos: '317680, 317702' });
+  // 'eventos' só vale para a pesquisa
+  const semEventos = event(bot, 'comando_para_robo');
+  operador.socket.emit('comando_direto', { modo: 'extrair_pedidos', portal: 'coupa', eventos: '1' });
+  assert.deepEqual(await semEventos, { modo: 'extrair_pedidos', portal: 'coupa' });
+
   // Modo fora da lista ('responder' só pela fila) ou portal desconhecido: descartado
   doRobo.length = 0;
   operador.socket.emit('comando_direto', { modo: 'responder', portal: 'coupa', evento: '1' });
   operador.socket.emit('comando_direto', { modo: 'extrair', portal: 'outro' });
   operador.socket.emit('comando_direto', null);
+  // Pesquisa fora do Coupa/Vale, sem números, com números que não são texto ou texto grande demais: descartada
+  operador.socket.emit('comando_direto', { modo: 'pesquisar_eventos', portal: 'me', eventos: '1' });
+  operador.socket.emit('comando_direto', { modo: 'pesquisar_eventos', portal: 'coupa' });
+  operador.socket.emit('comando_direto', { modo: 'pesquisar_eventos', portal: 'coupa', eventos: ['1', '2'] });
+  operador.socket.emit('comando_direto', { modo: 'pesquisar_eventos', portal: 'coupa', eventos: '1,'.repeat(600) });
   await pausa(300);
   assert.deepEqual(comandos(), []);
 
@@ -123,4 +137,12 @@ test('comandos aos robôs: sem acesso aos portais nada chega; com acesso só mod
   operador.socket.emit('comando_direto', { modo: 'extrair', portal: 'coupa' });
   await pausa(200);
   assert.equal(await estadoApos({ evento: 'Lote de Extração', sucesso: true }), 'ocioso');
+  // Pesquisar evento: a tela mostra "pesquisando" e volta a "ocioso" quando o robô conclui
+  const pesquisando = new Promise(resolve => {
+    const ouvir = e => { if (e.estado.status === 'pesquisando') { operador.socket.off('sincronizar_estado', ouvir); resolve(true); } };
+    operador.socket.on('sincronizar_estado', ouvir);
+  });
+  operador.socket.emit('comando_direto', { modo: 'pesquisar_eventos', portal: 'coupa', eventos: '317680' });
+  assert.equal(await pesquisando, true);
+  assert.equal(await estadoApos({ evento: 'Pesquisa de eventos', portal: 'coupa', sucesso: false, erro: '1 de 1 evento(s) sem Word' }), 'ocioso');
 });

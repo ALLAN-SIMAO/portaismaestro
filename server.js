@@ -594,8 +594,12 @@ const pedidosPendentes = new Set();
 const auditPorCliente = new Map();      // `${tipo}:${clientId}` -> id do registro, para respostas sem audit_id
 // comando_direto: portais e campos que as telas (coupa, vale, me, ariba, findes) mandam
 const PORTAIS_COMANDO = new Set(['coupa', 'vale', 'me', 'ariba', 'findes', 'comprasgov', 'arcelormittal']);
-const CAMPOS_COMANDO = ['modo', 'portal', 'evento', 'versao', 'empresas', 'prioridades'];
-const MODOS_AUDITADOS = new Set(['ligar_robo', 'desligar_robo', 'forcar_troca', 'solicitar_parada', 'parar_extracao', 'extrair', 'verificar', 'extrair_pedidos', 'mover_anexos_findes', 'iniciar_findes', 'parar_findes', 'ligar_robo_antigo', 'desligar_robo_antigo']);
+const CAMPOS_COMANDO = ['modo', 'portal', 'evento', 'versao', 'empresas', 'prioridades', 'eventos'];
+const MODOS_AUDITADOS = new Set(['ligar_robo', 'desligar_robo', 'forcar_troca', 'solicitar_parada', 'parar_extracao', 'extrair', 'verificar', 'extrair_pedidos', 'pesquisar_eventos', 'mover_anexos_findes', 'iniciar_findes', 'parar_findes', 'ligar_robo_antigo', 'desligar_robo_antigo']);
+// "Pesquisar evento" (tela do Coupa): só Coupa/Vale Base Metals, e os números só como texto curto.
+// A validação de cada número (só dígitos, até 30) é no gerenciador: nucleo/seguranca.eventos_coupa.
+const PORTAIS_PESQUISA_EVENTOS = new Set(['coupa', 'vale']);
+const EVENTOS_PESQUISA_MAX_CHARS = 1000;
 let syncNfAuditId = null;
 
 // Só quem ainda é admin com sessão válida continua recebendo ao vivo (rebaixado, bloqueado ou expirado sai da sala)
@@ -1091,9 +1095,16 @@ io.on('connection', (socket) => {
         if (!bruto || typeof bruto !== 'object' || !MODOS_AUDITADOS.has(bruto.modo) || !PORTAIS_COMANDO.has(bruto.portal)) return;
         const dados = {};
         for (const campo of CAMPOS_COMANDO) if (bruto[campo] !== undefined) dados[campo] = bruto[campo];
+        if (dados.modo === 'pesquisar_eventos') {
+            if (!PORTAIS_PESQUISA_EVENTOS.has(dados.portal) || typeof dados.eventos !== 'string' ||
+                !dados.eventos.trim() || dados.eventos.length > EVENTOS_PESQUISA_MAX_CHARS) return;
+        } else {
+            delete dados.eventos;
+        }
         if (MODOS_AUDITADOS.has(dados.modo)) {
-            audit('portal', 'robo_' + dados.modo, { portal: dados.portal || null, alvo: dados.evento || null,
-                detalhes: { modo: dados.modo, evento: dados.evento || null }, status: 'sucesso' });
+            audit('portal', 'robo_' + dados.modo, { portal: dados.portal || null, alvo: dados.evento || dados.eventos || null,
+                detalhes: { modo: dados.modo, evento: dados.evento || null, ...(dados.eventos ? { eventos: dados.eventos } : {}) },
+                status: 'sucesso' });
         }
 
         // Só altera o estado GLOBAL (travando a tela) se for Coupa ou Vale
@@ -1110,6 +1121,9 @@ io.on('connection', (socket) => {
                 estado_global.status = 'verificando';
             } else if (dados.modo === 'extrair_pedidos') {
                 estado_global.status = 'extraindo_pedidos';
+            } else if (dados.modo === 'pesquisar_eventos') {
+                // Só com o robô ligado e parado; desligado/ocupado o gerenciador recusa e a tela continua como está
+                if (estado_global.status === 'ocioso') estado_global.status = 'pesquisando';
             } else if (dados.modo === 'solicitar_parada' || dados.modo === 'parar_extracao') {
                 // 👇 A CHAVE MÁGICA PARA A INTERFACE NÃO PISCAR E VOLTAR AO NORMAL 👇
                 estado_global.status = 'parando'; 
