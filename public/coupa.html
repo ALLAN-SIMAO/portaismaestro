@@ -220,11 +220,64 @@
         }
         #txt-status i { color: var(--cor-empresa); }
 
-        /* Extrair, Verificar e Pedidos numa linha só; Responder ocupa a linha de baixo */
-        .grid-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
-        .grid-botoes .btn-base { width: auto; flex: 1 1 0; min-width: 0; padding: 8px 6px; gap: 7px; }
-        .grid-botoes #btn-abrir-res { flex-basis: 100%; }
-        .grid-botoes .btn-base { margin-bottom: 0; }
+        /* AÇÕES: dois grupos com título. O JS troca className e innerHTML dos botões
+           (ex.: "Parar extração"), então o visual vem do grupo e do id, e a dica
+           de cada botão vem do data-dica (sobrevive à troca do innerHTML). */
+        .grupo-acoes { margin: 0 0 14px 0; padding: 0; border: 0; }
+        .grupo-acoes:last-child { margin-bottom: 0; }
+        .grupo-titulo {
+            display: flex; align-items: center; gap: 8px; margin: 0 0 8px 0;
+            font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cinza);
+        }
+        .grupo-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha-forte); opacity: 0.6; }
+
+        /* Rotinas: cartões com ícone em selo, nome e dica */
+        .grid-rotinas { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+        .grid-rotinas .btn-base {
+            margin: 0; min-height: 96px; padding: 12px 8px 10px;
+            flex-direction: column; justify-content: flex-start; gap: 6px;
+            border-radius: 14px; border-color: transparent; background: var(--papel);
+            box-shadow: 0 1px 0 rgba(14, 42, 46, 0.06), 0 1px 3px rgba(14, 42, 46, 0.08);
+            text-align: center; line-height: 1.2;
+            transition: background 0.15s, box-shadow 0.15s, transform 0.15s, color 0.15s;
+        }
+        .grid-rotinas .btn-base i {
+            width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center;
+            border-radius: 11px; font-size: 0.95rem;
+            background: color-mix(in srgb, var(--cor-empresa) 18%, #fff); color: var(--teal-esc);
+            transition: background 0.15s, color 0.15s;
+        }
+        body[data-empresa="vale_base_metais"] .grid-rotinas .btn-base i { color: #7A5B00; }
+        .grid-rotinas .btn-base[data-dica]:not(.btn-stop)::after {
+            content: attr(data-dica); font-size: 0.7rem; font-weight: 600; color: var(--cinza);
+        }
+        .grid-rotinas .btn-base:hover:not(:disabled) {
+            background: #fff; transform: translateY(-1px);
+            box-shadow: 0 2px 0 rgba(14, 42, 46, 0.05), 0 6px 14px rgba(14, 42, 46, 0.12);
+        }
+        .grid-rotinas .btn-base:hover:not(:disabled) i { background: var(--cor-empresa); color: #fff; }
+        .grid-rotinas .btn-base:active:not(:disabled) { transform: translateY(0); }
+        .grid-rotinas .btn-stop i { background: var(--perigo) !important; color: #fff !important; }
+
+        /* Eventos: Pesquisar (contorno) e Responder (principal, amarelo) lado a lado */
+        .grid-eventos { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
+        .grid-eventos .btn-base {
+            margin: 0; min-height: 52px; padding: 8px 12px;
+            justify-content: flex-start; gap: 10px; border-radius: 14px; text-align: left; line-height: 1.2;
+        }
+        .grid-eventos .btn-base i {
+            width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center;
+            border-radius: 9px; font-size: 0.85rem; background: rgba(14, 42, 46, 0.08);
+        }
+        #btn-pesquisar:not(.btn-stop) { background: transparent; border: 1.5px dashed var(--linha-forte); }
+        #btn-pesquisar:not(.btn-stop):hover:not(:disabled) { background: var(--papel); border-style: solid; border-color: var(--cor-empresa); }
+        #btn-abrir-res:not(.btn-stop) { box-shadow: 0 4px 12px rgba(242, 183, 5, 0.35); }
+        #btn-abrir-res i { background: rgba(14, 42, 46, 0.12); }
+        .grupo-acoes .btn-base:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            .grid-rotinas .btn-base, .grid-rotinas .btn-base i { transition: none; }
+            .grid-rotinas .btn-base:hover:not(:disabled) { transform: none; }
+        }
 
         /* LOG E FILAS */
         .terminal-box {
@@ -374,7 +427,7 @@
             .floating-navbar { gap: 2px; padding: 5px 6px; max-width: calc(100vw - 16px); }
             .nav-item { padding: 9px; font-size: 14px; }
             .fila-grid { grid-template-columns: 1fr; }
-            .grid-botoes .btn-base { flex-basis: 100%; }
+            .grid-eventos { grid-template-columns: 1fr; }
             .linha-acoes { grid-template-columns: 1fr; }
         }
     </style>
@@ -463,12 +516,21 @@
                 <div id="conteudo-operacional" style="opacity: 0; pointer-events: none;">
                     <h3 id="txt-status">Módulos</h3>
 
-                    <div class="grid-botoes">
-                        <button id="btn-extrair" class="btn-base" onclick="executarTarefa('extrair')"><i class="fa-solid fa-download"></i> Extrair</button>
-                        <button id="btn-verificar" class="btn-base" onclick="executarTarefa('verificar')"><i class="fa-solid fa-check-double"></i> Verificar</button>
-                        <button id="btn-pedidos" class="btn-base" onclick="executarTarefa('extrair_pedidos')"><i class="fa-solid fa-file-invoice"></i> Pedidos novos</button>
-                        <button id="btn-pesquisar" class="btn-base" onclick="mostrarFormPesquisa()"><i class="fa-solid fa-magnifying-glass"></i> Pesquisar evento</button>
-                        <button id="btn-abrir-res" class="btn-base btn-destaque" onclick="mostrarFormResposta()"><i class="fa-solid fa-bolt"></i> Responder eventos</button>
+                    <div class="grupo-acoes" role="group" aria-labelledby="titulo-rotinas">
+                        <p class="grupo-titulo" id="titulo-rotinas">Rotinas do robô</p>
+                        <div class="grid-rotinas">
+                            <button id="btn-extrair" class="btn-base" data-dica="eventos novos" onclick="executarTarefa('extrair')"><i class="fa-solid fa-download" aria-hidden="true"></i> Extrair</button>
+                            <button id="btn-verificar" class="btn-base" data-dica="status e prazos" onclick="executarTarefa('verificar')"><i class="fa-solid fa-check-double" aria-hidden="true"></i> Verificar</button>
+                            <button id="btn-pedidos" class="btn-base" data-dica="pedidos de compra" onclick="executarTarefa('extrair_pedidos')"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> Pedidos novos</button>
+                        </div>
+                    </div>
+
+                    <div class="grupo-acoes" role="group" aria-labelledby="titulo-eventos">
+                        <p class="grupo-titulo" id="titulo-eventos">Eventos</p>
+                        <div class="grid-eventos">
+                            <button id="btn-pesquisar" class="btn-base" onclick="mostrarFormPesquisa()"><i class="fa-solid fa-magnifying-glass"></i> Pesquisar evento</button>
+                            <button id="btn-abrir-res" class="btn-base btn-destaque" onclick="mostrarFormResposta()"><i class="fa-solid fa-bolt"></i> Responder eventos</button>
+                        </div>
                     </div>
 
                     <div id="area-pesquisa" class="form-container">
