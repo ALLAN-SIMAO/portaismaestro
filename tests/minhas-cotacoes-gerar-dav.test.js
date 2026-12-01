@@ -15,6 +15,8 @@ function setupMinhasCotacoesEnv(options = {}) {
     const elements = {};
     const handlers = {};
     const emitted = [];
+    const docListeners = {};
+    const anexados = [];
 
     let blobCaptured = null;
 
@@ -44,8 +46,8 @@ function setupMinhasCotacoesEnv(options = {}) {
                 if (selector === '.chk-filtro-marca') return elements._chkMarcas || [];
                 return [];
             },
-            addEventListener() {},
-            body: { appendChild() {} },
+            addEventListener(tipo, fn) { docListeners[tipo] = fn; },
+            body: { appendChild(el) { anexados.push(el); } },
             createElement(tag) {
                 if (tag === 'a') {
                     return {
@@ -59,9 +61,11 @@ function setupMinhasCotacoesEnv(options = {}) {
                         }
                     };
                 }
-                return {};
+                const el = { style: {}, attrs: {}, removido: false, setAttribute(k, v) { this.attrs[k] = v; }, remove() { this.removido = true; } };
+                return el;
             }
         },
+        fetch: options.fetch,
         localStorage: mockLocalStorage,
         io() {
             return {
@@ -131,15 +135,87 @@ function setupMinhasCotacoesEnv(options = {}) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/minhas-cotacoes/tela.js'), 'utf8'), context);
     }
 
-    return { context, elements, downloads, alerts, html, handlers, emitted };
+    return { context, elements, downloads, alerts, html, handlers, emitted, docListeners, anexados };
 }
 
 
 const V3 = path.join(__dirname, '../public/PLANILHA BASE.xlsx');
 
-test('tela: link GERAR DAV abre o Cotafrete em nova aba, no topo da tela', () => {
+test('tela: GERAR DAV e um botao no topo da tela, sem link para nova aba', () => {
     const tela = fs.readFileSync(path.join(__dirname, '../public/minhas-cotacoes/tela.js'), 'utf8');
-    assert.match(tela, /<a [^>]*href="https:\/\/cotafrete\.ventura\.inf\.br\/dav"[^>]*target="_blank"[^>]*rel="noopener"[^>]*>[^<]*GERAR DAV/);
+    assert.match(tela, /<button type="button" class="button" data-acao="gerar-dav"[^>]*>[^<]*GERAR DAV<\/button>/);
+    assert.doesNotMatch(tela, /<a [^>]*>[^<]*GERAR DAV/);
+});
+
+const URL_BILHETE = 'https://cotafrete.ventura.inf.br/maestro/entrar?bilhete=x&destino=%2Fdav';
+const cliqueGerarDav = (docListeners, acao = 'gerar-dav') => docListeners.click({
+    target: { id: '', closest: sel => (sel === '[data-acao]' ? { dataset: { acao }, closest: () => null, tagName: 'BUTTON' } : null) }
+});
+const esperar = () => new Promise(r => setImmediate(() => setImmediate(r)));
+
+test('GERAR DAV abre janela com o iframe do bilhete', async () => {
+    const chamadas = [];
+    const { context, docListeners, anexados } = setupMinhasCotacoesEnv({
+        fetch: async (url, opts) => { chamadas.push({ url, opts }); return { ok: true, json: async () => ({ url: URL_BILHETE }) }; }
+    });
+    cliqueGerarDav(docListeners);
+    await esperar();
+    assert.equal(chamadas.length, 1);
+    assert.equal(chamadas[0].url, '/api/cotafrete/bilhete');
+    assert.equal(chamadas[0].opts.method, 'POST');
+    assert.equal(chamadas[0].opts.headers['x-session-id'], 'sess-123');
+    assert.equal(anexados.length, 1);
+    const janela = anexados[0];
+    assert.equal(janela.className, 'b-janela-dav');
+    assert.equal(janela.attrs.role, 'dialog');
+    assert.equal(janela.attrs['aria-modal'], 'true');
+    assert.match(janela.innerHTML, /<iframe title="Gerar DAV no Cotafrete" src="https:\/\/cotafrete\.ventura\.inf\.br\/maestro\/entrar\?bilhete=x&amp;destino=%2Fdav"/);
+    assert.match(janela.innerHTML, /data-acao="fechar-dav"/);
+    assert.match(janela.innerHTML, /data-acao="dav-nova-aba"/);
+    // clicar de novo com a janela aberta nao empilha outra
+    cliqueGerarDav(docListeners); await esperar();
+    assert.equal(anexados.length, 1);
+    // Esc fecha e remove (o iframe sai junto)
+    docListeners.keydown({ key: 'Escape', preventDefault() {}, target: {} });
+    assert.equal(janela.removido, true);
+    // reabrir pede bilhete novo
+    cliqueGerarDav(docListeners); await esperar();
+    assert.equal(chamadas.length, 2);
+    assert.equal(anexados.length, 2);
+});
+
+test('GERAR DAV: Abrir em nova aba pede bilhete novo e abre a url em _blank', async () => {
+    const abertas = [];
+    let n = 0;
+    const { context, docListeners } = setupMinhasCotacoesEnv({
+        fetch: async () => ({ ok: true, json: async () => ({ url: URL_BILHETE + (++n) }) })
+    });
+    context.window.open = (...a) => { abertas.push(a); };
+    cliqueGerarDav(docListeners); await esperar();
+    cliqueGerarDav(docListeners, 'dav-nova-aba'); await esperar();
+    assert.equal(abertas.length, 1);
+    assert.equal(abertas[0][0], URL_BILHETE + '2');
+    assert.equal(abertas[0][1], '_blank');
+});
+
+test('GERAR DAV: erro do servidor aparece no toast e nao abre janela', async () => {
+    const { context, elements, docListeners, anexados } = setupMinhasCotacoesEnv({
+        fetch: async () => ({ ok: false, status: 400, json: async () => ({ error: 'Sua conta não tem vendedor vinculado.' }) })
+    });
+    elements.toast = { classList: { add() {}, remove() {} }, innerHTML: '' };
+    cliqueGerarDav(docListeners); await esperar();
+    assert.equal(anexados.length, 0);
+    assert.match(elements.toast.innerHTML, /Sua conta não tem vendedor vinculado\./);
+});
+
+test('GERAR DAV: falha de rede mostra aviso de Cotafrete fora do alcance', async () => {
+    const { context, elements, docListeners, anexados } = setupMinhasCotacoesEnv({
+        fetch: async () => { throw new Error('rede'); }
+    });
+    elements.toast = { classList: { add() {}, remove() {} }, innerHTML: '' };
+    cliqueGerarDav(docListeners); await esperar();
+    assert.equal(anexados.length, 0);
+    assert.equal(elements.toast.innerHTML, 'Cotafrete fora do alcance. Tente de novo em alguns minutos.');
 });
 
 test('PLANILHA BASE.xlsx e o template embutido sao a v3 (mesmo conteudo)', async () => {

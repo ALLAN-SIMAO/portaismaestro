@@ -1138,7 +1138,7 @@
             ${painelCaptchaGlobal()}
             <div class="dash-titulo ${primeira ? 'entra' : ''}"><div><div class="eyebrow">Área do vendedor</div><h1>Minhas cotações</h1>
                 <p>Comece por <b class="red">Vence hoje</b>. Clique num cartão para ver os produtos e exportar.</p></div>
-                <div class="dash-estado"><a class="button" href="https://cotafrete.ventura.inf.br/dav" target="_blank" rel="noopener" title="Abrir o Gerar DAV no Cotafrete">GERAR DAV</a><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button>
+                <div class="dash-estado"><button type="button" class="button" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">GERAR DAV</button><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button>
                     <div class="b-hoje"><small><span>Meta de hoje</span><span><b>${feitasHoje}</b> de ${n.hoje} respondidas</span></small><div class="barra-trilho"><i style="--w:${pct}%"></i></div></div></div></div>
             ${cards(n)}
             <details class="b-visao" id="b-visao" ${visaoAberta ? 'open' : ''}><summary>${icone('seta')}Visão geral</summary>
@@ -1163,6 +1163,47 @@
         render(main);
         janela();
     janelaLightboxPrint();
+    }
+
+    // ---------- GERAR DAV: Cotafrete numa janela, já logado (bilhete de uso único) ----------
+    let janelaDav = null;
+    async function pedirBilheteDav() {
+        try {
+            const resp = await fetch('/api/cotafrete/bilhete', { method: 'POST', headers: { 'x-session-id': localStorage.getItem('maestro_session') || '' } });
+            const dados = await resp.json().catch(() => ({}));
+            if (resp.ok && dados && dados.url) return dados.url;
+            toast(esc((dados && dados.error) || 'Não foi possível abrir o Gerar DAV. Tente de novo.'));
+        } catch (_) {
+            toast('Cotafrete fora do alcance. Tente de novo em alguns minutos.');
+        }
+        return null;
+    }
+    async function abrirJanelaDav() {
+        if (janelaDav) return;
+        janelaDav = true;   // trava cliques repetidos enquanto o bilhete vem
+        const url = await pedirBilheteDav();
+        if (!url) { janelaDav = null; return; }
+        const el = document.createElement('div');
+        el.className = 'b-janela-dav';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        el.setAttribute('aria-label', 'Gerar DAV');
+        el.innerHTML = `<div class="b-janela-dav-caixa">
+            <div class="b-janela-dav-barra"><strong>Gerar DAV</strong><span></span>
+                <button type="button" class="button" data-acao="dav-nova-aba">Abrir em nova aba</button>
+                <button type="button" class="button" data-acao="fechar-dav">Fechar</button></div>
+            <iframe title="Gerar DAV no Cotafrete" src="${esc(url)}"></iframe></div>`;
+        document.body.appendChild(el);
+        janelaDav = el;
+    }
+    function fecharJanelaDav() {
+        const el = janelaDav;
+        janelaDav = null;
+        if (el && el !== true && el.remove) el.remove();   // sai o iframe junto
+    }
+    async function abrirDavNovaAba() {
+        const url = await pedirBilheteDav();   // o bilhete da janela já foi gasto: pede outro
+        if (url) window.open(url, '_blank', 'noopener');
     }
 
     // ---------- avisos ----------
@@ -1504,6 +1545,9 @@
         'lb-nova-aba': () => abrirVisualizadorPrintNovaAba(),
         'lb-baixar': () => baixarPrintVisualizador(),
         'fechar-captcha': () => fecharCaptcha(),
+        'gerar-dav': () => abrirJanelaDav(),
+        'fechar-dav': () => fecharJanelaDav(),
+        'dav-nova-aba': () => abrirDavNovaAba(),
         responder: () => { estado.confirmando = true; redesenhar(); },
         'cancelar-resp': () => { estado.confirmando = false; redesenhar(); },
         'confirmar-resp': (el, c) => confirmarResposta(c),
@@ -1624,6 +1668,7 @@
         }
     });
     document.addEventListener('keydown', e => {
+        if (janelaDav && janelaDav !== true && e.key === 'Escape') { e.preventDefault(); fecharJanelaDav(); return; }
         if (estado.printViewer) {
             if (e.key === 'Escape') { e.preventDefault(); fecharVisualizadorPrint(); return; }
             if (e.key === 'ArrowLeft') { e.preventDefault(); navVisualizadorPrint(-1); return; }
