@@ -231,48 +231,42 @@
         }
         .grupo-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha-forte); opacity: 0.6; }
 
-        /* Rotinas: cartões com ícone em selo, nome e dica */
-        .grid-rotinas { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
-        .grid-rotinas .btn-base {
-            margin: 0; min-height: 96px; padding: 12px 8px 10px;
-            flex-direction: column; justify-content: flex-start; gap: 6px;
-            border-radius: 14px; border-color: transparent; background: var(--papel);
-            box-shadow: 0 1px 0 rgba(14, 42, 46, 0.06), 0 1px 3px rgba(14, 42, 46, 0.08);
-            text-align: center; line-height: 1.2;
-            transition: background 0.15s, box-shadow 0.15s, transform 0.15s, color 0.15s;
+        /* Rotinas: botões com ícone à esquerda, nome e dica embaixo do nome */
+        .grid-rotinas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+        .grupo-acoes .btn-base {
+            margin: 0; min-height: 52px; padding: 8px 12px;
+            display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto;
+            column-gap: 10px; row-gap: 1px; align-items: center; justify-items: start; align-content: center;
+            border-radius: 12px; border: 1.5px solid var(--linha-forte); background: var(--papel);
+            box-shadow: 0 1px 2px rgba(14, 42, 46, 0.08);
+            text-align: left; line-height: 1.2;
+            transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
         }
-        .grid-rotinas .btn-base i {
-            width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center;
-            border-radius: 11px; font-size: 0.95rem;
+        .grupo-acoes .btn-base i {
+            grid-row: 1 / span 2; width: 32px; height: 32px; display: grid; place-items: center;
+            border-radius: 9px; font-size: 0.9rem;
             background: color-mix(in srgb, var(--cor-empresa) 18%, #fff); color: var(--teal-esc);
             transition: background 0.15s, color 0.15s;
         }
-        body[data-empresa="vale_base_metais"] .grid-rotinas .btn-base i { color: #7A5B00; }
-        .grid-rotinas .btn-base[data-dica]:not(.btn-stop)::after {
-            content: attr(data-dica); font-size: 0.7rem; font-weight: 600; color: var(--cinza);
+        body[data-empresa="vale_base_metais"] .grupo-acoes .btn-base i { color: #7A5B00; }
+        .grupo-acoes .btn-base[data-dica]:not(.btn-stop)::after {
+            content: attr(data-dica); grid-column: 2; font-size: 0.72rem; font-weight: 600; color: var(--cinza);
         }
-        .grid-rotinas .btn-base:hover:not(:disabled) {
-            background: #fff; transform: translateY(-1px);
-            box-shadow: 0 2px 0 rgba(14, 42, 46, 0.05), 0 6px 14px rgba(14, 42, 46, 0.12);
+        .grupo-acoes .btn-base:hover:not(:disabled) {
+            background: #fff; border-color: var(--cor-empresa); box-shadow: 0 3px 10px rgba(14, 42, 46, 0.12);
         }
-        .grid-rotinas .btn-base:hover:not(:disabled) i { background: var(--cor-empresa); color: #fff; }
-        .grid-rotinas .btn-base:active:not(:disabled) { transform: translateY(0); }
-        .grid-rotinas .btn-stop i { background: var(--perigo) !important; color: #fff !important; }
+        .grupo-acoes .btn-base:hover:not(:disabled) i { background: var(--cor-empresa); color: #fff; }
+        .grupo-acoes .btn-stop i { background: var(--perigo) !important; color: #fff !important; }
 
-        /* Eventos: Pesquisar (contorno) e Responder (principal, amarelo) lado a lado */
-        .grid-eventos { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
-        .grid-eventos .btn-base {
-            margin: 0; min-height: 52px; padding: 8px 12px;
-            justify-content: flex-start; gap: 10px; border-radius: 14px; text-align: left; line-height: 1.2;
+        /* Eventos: Pesquisar e Responder lado a lado, Responder é a ação principal */
+        .grid-eventos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        #btn-abrir-res:not(.btn-stop) { background: var(--amarelo); border-color: var(--amarelo); }
+        #btn-abrir-res:not(.btn-stop):hover:not(:disabled) { background: #E0A800; border-color: #E0A800; }
+        #btn-abrir-res i { background: rgba(14, 42, 46, 0.12) !important; color: var(--tinta) !important; }
+        #btn-abrir-res[data-dica]:not(.btn-stop)::after { color: #5C4700; }
+        @media (prefers-reduced-motion: reduce) {
+            .grupo-acoes .btn-base, .grupo-acoes .btn-base i { transition: none; }
         }
-        .grid-eventos .btn-base i {
-            width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center;
-            border-radius: 9px; font-size: 0.85rem; background: rgba(14, 42, 46, 0.08);
-        }
-        #btn-pesquisar:not(.btn-stop) { background: transparent; border: 1.5px dashed var(--linha-forte); }
-        #btn-pesquisar:not(.btn-stop):hover:not(:disabled) { background: var(--papel); border-style: solid; border-color: var(--cor-empresa); }
-        #btn-abrir-res:not(.btn-stop) { box-shadow: 0 4px 12px rgba(242, 183, 5, 0.35); }
-        #btn-abrir-res i { background: rgba(14, 42, 46, 0.12); }
         .grupo-acoes .btn-base:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) {
             .grid-rotinas .btn-base, .grid-rotinas .btn-base i { transition: none; }
@@ -528,8 +522,8 @@
                     <div class="grupo-acoes" role="group" aria-labelledby="titulo-eventos">
                         <p class="grupo-titulo" id="titulo-eventos">Eventos</p>
                         <div class="grid-eventos">
-                            <button id="btn-pesquisar" class="btn-base" onclick="mostrarFormPesquisa()"><i class="fa-solid fa-magnifying-glass"></i> Pesquisar evento</button>
-                            <button id="btn-abrir-res" class="btn-base btn-destaque" onclick="mostrarFormResposta()"><i class="fa-solid fa-bolt"></i> Responder eventos</button>
+                            <button id="btn-pesquisar" class="btn-base" data-dica="pelo número, gera o Word" onclick="mostrarFormPesquisa()"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Pesquisar evento</button>
+                            <button id="btn-abrir-res" class="btn-base btn-destaque" data-dica="enviar propostas" onclick="mostrarFormResposta()"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Responder eventos</button>
                         </div>
                     </div>
 
