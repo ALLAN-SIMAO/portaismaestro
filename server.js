@@ -33,6 +33,7 @@ const { criarDavRespostas, mesclarNcms } = require('./lib/dav-respostas');
 const { criarFinanceiro } = require('./lib/financeiro');
 const { criarCotabot } = require('./lib/cotabot');
 const { criarPadroes: criarPadroesCotabot } = require('./lib/cotabot-padroes');
+const { criarBilhete, urlEntrada: urlEntradaCotafrete } = require('./lib/bilhete-cotafrete');
 
 
 // 🛡️ AIRBAG ANTI-CRASH (Impede o servidor de morrer por erros invisíveis)
@@ -2357,6 +2358,26 @@ Regras rígidas:
         console.error("Erro no chat:", error);
         res.status(500).json({ error: "Falha na comunicação com IA." });
     }
+});
+
+// === COTAFRETE: bilhete de entrada (Gerar DAV no Maestro) ===
+// Sessão no cabeçalho x-session-id. O bilhete identifica o vendedor: nunca registrar em log nem auditoria.
+app.post('/api/cotafrete/bilhete', (req, res) => {
+    const sessionId = req.get('x-session-id');
+    const ficha = sessionId ? lerSessao(cofreSessoes, { sessionId }) : null;
+    if (!ficha) return res.status(401).json({ error: 'Sessão inválida ou expirada. Entre novamente.' });
+    const segredo = process.env.COTAFRETE_SSO_SEGREDO;
+    if (!segredo || segredo.length < 32) return res.status(503).json({ error: 'Gerar DAV no Maestro não configurado.' });
+    const vendedor = String(ficha.vendedor || '').trim();
+    if (!vendedor) return res.status(400).json({ error: 'Sua conta não tem vendedor vinculado.' });
+    const bilhete = criarBilhete({ vendedor, email: ficha.email, nome: ficha.nome || '' }, segredo);
+    const base = process.env.COTAFRETE_PUBLICO_URL || 'https://cotafrete.ventura.inf.br';
+    registrarAuditoria({
+        email: ficha.email, ip: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip,
+        area: 'portal', acao: 'cotafrete_entrar', alvo: vendedor
+    });
+    res.set('Cache-Control', 'no-store');
+    res.json({ url: urlEntradaCotafrete(base, bilhete, '/dav') });
 });
 
 // === COTABOT (public/cotabot.html) ===
