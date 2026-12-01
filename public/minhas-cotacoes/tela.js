@@ -1167,6 +1167,7 @@
 
     // ---------- GERAR DAV: Cotafrete numa janela, já logado (bilhete de uso único) ----------
     let janelaDav = null;
+    let gatilhoDav = null;   // botão que abriu a janela: o foco volta para ele
     async function pedirBilheteDav() {
         try {
             const resp = await fetch('/api/cotafrete/bilhete', { method: 'POST', headers: { 'x-session-id': localStorage.getItem('maestro_session') || '' } });
@@ -1174,15 +1175,36 @@
             if (resp.ok && dados && dados.url) return dados.url;
             toast(esc((dados && dados.error) || 'Não foi possível abrir o Gerar DAV. Tente de novo.'));
         } catch (_) {
-            toast('Cotafrete fora do alcance. Tente de novo em alguns minutos.');
+            // falha do próprio portal (este fetch é para o Maestro, não para o Cotafrete)
+            toast('Maestro sem conexão. Tente de novo.');
         }
         return null;
+    }
+    // O Cotafrete responde? Sem isso o iframe abriria em branco. no-cors: só
+    // importa se a conexão acontece, não o que vem de volta.
+    async function cotafreteNoAr(url) {
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 4000);
+        try {
+            await fetch(String(url).match(/^https?:\/\/[^\/?#]+/)[0] + '/login', { mode: 'no-cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+            return true;
+        } catch (_) {
+            return false;
+        } finally {
+            clearTimeout(timer);
+        }
     }
     async function abrirJanelaDav() {
         if (janelaDav) return;
         janelaDav = true;   // trava cliques repetidos enquanto o bilhete vem
+        gatilhoDav = document.activeElement || null;
         const url = await pedirBilheteDav();
         if (!url) { janelaDav = null; return; }
+        if (!(await cotafreteNoAr(url))) {
+            toast('Cotafrete fora do alcance. Tente de novo em alguns minutos.');
+            janelaDav = null;
+            return;
+        }
         const el = document.createElement('div');
         el.className = 'b-janela-dav';
         el.setAttribute('role', 'dialog');
@@ -1195,15 +1217,25 @@
             <iframe title="Gerar DAV no Cotafrete" src="${esc(url)}"></iframe></div>`;
         document.body.appendChild(el);
         janelaDav = el;
+        const fechar = el.querySelector && el.querySelector('[data-acao="fechar-dav"]');
+        if (fechar && fechar.focus) fechar.focus();
     }
     function fecharJanelaDav() {
         const el = janelaDav;
         janelaDav = null;
         if (el && el !== true && el.remove) el.remove();   // sai o iframe junto
+        const g = gatilhoDav;
+        gatilhoDav = null;
+        if (g && g.focus) g.focus();
     }
     async function abrirDavNovaAba() {
+        // A aba abre já no clique (antes do await), senão o bloqueador de pop-up a barra.
+        const w = window.open('about:blank', '_blank');
+        if (!w) { toast('O navegador bloqueou a nova aba.'); return; }
         const url = await pedirBilheteDav();   // o bilhete da janela já foi gasto: pede outro
-        if (url) window.open(url, '_blank', 'noopener');
+        if (!url) { w.close(); return; }
+        w.opener = null;
+        w.location.href = url;
     }
 
     // ---------- avisos ----------
@@ -1668,7 +1700,11 @@
         }
     });
     document.addEventListener('keydown', e => {
-        if (janelaDav && janelaDav !== true && e.key === 'Escape') { e.preventDefault(); fecharJanelaDav(); return; }
+        // Janela do DAV aberta: só o Esc age; os atalhos da tela ficam quietos.
+        if (janelaDav && janelaDav !== true) {
+            if (e.key === 'Escape') { e.preventDefault(); fecharJanelaDav(); }
+            return;
+        }
         if (estado.printViewer) {
             if (e.key === 'Escape') { e.preventDefault(); fecharVisualizadorPrint(); return; }
             if (e.key === 'ArrowLeft') { e.preventDefault(); navVisualizadorPrint(-1); return; }
