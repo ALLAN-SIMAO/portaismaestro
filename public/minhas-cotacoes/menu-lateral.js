@@ -1,4 +1,4 @@
-// Menu lateral: reaproveita o nav do tela.js e põe nele Gerar DAV, Atualizar e Limpar filtros.
+// Menu lateral (setor comercial): reaproveita o nav do tela.js e põe nele Gerar DAV, Atualizar e Limpar filtros.
 // Os botões usam data-acao, então o clique cai nas mesmas ações da tela.
 (function () {
     const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -12,8 +12,13 @@
         limpar: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/><path d="m16 3 5 5M21 3l-5 5"/>',
         recolher: '<path d="m15 18-6-6 6-6"/>',
     };
+    // só o setor comercial usa o menu lateral; os outros ficam com o topo de sempre
+    let setor = '';
+    try { setor = localStorage.getItem('maestro_setor') || ''; } catch (e) {}
+    if (setor !== 'comercial') return;
     const nav = document.querySelector('#topo .dash-nav');
     if (!nav) return;
+    document.body.classList.add('mc-lateral');
     const brand = nav.querySelector('.brand');
     const cab = document.createElement('div');
     cab.className = 'ml-cab';
@@ -22,8 +27,35 @@
     cab.insertAdjacentHTML('beforeend', `<button type="button" class="ml-recolher" id="ml-recolher" title="Recolher menu" aria-label="Recolher menu">${svg(I.recolher)}</button>`);
 
     const links = nav.querySelector('.dash-nav-links');
+
+    // Estatísticas vira uma lista (as visões da tela de Estatísticas), igual ao menu das outras telas
+    const estat = links.querySelector('a[href="dashboard2.html"]');
+    if (estat) {
+        let adm = false, emails = false;
+        try { adm = localStorage.getItem('maestro_admin') === 'true'; emails = adm || localStorage.getItem('maestro_emails') === 'true'; } catch (e) {}
+        const V = {
+            grade: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+            pessoas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/>',
+            cotacoes: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+            historico: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+            email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+            grafico: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+            seta: '<path d="m6 9 6 6 6-6"/>',
+        };
+        const it = (href, ico, texto) => `<a href="${href}" role="menuitem" title="${texto}">${svg(V[ico])}<span>${texto}</span></a>`;
+        const grupo = document.createElement('details');
+        grupo.className = 'pc-pop pc-nav-planilhas ml-estat';
+        grupo.innerHTML = `<summary class="pc-nav-btn-planilhas" aria-label="Estatísticas">${svg(V.grafico)}<span>Estatísticas</span>${svg(V.seta)}</summary>
+            <div class="pc-menu pc-menu-planilhas" role="menu">
+                ${it('dashboard2.html?view=overview', 'grade', 'Visão geral')}${it('dashboard2.html?view=vendors', 'pessoas', 'Vendedores')}
+                ${it('dashboard2.html?view=quotes', 'cotacoes', 'Cotações')}${it('dashboard2.html?view=history', 'historico', 'Histórico')}
+                ${emails ? it('emails.html', 'email', 'E-mails') : ''}
+            </div>`;
+        estat.replaceWith(grupo);
+    }
+    // Ações logo abaixo do logo: abrir Portais/Estatísticas só empurra a navegação, nunca os botões
     links.insertAdjacentHTML('beforebegin', '<span class="ml-tit">Navegar</span>');
-    links.insertAdjacentHTML('afterend', `<div class="ml-acoes">
+    cab.insertAdjacentHTML('afterend', `<div class="ml-acoes">
         <span class="ml-tit">Ações</span><span class="ml-tit-sep"></span>
         <button type="button" class="ml-btn" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">${svg(I.dav)}<span>Gerar DAV</span></button>
         <button type="button" class="ml-btn" data-acao="atualizar" title="Buscar de novo na planilha">${svg(I.atualizar)}<span>Atualizar</span></button>
@@ -45,6 +77,10 @@
     txt.append(pill);
     perfil.append(conta.querySelector('.avatar'), txt, sair);
     dir.replaceChildren(perfil);
+
+    // atalhos de teclado ficam depois da navegação, longe dos botões
+    const atalhos = nav.querySelector('.ml-atalhos');
+    if (atalhos) links.after(atalhos);
 
     const estreita = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
     let preferido = false;

@@ -325,6 +325,14 @@
         dir: '<path d="m9 6 6 6-6 6"/>',
         tabela: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
         robo: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
+        // portais: mesmos desenhos da barra dos portais (cubo, carrinho, indústria, nuvem, martelo, fogo; Vale: montanha)
+        p_coupa: '<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
+        p_vale: '<path d="m2 20 7-12 4.5 7 2.5-3.5L22 20z"/>',
+        p_me: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/>',
+        p_findes: '<path d="M3 21V10l6 4v-4l6 4V4h4v17z"/><path d="M2 21h20"/>',
+        p_ariba: '<path d="M7 18h10a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.2 10.1 4 4 0 0 0 7 18z"/>',
+        p_comprasgov: '<path d="m13 3 8 8M9.5 6.5l8 8M11.25 4.75l-4.5 4.5M19.25 12.75l-4.5 4.5M10.5 11.5 3 19l2 2 7.5-7.5"/>',
+        p_arcelormittal: '<path d="M12 22c4 0 7-2.7 7-6.5 0-4.5-4-6.5-4-11-2.5 1.5-4.5 4-4.5 7-1-1-1.5-2.5-1.5-3.5C7 9.5 5 12 5 15.5 5 19.3 8 22 12 22z"/>',
         sair: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
         atualizar: '<path d="M20 7a8.1 8.1 0 0 0-14-2L3 8M3 3v5h5M4 17a8.1 8.1 0 0 0 14 2l3-3M16 16h5v5"/>',
         cotacoes: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
@@ -340,7 +348,8 @@
         ['coupa', 'Coupa Enterprise'], ['vale', 'Portal Vale Metais'], ['me', 'Mercado Eletrônico'],
         ['findes', 'Sistema Findes'], ['ariba', 'SAP Ariba'], ['comprasgov', 'ComprasGov'], ['arcelormittal', 'ArcelorMittal'],
     ];
-    const itensPortais = lista => lista.map(([v, t]) => `<a href="${esc(v)}.html" role="menuitem">${icone('robo')}<span>${esc(t)}</span></a>`).join('');
+    // "Portal Vale Metais" (vale.html) só redireciona para o Coupa Enterprise: no menu fica só o Coupa
+    const itensPortais = lista => lista.filter(([v]) => v !== 'vale').map(([v, t]) => `<a href="${esc(v)}.html" role="menuitem">${icone(ICONES['p_' + v] ? 'p_' + v : 'robo')}<span>${esc(t)}</span></a>`).join('');
     function carregarPortais() {
         const menu = document.getElementById('menu-portais');
         if (!menu || typeof fetch !== 'function') return;
