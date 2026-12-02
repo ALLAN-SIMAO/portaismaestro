@@ -149,5 +149,5 @@ test('texto que vem das fontes é cortado e vira string', () => {
   const s = setup();
   s.sinc.receber('retorno_sincronizacao', 'robo', { servico: 'backup', sucesso: false, erro: 'x'.repeat(2000) });
   assert.equal(s.recebidos.cliente.at(-1).d.erro.length, 500);
-  assert.deepEqual(Object.keys(SERVICOS), ['ciclo_coupa', 'ciclo_vale', 'nf_completo', 'sync_planilha', 'previa_excel', 'atualizar_excel', 'backup', 'atualizador']);
+  assert.deepEqual(Object.keys(SERVICOS), ['ciclo_coupa', 'ciclo_vale', 'nf_completo', 'sync_planilha', 'backup', 'atualizador']);
 });

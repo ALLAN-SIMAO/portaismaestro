@@ -6,3 +6,5 @@ node_modules/
 dados/
 portal.estado
 portal.estado.tmp
+__pycache__/
+.pytest_cache/

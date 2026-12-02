@@ -502,7 +502,7 @@
         <button type="button" class="sub-nav-item" onclick="abrirForm('vendedor')"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> Registrar vendedor</button>
         <span class="sub-nav-sep" aria-hidden="true"></span>
         <button type="button" class="sub-nav-item" onclick="abrirSyncNF()"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> NFs (HSE) e cadastro automático</button>
-        <!-- Só admin: o portal recusa os serviços previa_excel/atualizar_excel para os outros -->
+        <!-- Só admin: o portal recusa solicitar_atualizar_excel (lib/atualizar-excel.js) para os outros -->
         <button type="button" id="menu-atualizar-excel" class="sub-nav-item" onclick="abrirAtualizarExcel()" hidden><i class="fa-solid fa-file-excel" aria-hidden="true" style="color: #57ab5a;"></i> Atualizar Excel</button>
         <button type="button" class="sub-nav-item destaque sub-nav-direita" onclick="carregarBancoDados()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Atualizar dados</button>
     </nav>
@@ -949,10 +949,10 @@
         if (localStorage.getItem('maestro_admin') === 'true') document.getElementById('menu-atualizar-excel').hidden = false;
 
         // ---------- ATUALIZAR EXCEL (planilha dos estagiários ⇄ portal) ----------
-        // Serviços do NF (cruzar_nf/maestro.py): previa_excel só compara; atualizar_excel grava cotações e depois pedidos.
-        const SERVICOS_EXCEL = ['previa_excel', 'atualizar_excel'];
-        let excelPedido = null;          // { servico, requestId } do clique desta tela
+        // O portal roda scripts/sync_excel (lib/atualizar-excel.js): gravar=false só compara; true grava cotações e depois pedidos.
+        let excelPedido = null;          // { gravar, requestId } do clique desta tela
         let excelRodando = false;
+        let excelPrevia = false;
         function abrirAtualizarExcel() {
             document.getElementById('modal-atualizar-excel').style.display = 'flex';
             document.getElementById('btn-excel-previa').focus();
@@ -965,47 +965,43 @@
             // Gravar só depois de ver a prévia desta abertura
             document.getElementById('btn-excel-gravar').disabled = excelRodando || !excelPrevia;
         }
-        let excelPrevia = false;
         function executarAtualizarExcel(gravar) {
             if (excelRodando) return;
             if (gravar && !confirm('Gravar na planilha do SERVIDOR2 e no portal o que falta em cada lado?')) return;
-            const servico = gravar ? 'atualizar_excel' : 'previa_excel';
             const log = document.getElementById('excel-sync-progresso');
             log.style.display = 'block';
             log.textContent = gravar ? 'Atualizando...' : 'Conferindo...';
             document.getElementById('excel-sync-resultado').innerHTML = '';
             excelRodando = true;
-            excelPedido = { servico, requestId: `${servico}-${Date.now()}` };
+            excelPedido = { gravar, requestId: `excel-${Date.now()}` };
             botoesExcel();
-            if (!socket.connected) return retornoExcel({ servico, sucesso: false, erro: 'Sem conexão com o portal.' });
-            socket.emit('solicitar_sincronizacao', excelPedido);
+            if (!socket.connected) return retornoExcel({ gravar, sucesso: false, erro: 'Sem conexão com o portal.' });
+            socket.emit('solicitar_atualizar_excel', excelPedido);
         }
         function retornoExcel(d) {
             excelRodando = false;
-            const servico = d.servico || (excelPedido && excelPedido.servico);
+            const gravou = d.gravar === true;
             const el = document.getElementById('excel-sync-resultado');
             const texto = d.sucesso ? (d.mensagem || 'Concluído.') : (d.erro || 'Falhou.');
             const blocos = String(texto).split('\n').filter(Boolean)
-                .map(t => `<div class="bloco ${d.sucesso ? (servico === 'atualizar_excel' ? 'ok' : '') : 'erro'}">${escHtml(t)}</div>`).join('');
-            const titulo = servico === 'atualizar_excel' ? 'Resultado da atualização' : 'O que falta em cada lado';
+                .map(t => `<div class="bloco ${/erro|NÃO atualizad/i.test(t) || !d.sucesso ? 'erro' : (gravou ? 'ok' : '')}">${escHtml(t)}</div>`).join('');
+            const titulo = gravou ? 'Resultado da atualização' : 'O que falta em cada lado';
             el.innerHTML = `<div style="font-weight: bold; color: #cdd9e5; margin-bottom: 6px;">${titulo}</div>${blocos}`;
-            if (servico === 'previa_excel') excelPrevia = !!d.sucesso;
-            if (servico === 'atualizar_excel') excelPrevia = false;   // nova prévia antes de gravar de novo
+            excelPrevia = !gravou && !!d.sucesso;   // depois de gravar, nova prévia antes de gravar de novo
             excelPedido = null;
             botoesExcel();
         }
-        socket.on('progresso_sincronizacao', (d) => {
-            if (!d || !SERVICOS_EXCEL.includes(d.servico) || !d.mensagem) return;
+        socket.on('progresso_atualizar_excel', (d) => {
+            if (!d || !d.mensagem || document.getElementById('modal-atualizar-excel').style.display !== 'flex') return;
             const log = document.getElementById('excel-sync-progresso');
             log.style.display = 'block';
             log.textContent += '\n' + d.mensagem;
             log.scrollTop = log.scrollHeight;
-            if (!excelRodando && document.getElementById('modal-atualizar-excel').style.display === 'flex') { excelRodando = true; botoesExcel(); }
+            if (!excelRodando) { excelRodando = true; botoesExcel(); }   // outro admin disparou: espera terminar
         });
-        socket.on('retorno_sincronizacao', (d) => {
+        socket.on('retorno_atualizar_excel', (d) => {
             if (!d) return;
-            const meu = excelPedido && d.requestId && d.requestId === excelPedido.requestId;   // recusa (sem permissão, já rodando)
-            if (!meu && !SERVICOS_EXCEL.includes(d.servico)) return;
+            const meu = excelPedido && d.requestId === excelPedido.requestId;
             if (!meu && !excelRodando) return;          // resposta de outro admin com esta tela parada
             retornoExcel(d);
         });

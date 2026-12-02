@@ -24,6 +24,7 @@ const { criarCofreConfig } = require('./lib/config-segredos');
 const cofreConfig = criarCofreConfig(); // senhas do CONFIG.json não vão ao navegador
 const { criarDashboardAuditoria, ipDe } = require('./lib/dashboard-auditoria');
 const { criarSincronizacao } = require('./lib/sincronizacao');
+const { criarAtualizarExcel } = require('./lib/atualizar-excel');
 const { criarAtividade } = require('./lib/atividade-usuarios');
 // O atualizador automático só reinicia o site sem ação de usuário nos últimos minutos (lê portal.estado)
 const atividadeUsuarios = criarAtividade({ arquivo: path.join(__dirname, 'portal.estado') });
@@ -655,6 +656,11 @@ const sincronizacao = criarSincronizacao({
     sessoes: cofreSessoes, io, obterRobo: () => bot_socket_id, obterSync: () => sync_socket_id,
     registrar: registrarAuditoria, fechar: (id, dados) => fecharPelaResposta(id, dados)
 });
+// Botão "Atualizar Excel" da planilha_vale (admin): o próprio portal roda scripts/sync_excel com o Python do servidor
+const atualizarExcel = criarAtualizarExcel({
+    sessoes: cofreSessoes, io, registrar: registrarAuditoria,
+    fechar: (id, dados) => fecharPelaResposta(id, dados), invalidar: () => planilhaGeral.invalidar()
+});
 
 // Respostas e relatos que só o gerenciador emite; de qualquer outro socket são descartados.
 const EVENTOS_DO_ROBO = new Set([
@@ -727,6 +733,7 @@ io.on('connection', (socket) => {
     dashboardFontes.conectar(socket);
     dashboardAuditoria.conectar(socket);
     sincronizacao.conectar(socket);
+    atualizarExcel.conectar(socket);
     centralEmails.conectar(socket);
     for (const evento of ['progresso_sincronizacao', 'retorno_sincronizacao']) {
         socket.on(evento, (dados = {}) => sincronizacao.receber(evento, socket.id, dados));

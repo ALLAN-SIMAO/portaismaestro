@@ -48,13 +48,15 @@ test('preserva menu, painel, robôs e coluna NF da versão boa 43b6c21', () => {
         // 917312d/aad96f3: botão Voltar do admin (id btn-voltar-planilha + script). O resto do bloco segue igual a 43b6c21
         // fix(responsivo): class="nav-acoes" no grupo de botões do topo, para quebrar linha no celular
         // feat(atualizar-excel): sai o hambúrguer; barra de ações (sub-navbar) com o registro da aba atual, "Atualizar Excel" e o modal
-        ['<body>', '    <div id="menu-filtro-periodo"', '2e22aaaa1041b2de1275662178562d40456df71e5c64728462278f203e1da301'],
+        ['<body>', '    <div id="menu-filtro-periodo"', 'c131c64b46a8b6c4e98d60215165fa34de89eaf1fe839b6bf45ef67138c023d5'],
+        // refactor(atualizar-excel): o comentário do botão aponta para lib/atualizar-excel.js
         // 6f0f5b4: o campo do vendedor vira o seletor (div.vend-multi no lugar do input de texto)
         ['    <div id="modal-sync-nf"', '    <script src=', 'cc523831931eead5a8868d8fd2cc920208c70d39d48f635a55551d40b028549b'],
         // b34566a: manterTipo. 86bfde6: sessionAtual sobe para o início da página. Sincronização, conferência e 61ab1b9 mudam o bloco.
         // 6f0f5b4: seletor de vendedores (ligarSeletorVendedores, lerVendedores, definirVendedores, htmlSeletorVendedores)
         // perf(planilhas): um pedido só ao abrir, mandando a versão que a tela já tem; "Atualizar" e erro zeram a versão
-        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '239690bdfae70bde5552fc81f943d626991831a7fbf8bf0bb1d1c2f5459675d8'],
+        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '7d6d7e98e42ede5952e7a6ee867da771b7f1a49b6cc274807d9a1f501d4dcd3a'],
+        // refactor(atualizar-excel): o modal fala com solicitar_atualizar_excel (o portal roda o Python), não com o serviço de NF
         // feat(atualizar-excel): Esc fecha o modal, "Atualizar Excel" só para admin, e o fluxo prévia -> gravar do "Atualizar Excel" (solicitar_sincronizacao)
         // perf(planilhas): resposta "sem mudança" (mesma versão) não redesenha a tabela nem zera os filtros
         ['        window.pageCota = 0;', '    // Add logic for global search', 'ad8e58d4b46daec01551b5dfd58eff9d109a2cbe4c72907a622c468da9157d4b']
