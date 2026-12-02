@@ -57,12 +57,60 @@
             z-index: 100;
         }
 
-        .menu-icon {
-            color: var(--text-muted);
-            font-size: 1.2rem;
-            margin-right: 20px;
-            cursor: pointer;
+        /* Barra de ações (abaixo das abas Cotações/Pedidos): no lugar do antigo menu hambúrguer */
+        .sub-navbar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background-color: var(--bg-body);
+            border-bottom: 1px solid var(--border-color);
+            padding: 6px 20px;
+            min-height: 44px;
+            position: sticky;
+            top: 60px;
+            z-index: 99;
+            overflow-x: auto;
+            scrollbar-width: thin;
         }
+        .sub-nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+            white-space: nowrap;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 6px 12px;
+            min-height: 32px;
+            border-radius: 6px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .sub-nav-item:hover { color: var(--text-main); background: rgba(255,255,255,0.05); }
+        .sub-nav-item:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+        .sub-nav-item[hidden] { display: none; }
+        .sub-nav-sep { width: 1px; height: 20px; background: var(--border-color); flex-shrink: 0; }
+        .sub-nav-direita { margin-left: auto; }
+        .sub-nav-item.destaque { background: var(--accent-blue); color: #fff; }
+        .sub-nav-item.destaque:hover { background: #1d4ed8; }
+
+        /* Modal "Atualizar Excel" */
+        .excel-sync-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999999; padding: 12px; }
+        .excel-sync-caixa { background: #2d333b; border: 1px solid #444c56; border-radius: 12px; padding: 22px; width: min(720px, 100%); max-height: 90vh; overflow: auto; position: relative; color: #adbac7; }
+        .excel-sync-caixa h2 { margin: 0 0 12px; color: #cdd9e5; border-bottom: 1px solid #444c56; padding-bottom: 10px; font-size: 1.15rem; padding-right: 30px; }
+        .excel-sync-fechar { position: absolute; top: 12px; right: 12px; background: none; border: none; color: #768390; font-size: 1.5rem; cursor: pointer; width: 36px; height: 36px; }
+        .excel-sync-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin: 15px 0; }
+        .excel-sync-acoes button { border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
+        .excel-sync-acoes button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .excel-sync-progresso { background: #22272e; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 0.8rem; max-height: 160px; overflow: auto; display: none; white-space: pre-wrap; }
+        .excel-sync-resultado { margin-top: 12px; font-size: 0.9rem; line-height: 1.5; }
+        .excel-sync-resultado .bloco { background: #22272e; border-left: 3px solid #539bf5; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .excel-sync-resultado .bloco.erro { border-left-color: #e5534b; color: #f47067; }
+        .excel-sync-resultado .bloco.ok { border-left-color: #57ab5a; }
 
         .nav-tabs {
             display: flex;
@@ -392,7 +440,8 @@
         #view-cota.hide-col-3 th:nth-child(4), #view-cota.hide-col-3 td:nth-child(4) { display: none !important; }
         #view-cota.hide-col-4 th:nth-child(5), #view-cota.hide-col-4 td:nth-child(5) { display: none !important; }
         #view-cota.hide-col-5 th:nth-child(6), #view-cota.hide-col-5 td:nth-child(6) { display: none !important; }
-        #view-cota.hide-col-6 th:nth-child(7), #view-cota.hide-col-6 td:nth-child(7) { display: none !important; }
+        #view-cota.hide-col-6 th:nth-child(7), #view-cota.hide-col-6 td:nth-child(7) { display: none !important; }
+
         @media (max-width: 900px) {
             .page-content { padding: 15px 15px 95px 15px; }
             .toolbar { flex-wrap: wrap; gap: 8px; }
@@ -404,7 +453,12 @@
         /* 📱 Barra superior em telas estreitas: os botões quebram linha em vez de sair da tela */
         @media (max-width: 700px) {
             .top-navbar { height: auto; min-height: 60px; flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
-            .top-navbar .menu-icon { margin-right: 4px; }
+            /* a barra de cima muda de altura ao quebrar linha: a de ações deixa de grudar no topo */
+            .sub-navbar { position: static; padding: 6px 12px; flex-wrap: wrap; overflow-x: visible; }
+            .sub-nav-item { min-height: 40px; flex: 1 1 auto; justify-content: center; border-color: var(--border-color); }
+            .sub-nav-sep { display: none; }
+            .sub-nav-direita { margin-left: 0; }
+            .excel-sync-acoes button { flex: 1 1 100%; justify-content: center; }
             .top-navbar .nav-acoes { margin-left: 0 !important; width: 100%; flex-wrap: wrap; gap: 6px !important; }
             .top-navbar .tab-btn, .top-navbar .btn-filter { font-size: 0.75rem; padding: 6px 10px; }
         }
@@ -416,7 +470,6 @@
 
     <!-- Top Navbar -->
     <nav class="top-navbar">
-        <i class="fa-solid fa-bars menu-icon" onclick="document.getElementById('dropdown-menu').style.display = document.getElementById('dropdown-menu').style.display === 'flex' ? 'none' : 'flex';" title="Opções"></i>
         
         <div class="nav-tabs">
             <button class="tab-btn active" id="tab-cota" onclick="mudarTabBanco('cota')"><i class="fa-solid fa-file-lines"></i> Cotações</button>
@@ -440,6 +493,18 @@
                 <i class="fa-solid fa-table-list"></i> Planilha Anmyna
             </a>
         </div>
+    </nav>
+
+    <!-- Barra de ações: "Registro de Cotação" só na aba Cotações, "Registro de Pedido" só na aba Pedidos -->
+    <nav class="sub-navbar" aria-label="Ações">
+        <button type="button" class="sub-nav-item" data-aba="cota" onclick="abrirForm('cotacao')"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Registrar cotação</button>
+        <button type="button" class="sub-nav-item" data-aba="pedi" onclick="abrirForm('pedido')" hidden><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Registrar pedido</button>
+        <button type="button" class="sub-nav-item" onclick="abrirForm('vendedor')"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> Registrar vendedor</button>
+        <span class="sub-nav-sep" aria-hidden="true"></span>
+        <button type="button" class="sub-nav-item" onclick="abrirSyncNF()"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> NFs (HSE) e cadastro automático</button>
+        <!-- Só admin: o portal recusa os serviços previa_excel/atualizar_excel para os outros -->
+        <button type="button" id="menu-atualizar-excel" class="sub-nav-item" onclick="abrirAtualizarExcel()" hidden><i class="fa-solid fa-file-excel" aria-hidden="true" style="color: #57ab5a;"></i> Atualizar Excel</button>
+        <button type="button" class="sub-nav-item destaque sub-nav-direita" onclick="carregarBancoDados()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Atualizar dados</button>
     </nav>
 
     <!-- Main Content -->
@@ -476,14 +541,6 @@
             <div class="total-records">Total de registros: <span id="total-count">0</span></div>
             
             <!-- Botão Dropdown Opções -->
-            <div id="dropdown-menu" style="display: none; position: absolute; left: 20px; top: 55px; z-index: 999999; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; flex-direction: column; min-width: 220px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 100;">
-                <a href="#" onclick="abrirForm('vendedor'); return false;" style="padding: 12px 15px; color: var(--text-main); text-decoration: none; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px;"><i class="fa-solid fa-user-tag" style="width: 20px; text-align: center;"></i> Registro de Vendedor</a>
-                <a href="#" onclick="abrirForm('cotacao'); return false;" style="padding: 12px 15px; color: var(--text-main); text-decoration: none; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px;"><i class="fa-solid fa-list-check" style="width: 20px; text-align: center;"></i> Registro de Cotação</a>
-                <a href="#" onclick="abrirForm('pedido'); return false;" style="padding: 12px 15px; color: var(--text-main); text-decoration: none; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px;"><i class="fa-solid fa-cart-shopping" style="width: 20px; text-align: center;"></i> Registro de Pedido</a>
-                <a href="planilha_anmyna.html" style="padding: 12px 15px; color: var(--text-main); text-decoration: none; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px;"><i class="fa-solid fa-table-list" style="width: 20px; text-align: center; color: #8b5cf6;"></i> Planilha Anmyna</a>
-                <a href="#" onclick="abrirSyncNF(); return false;" style="padding: 12px 15px; color: var(--text-main); text-decoration: none; display: flex; align-items: center; gap: 10px;"><i class="fa-solid fa-file-invoice" style="width: 20px; text-align: center;"></i> NFs (HSE) e cadastro automático</a>
-                <button onclick="carregarBancoDados()" style="width: 100%; background: var(--accent-blue); color: white; border: none; padding: 12px; cursor: pointer; font-weight: bold; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;"><i class="fa-solid fa-rotate"></i> ATUALIZAR DADOS</button>
-            </div>
 
             <div id="dropdown-vis" style="display: none; position: absolute; right: 40px; top: 220px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; flex-direction: column; min-width: 220px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 9999999; padding: 10px;">
                 <h4 style="color: #cdd9e5; margin: 0 0 10px 0; padding-bottom: 5px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem;">Colunas (Cotações)</h4>
@@ -598,6 +655,27 @@
             <!-- Checkboxes preenchidos via JS -->
         </div>
         <button onclick="aplicarFiltroVendedor()" style="width: 100%; background: #539bf5; color: #2d333b; border: none; padding: 6px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-weight: bold; font-size: 0.8rem;">OK</button>
+    </div>
+
+    <!-- Modal: Atualizar Excel (planilha dos estagiários ⇄ portal, cotações e pedidos) -->
+    <div id="modal-atualizar-excel" class="excel-sync-overlay" role="dialog" aria-modal="true" aria-labelledby="titulo-atualizar-excel" onclick="if (event.target === this) fecharAtualizarExcel()">
+        <div class="excel-sync-caixa">
+            <button type="button" class="excel-sync-fechar" onclick="fecharAtualizarExcel()" aria-label="Fechar">&times;</button>
+            <h2 id="titulo-atualizar-excel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Atualizar Excel</h2>
+            <p style="font-size: 0.85rem; margin: 0 0 6px;">Abre a <b>PLANILHA DE CONTROLE VALE - ESTAGIARIOS (copia 1)</b> no SERVIDOR2 e cruza <b>cotações</b> e <b>pedidos</b> com o portal:</p>
+            <ul style="font-size: 0.85rem; margin: 0 0 6px; padding-left: 20px;">
+                <li>o que está no portal e falta no Excel entra no Excel;</li>
+                <li>o que está no Excel e falta no portal entra no portal;</li>
+                <li>campo vazio de um lado é preenchido com o do outro.</li>
+            </ul>
+            <p style="font-size: 0.8rem; color: #768390; margin: 0;">Valor diferente dos dois lados <b>não é trocado</b>: só aparece no resumo. Se alguém estiver com a planilha aberta, o Excel fica para depois. Backup é feito antes de gravar.</p>
+            <div class="excel-sync-acoes">
+                <button type="button" id="btn-excel-previa" onclick="executarAtualizarExcel(false)" style="background: #444c56; color: #cdd9e5;"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Conferir o que falta</button>
+                <button type="button" id="btn-excel-gravar" onclick="executarAtualizarExcel(true)" disabled style="background: #2563EB; color: #fff;"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> Atualizar agora</button>
+            </div>
+            <div id="excel-sync-progresso" class="excel-sync-progresso" aria-live="polite"></div>
+            <div id="excel-sync-resultado" class="excel-sync-resultado" aria-live="polite"></div>
+        </div>
     </div>
 
     <!-- Modal: sincronização de NF (HSE -> pedidos) -->
@@ -791,11 +869,7 @@
             
                         // Fechar dropdown ao clicar fora
             document.addEventListener('click', (e) => {
-                const menu = document.getElementById('dropdown-menu');
                 const vis = document.getElementById('dropdown-vis');
-                if (menu && menu.style.display === 'flex' && !e.target.closest('#dropdown-menu') && !e.target.closest('.menu-icon')) {
-                    menu.style.display = 'none';
-                }
                 if (vis && vis.style.display === 'flex' && !e.target.closest('#dropdown-vis') && !e.target.closest('.btn-filter')) {
                     vis.style.display = 'none';
                 }
@@ -839,7 +913,6 @@
 
 
         function abrirForm(tipo) {
-            document.getElementById('dropdown-menu').style.display = 'none';
             document.getElementById('form-cotacao').style.display = 'none';
             document.getElementById('form-vendedor').style.display = 'none';
             document.getElementById('form-pedido').style.display = 'none';
@@ -869,6 +942,74 @@
 
         socket.on('planilha_atualizada', () => { carregarBancoDados(true); });
 
+        // ---------- BARRA DE AÇÕES ----------
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('modal-atualizar-excel').style.display === 'flex') fecharAtualizarExcel();
+        });
+        if (localStorage.getItem('maestro_admin') === 'true') document.getElementById('menu-atualizar-excel').hidden = false;
+
+        // ---------- ATUALIZAR EXCEL (planilha dos estagiários ⇄ portal) ----------
+        // Serviços do NF (cruzar_nf/maestro.py): previa_excel só compara; atualizar_excel grava cotações e depois pedidos.
+        const SERVICOS_EXCEL = ['previa_excel', 'atualizar_excel'];
+        let excelPedido = null;          // { servico, requestId } do clique desta tela
+        let excelRodando = false;
+        function abrirAtualizarExcel() {
+            document.getElementById('modal-atualizar-excel').style.display = 'flex';
+            document.getElementById('btn-excel-previa').focus();
+        }
+        function fecharAtualizarExcel() {
+            document.getElementById('modal-atualizar-excel').style.display = 'none';
+        }
+        function botoesExcel() {
+            document.getElementById('btn-excel-previa').disabled = excelRodando;
+            // Gravar só depois de ver a prévia desta abertura
+            document.getElementById('btn-excel-gravar').disabled = excelRodando || !excelPrevia;
+        }
+        let excelPrevia = false;
+        function executarAtualizarExcel(gravar) {
+            if (excelRodando) return;
+            if (gravar && !confirm('Gravar na planilha do SERVIDOR2 e no portal o que falta em cada lado?')) return;
+            const servico = gravar ? 'atualizar_excel' : 'previa_excel';
+            const log = document.getElementById('excel-sync-progresso');
+            log.style.display = 'block';
+            log.textContent = gravar ? 'Atualizando...' : 'Conferindo...';
+            document.getElementById('excel-sync-resultado').innerHTML = '';
+            excelRodando = true;
+            excelPedido = { servico, requestId: `${servico}-${Date.now()}` };
+            botoesExcel();
+            if (!socket.connected) return retornoExcel({ servico, sucesso: false, erro: 'Sem conexão com o portal.' });
+            socket.emit('solicitar_sincronizacao', excelPedido);
+        }
+        function retornoExcel(d) {
+            excelRodando = false;
+            const servico = d.servico || (excelPedido && excelPedido.servico);
+            const el = document.getElementById('excel-sync-resultado');
+            const texto = d.sucesso ? (d.mensagem || 'Concluído.') : (d.erro || 'Falhou.');
+            const blocos = String(texto).split('\n').filter(Boolean)
+                .map(t => `<div class="bloco ${d.sucesso ? (servico === 'atualizar_excel' ? 'ok' : '') : 'erro'}">${escHtml(t)}</div>`).join('');
+            const titulo = servico === 'atualizar_excel' ? 'Resultado da atualização' : 'O que falta em cada lado';
+            el.innerHTML = `<div style="font-weight: bold; color: #cdd9e5; margin-bottom: 6px;">${titulo}</div>${blocos}`;
+            if (servico === 'previa_excel') excelPrevia = !!d.sucesso;
+            if (servico === 'atualizar_excel') excelPrevia = false;   // nova prévia antes de gravar de novo
+            excelPedido = null;
+            botoesExcel();
+        }
+        socket.on('progresso_sincronizacao', (d) => {
+            if (!d || !SERVICOS_EXCEL.includes(d.servico) || !d.mensagem) return;
+            const log = document.getElementById('excel-sync-progresso');
+            log.style.display = 'block';
+            log.textContent += '\n' + d.mensagem;
+            log.scrollTop = log.scrollHeight;
+            if (!excelRodando && document.getElementById('modal-atualizar-excel').style.display === 'flex') { excelRodando = true; botoesExcel(); }
+        });
+        socket.on('retorno_sincronizacao', (d) => {
+            if (!d) return;
+            const meu = excelPedido && d.requestId && d.requestId === excelPedido.requestId;   // recusa (sem permissão, já rodando)
+            if (!meu && !SERVICOS_EXCEL.includes(d.servico)) return;
+            if (!meu && !excelRodando) return;          // resposta de outro admin com esta tela parada
+            retornoExcel(d);
+        });
+
         // ---------- SINCRONIZAÇÃO DE NF (HSE -> pedidos) ----------
         // A NF fica no campo da planilha antiga, "Nº NOTA FISCAL" (é o que o sync de NF grava)
         function nfDoPedido(p) {
@@ -882,7 +1023,6 @@
         const quandoBR = iso => iso ? new Date(iso).toLocaleString('pt-BR') : '-';
 
         function abrirSyncNF() {
-            document.getElementById('dropdown-menu').style.display = 'none';
             document.getElementById('modal-sync-nf').style.display = 'flex';
             consultarEstadoSyncNF();
         }
@@ -1422,6 +1562,7 @@
 
         // --- LOGICA BANCO DE DADOS VISUALIZADOR ---
         function mudarTabBanco(tab) {
+            document.querySelectorAll('.sub-nav-item[data-aba]').forEach(b => { b.hidden = b.dataset.aba !== tab; });
             if (tab === 'cota') {
                 document.getElementById('view-cota').style.display = 'block';
                 document.getElementById('view-pedi').style.display = 'none';

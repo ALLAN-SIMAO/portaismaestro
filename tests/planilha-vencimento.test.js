@@ -47,13 +47,15 @@ test('preserva menu, painel, robôs e coluna NF da versão boa 43b6c21', () => {
         // be085d4 e seguintes: links de Minhas Cotações e Planilha Anmyna no menu.
         // 917312d/aad96f3: botão Voltar do admin (id btn-voltar-planilha + script). O resto do bloco segue igual a 43b6c21
         // fix(responsivo): class="nav-acoes" no grupo de botões do topo, para quebrar linha no celular
-        ['<body>', '    <div id="menu-filtro-periodo"', '3b49b66698fe7a09b3621c98eaf9d3614eaec9584cce9565e13f78c60abfa5a5'],
+        // feat(atualizar-excel): sai o hambúrguer; barra de ações (sub-navbar) com o registro da aba atual, "Atualizar Excel" e o modal
+        ['<body>', '    <div id="menu-filtro-periodo"', '2e22aaaa1041b2de1275662178562d40456df71e5c64728462278f203e1da301'],
         // 6f0f5b4: o campo do vendedor vira o seletor (div.vend-multi no lugar do input de texto)
         ['    <div id="modal-sync-nf"', '    <script src=', 'cc523831931eead5a8868d8fd2cc920208c70d39d48f635a55551d40b028549b'],
         // b34566a: manterTipo. 86bfde6: sessionAtual sobe para o início da página. Sincronização, conferência e 61ab1b9 mudam o bloco.
         // 6f0f5b4: seletor de vendedores (ligarSeletorVendedores, lerVendedores, definirVendedores, htmlSeletorVendedores)
         // perf(planilhas): um pedido só ao abrir, mandando a versão que a tela já tem; "Atualizar" e erro zeram a versão
-        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '936b0012a3cb3cbccbc202f47d59a8b932aff94b53d9de849c12bbe6ceb6e34e'],
+        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '239690bdfae70bde5552fc81f943d626991831a7fbf8bf0bb1d1c2f5459675d8'],
+        // feat(atualizar-excel): Esc fecha o modal, "Atualizar Excel" só para admin, e o fluxo prévia -> gravar do "Atualizar Excel" (solicitar_sincronizacao)
         // perf(planilhas): resposta "sem mudança" (mesma versão) não redesenha a tabela nem zera os filtros
         ['        window.pageCota = 0;', '    // Add logic for global search', 'ad8e58d4b46daec01551b5dfd58eff9d109a2cbe4c72907a622c468da9157d4b']
     ];
