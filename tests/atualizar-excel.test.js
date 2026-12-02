@@ -89,12 +89,21 @@ test('gravar avisa as telas para recarregar e erro de um lado não esconde o out
   assert.equal(s.fechados[0].dados.sucesso, false);
 });
 
-test('não admin é recusado sem rodar nem auditar', async () => {
+test('sem admin e sem acesso à planilha é recusado sem rodar nem auditar', async () => {
   const s = setup({ user: { admin: false } });
   await s.pedir({ gravar: true, requestId: 'x' });
   assert.equal(s.retorno().codigo, 'SEM_PERMISSAO');
   assert.equal(s.chamadas.length, 0);
   assert.equal(s.auditados.length, 0);
+});
+
+test('quem tem acesso à planilha (sem ser admin) pode rodar', async () => {
+  const s = setup({ user: { admin: false, planilha_access: true }, respostas: {
+    'sync_cotacoes.py': { sucesso: true, mensagem: 'a' }, 'pedidos.py': { sucesso: true, mensagem: 'b' } } });
+  await s.pedir({ gravar: false, requestId: 'p1' });
+  await esperar();
+  assert.equal(s.retorno().sucesso, true);
+  assert.equal(s.chamadas.length, 2);
 });
 
 test('segundo clique com a primeira rodada no meio é recusado', async () => {

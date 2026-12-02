@@ -1,12 +1,13 @@
 # Botão "Atualizar Excel" (planilha_vale.html)
 
 Cruza a **PLANILHA DE CONTROLE VALE - ESTAGIARIOS (copia 1).xlsx** com o portal,
-nas duas abas, e completa o que falta em cada lado. Só admin.
+nas duas abas, e completa o que falta em cada lado. Admin ou quem tem acesso à
+planilha (`planilha_access`), a mesma regra que abre a tela.
 
 ## Como roda
 
 1. A tela emite `solicitar_atualizar_excel` `{ gravar, requestId }`.
-2. `lib/atualizar-excel.js` confere se é admin, deixa uma rodada por vez, registra
+2. `lib/atualizar-excel.js` confere a permissão, deixa uma rodada por vez, registra
    na auditoria e roda dois scripts com o Python do servidor:
    - `scripts/sync_excel/sync_cotacoes.py`: aba COTAÇÃO ⇄ `COTAÇÕES.json`. Código
      deste repositório. Só completa: cotação que falta de um lado entra no outro e
@@ -14,7 +15,7 @@ nas duas abas, e completa o que falta em cada lado. Só admin.
    - `scripts/sync_excel/pedidos.py`: aba PEDIDOS ⇄ `PEDIDOS.json`. **Não tem
      cópia da regra**: importa o `cruzar_nf/sync_planilha_portal.py` instalado na
      pasta do serviço de NF (o mesmo que roda às 12:30, com a mesma foto).
-3. O andamento vai para os admins em `progresso_atualizar_excel` e o resultado em
+3. O andamento vai para quem pode usar o botão em `progresso_atualizar_excel` e o resultado em
    `retorno_atualizar_excel`. Se algo foi gravado, as telas recebem `planilha_atualizada`.
 
 Sem `gravar` os scripts só comparam (é o "Conferir o que falta"). A tela só libera

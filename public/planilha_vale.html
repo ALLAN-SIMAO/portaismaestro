@@ -502,7 +502,7 @@
         <button type="button" class="sub-nav-item" onclick="abrirForm('vendedor')"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> Registrar vendedor</button>
         <span class="sub-nav-sep" aria-hidden="true"></span>
         <button type="button" class="sub-nav-item" onclick="abrirSyncNF()"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> NFs (HSE) e cadastro automático</button>
-        <!-- Só admin: o portal recusa solicitar_atualizar_excel (lib/atualizar-excel.js) para os outros -->
+        <!-- Admin ou acesso à planilha: o portal recusa solicitar_atualizar_excel (lib/atualizar-excel.js) para os outros -->
         <button type="button" id="menu-atualizar-excel" class="sub-nav-item" onclick="abrirAtualizarExcel()" hidden><i class="fa-solid fa-file-excel" aria-hidden="true" style="color: #57ab5a;"></i> Atualizar Excel</button>
         <button type="button" class="sub-nav-item destaque sub-nav-direita" onclick="carregarBancoDados()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Atualizar dados</button>
     </nav>
@@ -946,7 +946,7 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && document.getElementById('modal-atualizar-excel').style.display === 'flex') fecharAtualizarExcel();
         });
-        if (localStorage.getItem('maestro_admin') === 'true') document.getElementById('menu-atualizar-excel').hidden = false;
+        if (localStorage.getItem('maestro_admin') === 'true' || localStorage.getItem('maestro_planilha') === 'true') document.getElementById('menu-atualizar-excel').hidden = false;
 
         // ---------- ATUALIZAR EXCEL (planilha dos estagiários ⇄ portal) ----------
         // O portal roda scripts/sync_excel (lib/atualizar-excel.js): gravar=false só compara; true grava cotações e depois pedidos.

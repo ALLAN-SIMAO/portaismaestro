@@ -48,14 +48,16 @@ test('preserva menu, painel, robôs e coluna NF da versão boa 43b6c21', () => {
         // 917312d/aad96f3: botão Voltar do admin (id btn-voltar-planilha + script). O resto do bloco segue igual a 43b6c21
         // fix(responsivo): class="nav-acoes" no grupo de botões do topo, para quebrar linha no celular
         // feat(atualizar-excel): sai o hambúrguer; barra de ações (sub-navbar) com o registro da aba atual, "Atualizar Excel" e o modal
-        ['<body>', '    <div id="menu-filtro-periodo"', 'c131c64b46a8b6c4e98d60215165fa34de89eaf1fe839b6bf45ef67138c023d5'],
+        ['<body>', '    <div id="menu-filtro-periodo"', '6da34b48acd01faaef58a39a322e097937e9d00f4e5b0d8462dddb1f48f5828d'],
+        // feat(atualizar-excel): botão liberado também para quem tem acesso à planilha (comentário)
         // refactor(atualizar-excel): o comentário do botão aponta para lib/atualizar-excel.js
         // 6f0f5b4: o campo do vendedor vira o seletor (div.vend-multi no lugar do input de texto)
         ['    <div id="modal-sync-nf"', '    <script src=', 'cc523831931eead5a8868d8fd2cc920208c70d39d48f635a55551d40b028549b'],
         // b34566a: manterTipo. 86bfde6: sessionAtual sobe para o início da página. Sincronização, conferência e 61ab1b9 mudam o bloco.
         // 6f0f5b4: seletor de vendedores (ligarSeletorVendedores, lerVendedores, definirVendedores, htmlSeletorVendedores)
         // perf(planilhas): um pedido só ao abrir, mandando a versão que a tela já tem; "Atualizar" e erro zeram a versão
-        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '7d6d7e98e42ede5952e7a6ee867da771b7f1a49b6cc274807d9a1f501d4dcd3a'],
+        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', 'f4cf00f22f331043aefa397e991fd4e6f2cd7a983bfb5e75e3a24142d9e6692f'],
+        // feat(atualizar-excel): "Atualizar Excel" aparece para admin ou maestro_planilha
         // refactor(atualizar-excel): o modal fala com solicitar_atualizar_excel (o portal roda o Python), não com o serviço de NF
         // feat(atualizar-excel): Esc fecha o modal, "Atualizar Excel" só para admin, e o fluxo prévia -> gravar do "Atualizar Excel" (solicitar_sincronizacao)
         // perf(planilhas): resposta "sem mudança" (mesma versão) não redesenha a tabela nem zera os filtros
