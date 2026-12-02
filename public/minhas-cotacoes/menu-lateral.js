@@ -28,6 +28,11 @@
 
     const links = nav.querySelector('.dash-nav-links');
 
+    // Tela principal (só admin), primeiro item da navegação, igual ao menu das outras telas
+    let ehAdmin = false;
+    try { ehAdmin = localStorage.getItem('maestro_admin') === 'true'; } catch (e) {}
+    if (ehAdmin) links.insertAdjacentHTML('afterbegin', `<a href="index.html?portais=1" title="Tela principal">${svg('<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>')}<span>Tela principal</span></a>`);
+
     // Estatísticas vira uma lista (as visões da tela de Estatísticas), igual ao menu das outras telas
     const estat = links.querySelector('a[href="dashboard2.html"]');
     if (estat) {

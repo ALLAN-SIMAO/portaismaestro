@@ -14,18 +14,27 @@ body.mc-lateral.ml-recolhido .ml-recolher svg { transform: rotate(180deg); }
 body.mc-lateral .ml-tit { display: block; font-size: 10.5px; font-weight: 600; color: var(--dim); padding: 14px 10px 6px; white-space: nowrap; }
 body.mc-lateral .ml-tit em { font-style: normal; color: var(--muted); font-weight: 500; }
 body.mc-lateral #topo .dash-nav-links { flex: none; flex-direction: column; align-items: stretch; gap: 2px; overflow: visible; }
-body.mc-lateral #topo .dash-nav-links > a, body.mc-lateral #topo .pc-nav-btn-planilhas { width: 100%; padding: 9px 10px !important; font-size: 12.5px !important; }
+/* itens iguais aos do menu das outras telas (.mlp-item em dashboard-comum/menu-lateral-portal.css): o !important vence
+   os estilos inline que o tela.js põe no menu de Planilhas */
+body.mc-lateral #topo .dash-nav-links > a, body.mc-lateral #topo .pc-nav-btn-planilhas, body.mc-lateral #topo .pc-menu-planilhas a {
+    display: flex !important; align-items: center; gap: 9px !important; width: 100%; min-height: 38px; padding: 8px 10px !important; border-radius: 7px !important;
+    font-size: 12.5px !important; font-weight: 550 !important; color: var(--muted) !important; background: transparent; text-decoration: none; white-space: nowrap; }
+body.mc-lateral #topo .dash-nav-links > a:hover, body.mc-lateral #topo .pc-nav-btn-planilhas:hover, body.mc-lateral #topo .pc-menu-planilhas a:hover { background: var(--panel-hover) !important; color: var(--text) !important; }
+body.mc-lateral #topo .dash-nav-links > a svg, body.mc-lateral #topo .pc-nav-btn-planilhas svg, body.mc-lateral #topo .pc-menu-planilhas a svg { width: 16px !important; height: 16px !important; flex: none; color: currentColor !important; }
+body.mc-lateral #topo .pc-nav-btn-planilhas svg:last-child { width: 11px !important; height: 11px !important; margin-left: auto; }
+body.mc-lateral #topo .pc-menu-planilhas { gap: 2px !important; }
+body.mc-lateral #topo .pc-menu-planilhas a[aria-current="page"] { background: var(--panel) !important; color: var(--text) !important; box-shadow: inset 2px 0 var(--muted); }
 body.mc-lateral #topo .pc-nav-planilhas { display: block !important; }
 body.mc-lateral #topo .pc-menu-planilhas { position: static !important; width: auto !important; box-shadow: none !important; margin: 2px 0 6px 14px; background: transparent !important; border: 0 !important; border-left: 1px solid var(--border) !important; border-radius: 0 !important; padding: 2px 0 2px 6px !important; max-height: none; }
 body.mc-lateral .ml-acoes { display: flex; flex-direction: column; gap: 2px; }
 body.mc-lateral .ml-btn { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; border-radius: 7px; border: 1px solid transparent; background: transparent;
-    color: #ccd8e5; font: inherit; font-size: 12.5px; font-weight: 550; text-align: left; cursor: pointer; white-space: nowrap; }
+    color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 550; text-align: left; cursor: pointer; white-space: nowrap; }
 body.mc-lateral .ml-btn:hover { background: var(--panel-hover); color: var(--text); }
 body.mc-lateral .ml-btn:focus-visible, body.mc-lateral .ml-recolher:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 body.mc-lateral .ml-btn svg { width: 16px; height: 16px; flex: none; }
 body.mc-lateral .ml-btn kbd { margin-left: auto; font: 10.5px 'JetBrains Mono', monospace; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }/* página atual no menu: neutro, só um fundo leve e um traço à esquerda */
 
-body.mc-lateral #topo .dash-nav-links a[aria-current="page"] { background: var(--panel); color: var(--text); box-shadow: inset 2px 0 var(--muted); }
+body.mc-lateral #topo .dash-nav-links a[aria-current="page"] { background: var(--panel); color: var(--text) !important; box-shadow: inset 2px 0 var(--muted); }
 body.mc-lateral .ml-btn[aria-pressed="true"] { background: var(--panel); color: var(--text); border-color: var(--border); }
 body.mc-lateral .ml-btn[hidden] { display: none; }/* perfil no canto inferior: avatar, nome, conexão e Sair numa linha só */
 
