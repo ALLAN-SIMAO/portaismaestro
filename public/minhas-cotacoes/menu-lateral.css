@@ -1,0 +1,63 @@
+/* Menu lateral de Minhas cotações: o #topo (nav do tela.js) vira uma coluna fixa à esquerda */
+body { --ml-w: 244px; padding-left: var(--ml-w); transition: padding-left .18s ease; }
+body.ml-recolhido { --ml-w: 68px; }
+#topo { position: fixed; top: 0; bottom: 0; left: 0; width: var(--ml-w); z-index: 60; transition: width .18s ease; }
+#topo .dash-nav.pc-nav { position: static; height: 100%; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
+    padding: 14px 12px; border-bottom: 0; border-right: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+#topo .brand { padding: 4px 6px 4px; min-width: 0; }
+.ml-cab { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.ml-recolher { width: 32px; height: 32px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; flex: none; }
+.ml-recolher:hover { background: var(--panel-hover); color: var(--text); }
+.ml-recolher svg { width: 16px; height: 16px; transition: transform .18s; }
+body.ml-recolhido .ml-recolher svg { transform: rotate(180deg); }
+.ml-tit { display: block; font-size: 10.5px; font-weight: 600; color: var(--dim); padding: 14px 10px 6px; white-space: nowrap; }
+.ml-tit em { font-style: normal; color: var(--muted); font-weight: 500; }
+#topo .dash-nav-links { flex: none; flex-direction: column; align-items: stretch; gap: 2px; overflow: visible; }
+#topo .dash-nav-links > a, #topo .pc-nav-btn-planilhas { width: 100%; padding: 9px 10px !important; font-size: 12.5px !important; }
+#topo .pc-nav-planilhas { display: block !important; }
+#topo .pc-menu-planilhas { position: static !important; width: auto !important; box-shadow: none !important; margin: 2px 0 6px 14px; background: transparent !important; border: 0 !important; border-left: 1px solid var(--border) !important; border-radius: 0 !important; padding: 2px 0 2px 6px !important; max-height: none; }
+.ml-acoes { display: flex; flex-direction: column; gap: 2px; }
+.ml-btn { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+    color: #ccd8e5; font: inherit; font-size: 12.5px; font-weight: 550; text-align: left; cursor: pointer; white-space: nowrap; }
+.ml-btn:hover { background: var(--panel-hover); color: var(--text); }
+.ml-btn:focus-visible, .ml-recolher:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.ml-btn svg { width: 16px; height: 16px; flex: none; }
+.ml-btn kbd { margin-left: auto; font: 10.5px 'JetBrains Mono', monospace; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+/* página atual no menu: neutro, só um fundo leve e um traço à esquerda */
+#topo .dash-nav-links a[aria-current="page"] { background: var(--panel); color: var(--text); box-shadow: inset 2px 0 var(--muted); }
+.ml-btn[aria-pressed="true"] { background: var(--panel); color: var(--text); border-color: var(--border); }
+.ml-btn[hidden] { display: none; }
+/* perfil no canto inferior: avatar, nome, conexão e Sair numa linha só */
+#topo .dash-nav-right { margin: auto 0 0 0; width: 100%; display: block; padding-top: 12px; border-top: 1px solid var(--border); }
+.ml-perfil { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 6px 8px 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); }
+.ml-perfil .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--panel-hover); color: var(--text); border: 1px solid var(--border); margin: 0; }
+.ml-perfil-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ml-perfil-txt b { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-perfil-txt .source-pill { all: unset; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.ml-perfil-txt .source-pill .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+.ml-perfil-txt .source-pill.off .status-dot { background: var(--amber); }
+.ml-perfil-txt .source-pill.off { color: var(--amber); }
+.ml-perfil .icon-button { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); }
+.ml-perfil .icon-button:hover { background: var(--panel-hover); color: var(--red); }
+.ml-perfil .icon-button svg { width: 16px; height: 16px; }
+body.ml-recolhido .ml-perfil { grid-template-columns: 1fr; justify-items: center; padding: 8px 0; gap: 6px; }
+body.ml-recolhido .ml-perfil-txt { display: none; }
+.ml-atalhos { font-size: 10.5px; color: var(--dim); padding: 10px 10px 0; line-height: 1.9; }
+.ml-atalhos kbd { font: 10px 'JetBrains Mono', monospace; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+.ml-tit-sep { display: none; }
+/* recolhido: só ícones */
+body.ml-recolhido #topo .brand-texto, body.ml-recolhido #topo .ml-tit, body.ml-recolhido .ml-btn > span, body.ml-recolhido .ml-btn > kbd,
+body.ml-recolhido #topo .dash-nav-links > a > span, body.ml-recolhido #topo .pc-nav-btn-planilhas > span, body.ml-recolhido #topo .pc-nav-btn-planilhas > svg:last-child,
+body.ml-recolhido .ml-atalhos,
+body.ml-recolhido .ml-perfil-x, body.ml-recolhido #topo .pc-menu-planilhas a span { display: none; }
+body.ml-recolhido .ml-cab { flex-direction: column; }
+body.ml-recolhido .ml-btn, body.ml-recolhido #topo .dash-nav-links > a, body.ml-recolhido #topo .pc-nav-btn-planilhas { justify-content: center; }
+body.ml-recolhido #topo .pc-menu-planilhas { margin-left: 0; padding-left: 0 !important; border-left: 0 !important; }
+body.ml-recolhido .ml-tit-sep { display: block; height: 1px; background: var(--border); margin: 10px 6px; }
+/* o que foi para o menu sai da área central */
+#main .dash-titulo .dash-estado, #main .pc-atalhos { display: none !important; }
+/* Exportar fica numa linha própria, embaixo de Prioridade, alinhado à direita */
+#main .pc-filtros .pc-exportar { flex-basis: 100%; display: flex; justify-content: flex-end; margin-left: 0; }
+
+/* tela estreita: o menu fica só com ícones */
+@media (max-width: 900px) { .ml-recolher { display: none; } }
