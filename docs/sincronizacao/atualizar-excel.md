@@ -1,4 +1,4 @@
-# Botão "Atualizar Excel" (planilha_vale.html)
+# Botão "Sincronizar Excel" (planilha_vale.html)
 
 Cruza a **PLANILHA DE CONTROLE VALE - ESTAGIARIOS (copia 1).xlsx** com o portal,
 nas duas abas, e completa o que falta em cada lado. Admin ou quem tem acesso à
@@ -19,7 +19,7 @@ planilha (`planilha_access`), a mesma regra que abre a tela.
    `retorno_atualizar_excel`. Se algo foi gravado, as telas recebem `planilha_atualizada`.
 
 Sem `gravar` os scripts só comparam (é o "Conferir o que falta"). A tela só libera
-"Atualizar agora" depois de uma prévia.
+"Sincronizar agora" depois de uma prévia.
 
 ## Travas e backups
 

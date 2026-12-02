@@ -98,7 +98,7 @@
         .sub-nav-item.destaque { background: var(--accent-blue); color: #fff; }
         .sub-nav-item.destaque:hover { background: #1d4ed8; }
 
-        /* Modal "Atualizar Excel" */
+        /* Modal "Sincronizar Excel" */
         .excel-sync-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999999; padding: 12px; }
         .excel-sync-caixa { background: #2d333b; border: 1px solid #444c56; border-radius: 12px; padding: 22px; width: min(720px, 100%); max-height: 90vh; overflow: auto; position: relative; color: #adbac7; }
         .excel-sync-caixa h2 { margin: 0 0 12px; color: #cdd9e5; border-bottom: 1px solid #444c56; padding-bottom: 10px; font-size: 1.15rem; padding-right: 30px; }
@@ -503,7 +503,7 @@
         <span class="sub-nav-sep" aria-hidden="true"></span>
         <button type="button" class="sub-nav-item" onclick="abrirSyncNF()"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> NFs (HSE) e cadastro automático</button>
         <!-- Admin ou acesso à planilha: o portal recusa solicitar_atualizar_excel (lib/atualizar-excel.js) para os outros -->
-        <button type="button" id="menu-atualizar-excel" class="sub-nav-item" onclick="abrirAtualizarExcel()" hidden><i class="fa-solid fa-file-excel" aria-hidden="true" style="color: #57ab5a;"></i> Atualizar Excel</button>
+        <button type="button" id="menu-atualizar-excel" class="sub-nav-item" onclick="abrirAtualizarExcel()" hidden><i class="fa-solid fa-file-excel" aria-hidden="true" style="color: #57ab5a;"></i> Sincronizar Excel</button>
         <button type="button" class="sub-nav-item destaque sub-nav-direita" onclick="carregarBancoDados()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Atualizar dados</button>
     </nav>
 
@@ -657,11 +657,11 @@
         <button onclick="aplicarFiltroVendedor()" style="width: 100%; background: #539bf5; color: #2d333b; border: none; padding: 6px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-weight: bold; font-size: 0.8rem;">OK</button>
     </div>
 
-    <!-- Modal: Atualizar Excel (planilha dos estagiários ⇄ portal, cotações e pedidos) -->
+    <!-- Modal: Sincronizar Excel (planilha dos estagiários ⇄ portal, cotações e pedidos) -->
     <div id="modal-atualizar-excel" class="excel-sync-overlay" role="dialog" aria-modal="true" aria-labelledby="titulo-atualizar-excel" onclick="if (event.target === this) fecharAtualizarExcel()">
         <div class="excel-sync-caixa">
             <button type="button" class="excel-sync-fechar" onclick="fecharAtualizarExcel()" aria-label="Fechar">&times;</button>
-            <h2 id="titulo-atualizar-excel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Atualizar Excel</h2>
+            <h2 id="titulo-atualizar-excel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Sincronizar Excel</h2>
             <p style="font-size: 0.85rem; margin: 0 0 6px;">Abre a <b>PLANILHA DE CONTROLE VALE - ESTAGIARIOS (copia 1)</b> no SERVIDOR2 e cruza <b>cotações</b> e <b>pedidos</b> com o portal:</p>
             <ul style="font-size: 0.85rem; margin: 0 0 6px; padding-left: 20px;">
                 <li>o que está no portal e falta no Excel entra no Excel;</li>
@@ -671,7 +671,7 @@
             <p style="font-size: 0.8rem; color: #768390; margin: 0;">Valor diferente dos dois lados <b>não é trocado</b>: só aparece no resumo. Se alguém estiver com a planilha aberta, o Excel fica para depois. Backup é feito antes de gravar.</p>
             <div class="excel-sync-acoes">
                 <button type="button" id="btn-excel-previa" onclick="executarAtualizarExcel(false)" style="background: #444c56; color: #cdd9e5;"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Conferir o que falta</button>
-                <button type="button" id="btn-excel-gravar" onclick="executarAtualizarExcel(true)" disabled style="background: #2563EB; color: #fff;"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> Atualizar agora</button>
+                <button type="button" id="btn-excel-gravar" onclick="executarAtualizarExcel(true)" disabled style="background: #2563EB; color: #fff;"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> Sincronizar agora</button>
             </div>
             <div id="excel-sync-progresso" class="excel-sync-progresso" aria-live="polite"></div>
             <div id="excel-sync-resultado" class="excel-sync-resultado" aria-live="polite"></div>
@@ -970,7 +970,7 @@
             if (gravar && !confirm('Gravar na planilha do SERVIDOR2 e no portal o que falta em cada lado?')) return;
             const log = document.getElementById('excel-sync-progresso');
             log.style.display = 'block';
-            log.textContent = gravar ? 'Atualizando...' : 'Conferindo...';
+            log.textContent = gravar ? 'Sincronizando...' : 'Conferindo...';
             document.getElementById('excel-sync-resultado').innerHTML = '';
             excelRodando = true;
             excelPedido = { gravar, requestId: `excel-${Date.now()}` };
@@ -985,7 +985,7 @@
             const texto = d.sucesso ? (d.mensagem || 'Concluído.') : (d.erro || 'Falhou.');
             const blocos = String(texto).split('\n').filter(Boolean)
                 .map(t => `<div class="bloco ${/erro|NÃO atualizad/i.test(t) || !d.sucesso ? 'erro' : (gravou ? 'ok' : '')}">${escHtml(t)}</div>`).join('');
-            const titulo = gravou ? 'Resultado da atualização' : 'O que falta em cada lado';
+            const titulo = gravou ? 'Resultado da sincronização' : 'O que falta em cada lado';
             el.innerHTML = `<div style="font-weight: bold; color: #cdd9e5; margin-bottom: 6px;">${titulo}</div>${blocos}`;
             excelPrevia = !gravou && !!d.sucesso;   // depois de gravar, nova prévia antes de gravar de novo
             excelPedido = null;
