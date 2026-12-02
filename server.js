@@ -2366,12 +2366,12 @@ app.post('/api/cotafrete/bilhete', (req, res) => {
     const sessionId = req.get('x-session-id');
     const ficha = sessionId ? lerSessao(cofreSessoes, { sessionId }) : null;
     if (!ficha) return res.status(401).json({ error: 'Sessão inválida ou expirada. Entre novamente.' });
-    const segredo = process.env.COTAFRETE_SSO_SEGREDO;
+    const segredo = process.env.COTAFRETE_SSO_SEGREDO ?? (envArquivoMaestro ? envArquivoMaestro.COTAFRETE_SSO_SEGREDO : undefined);   // processo primeiro, depois o .env
     if (!segredo || segredo.length < 32) return res.status(503).json({ error: 'Gerar DAV no Maestro não configurado.' });
     const vendedor = String(ficha.vendedor || '').trim();
     if (!vendedor) return res.status(400).json({ error: 'Sua conta não tem vendedor vinculado.' });
     const bilhete = criarBilhete({ vendedor, email: ficha.email, nome: ficha.nome || '' }, segredo);
-    const base = process.env.COTAFRETE_PUBLICO_URL || 'https://cotafrete.ventura.inf.br';
+    const base = process.env.COTAFRETE_PUBLICO_URL || (envArquivoMaestro && envArquivoMaestro.COTAFRETE_PUBLICO_URL) || 'https://cotafrete.ventura.inf.br';
     registrarAuditoria({
         email: ficha.email, ip: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip,
         area: 'portal', acao: 'cotafrete_entrar', alvo: vendedor
