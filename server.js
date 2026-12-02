@@ -20,6 +20,8 @@ const { lerSessao, autorizarAdmin } = require('./lib/dashboard-cotacoes');
 const { lerLogPorId, resumirArquivosLog } = require('./lib/logs-txt');
 const { criarDashboardFontes } = require('./lib/dashboard-fontes');
 const { criarAuditoria } = require('./lib/auditoria');
+const { criarCofreConfig } = require('./lib/config-segredos');
+const cofreConfig = criarCofreConfig(); // senhas do CONFIG.json não vão ao navegador
 const { criarDashboardAuditoria, ipDe } = require('./lib/dashboard-auditoria');
 const { criarSincronizacao } = require('./lib/sincronizacao');
 const { criarAtividade } = require('./lib/atividade-usuarios');
@@ -449,7 +451,9 @@ const casaNumeroBusca = (c, numero) => !!(c && numero && numerosDaCotacao(c['COT
 // Banco de usuários lido direto do disco: só quando o robô (dono do banco) não mandou a lista de contas
 const CAMINHOS_BANCO_USUARIOS = [
     path.join(__dirname, '..', 'senhas gerenciador', 'banco_usuarios.json'),
-    path.join(__dirname, '..', 'gerenciador-maestro', 'banco_usuarios.json'),
+    path.join(__dirname, '..', 'gerenciador-maestro', 'dados', 'banco_usuarios.json'),   // gerenciador guarda em dados/
+    path.join(__dirname, '..', 'gerenciador-maestro', 'banco_usuarios.json'),            // antes da pasta dados/
+    path.join(__dirname, '..', 'gerenciador', 'dados', 'banco_usuarios.json'),
     path.join(__dirname, '..', 'gerenciador', 'banco_usuarios.json')
 ];
 function lerBancoUsuariosLocal() {
@@ -1471,11 +1475,12 @@ io.on('connection', (socket) => {
         if (!checkRole('admin')) return;
         // só os nomes das chaves: a config pode conter senhas dos portais
         audit('admin', 'salvar_config', { detalhes: { chaves: Object.keys((dados && dados.config) || {}) }, status: 'sucesso' });
-        if (bot_socket_id) io.to(bot_socket_id).emit('salvar_config_admin', { ...dados, clientId: socket.id });
+        if (bot_socket_id) io.to(bot_socket_id).emit('salvar_config_admin', { ...dados, config: cofreConfig.restaurar(dados && dados.config), clientId: socket.id });
     });
 
     socket.on('receber_config_admin', (dados) => {
-        io.to(dados.clientId).emit('receber_config_admin', dados);
+        if (socket.id !== bot_socket_id || !dados) return;
+        io.to(dados.clientId).emit('receber_config_admin', { ...dados, config: cofreConfig.mascarar(dados.config) });
     });
 
     // Site pede os dados do Dashboard

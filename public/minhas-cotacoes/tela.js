@@ -204,8 +204,11 @@
     const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* navegador sem armazenamento: só não lembra */ } };
     const lembrado = (() => { try { return JSON.parse(ler(CHAVE)) || {}; } catch (_) { return {}; } })();
     const arr = v => (Array.isArray(v) ? v : []);
+    // Sem os cards Atribuídas/Pendentes/Respondidas, a fila padrão é a de pendentes (sem as respondidas);
+    // os cards que sobraram (Vencem hoje, Próximos 7 dias) ligam e desligam em cima dela.
+    const STATUS_NEUTRO = 'pendentes';
     const estado = {
-        lista: [], carregado: false, erro: '', busca: '', status: lembrado.status || 'pendentes',
+        lista: [], carregado: false, erro: '', busca: '', status: ['hoje', 'amanha', 'semana'].includes(lembrado.status) ? lembrado.status : STATUS_NEUTRO,
         prazo: lembrado.prazo === 'dia' ? '' : lembrado.prazo || '', dia: null, de: lembrado.de || '', ate: lembrado.ate || '',
         locais: arr(lembrado.locais), marcas: arr(lembrado.marcas), ordem: lembrado.ordem || 'prioridade',
         selecionadas: new Set(), aberta: null, confirmando: false, respondeuAgora: null, novos: new Set(), pop: null, portais: {},
@@ -266,6 +269,7 @@
     function passaStatus(c) {
         const s = estado.status, d = dias(c);
         if (s === 'hoje') return d === 0;
+        if (s === 'amanha') return d === 1;
         if (s === 'pendentes') return !respondida(c);
         if (s === 'respondidas') return respondida(c);
         if (s === 'semana') return d >= 1 && d <= 7;
@@ -291,10 +295,11 @@
         return {
             todas: l.length, pendentes: l.filter(c => !respondida(c)).length, respondidas: l.filter(respondida).length,
             hoje: l.filter(c => dias(c) === 0).length, hojePend: l.filter(c => dias(c) === 0 && !respondida(c)).length,
+            amanha: l.filter(c => dias(c) === 1).length, amanhaPend: l.filter(c => dias(c) === 1 && !respondida(c)).length,
             semana: l.filter(c => dias(c) >= 1 && dias(c) <= 7).length,
         };
     }
-    const temFiltro = () => !!(estado.busca || estado.prazo || estado.locais.length || estado.marcas.length || estado.status !== 'todas');
+    const temFiltro = () => !!(estado.busca || estado.prazo || estado.locais.length || estado.marcas.length || estado.status !== STATUS_NEUTRO);
     const porId = v => estado.lista.find(c => id(c) === Number(v)) || estado.outros.find(c => id(c) === Number(v));
     const alvoExportacao = () => (estado.selecionadas.size ? estado.lista.filter(c => estado.selecionadas.has(id(c))) : filtradas());
 
@@ -329,6 +334,23 @@
     };
     const icone = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ''}</svg>`;
 
+    // Portais: a lista vem do <select id="seletor-portal"> do index.html (fonte única).
+    // Até o index responder (ou se falhar) vale a lista abaixo, igual à do index.
+    let portaisLista = [
+        ['coupa', 'Coupa Enterprise'], ['vale', 'Portal Vale Metais'], ['me', 'Mercado Eletrônico'],
+        ['findes', 'Sistema Findes'], ['ariba', 'SAP Ariba'], ['comprasgov', 'ComprasGov'], ['arcelormittal', 'ArcelorMittal'],
+    ];
+    const itensPortais = lista => lista.map(([v, t]) => `<a href="${esc(v)}.html" role="menuitem">${icone('robo')}<span>${esc(t)}</span></a>`).join('');
+    function carregarPortais() {
+        const menu = document.getElementById('menu-portais');
+        if (!menu || typeof fetch !== 'function') return;
+        fetch('index.html', { cache: 'no-cache' }).then(r => (r.ok ? r.text() : '')).then(html => {
+            const sel = html && new DOMParser().parseFromString(html, 'text/html').getElementById('seletor-portal');
+            const lista = sel ? [...sel.options].filter(o => o.value && /^[\w-]+$/.test(o.value)).map(o => [o.value, o.textContent.trim()]) : [];
+            if (lista.length) { portaisLista = lista; menu.innerHTML = itensPortais(lista); }
+        }).catch(() => {});
+    }
+
     function nav() {
         const nome = (vendedorLogado || '').toUpperCase();
         return `<nav class="dash-nav pc-nav" aria-label="Topo">
@@ -350,7 +372,12 @@
                         </div>
                     </details>
                 ` : ''}
-                ${(typeof temAcessoPortais !== 'undefined' && temAcessoPortais) ? `<a href="index.html?portais=1">${icone('robo')}<span>Portais</span></a>` : ''}
+                ${(typeof temAcessoPortais !== 'undefined' && temAcessoPortais) ? `
+                    <details class="pc-pop pc-nav-planilhas pc-nav-portais" id="pop-portais">
+                        <summary class="pc-nav-btn-planilhas" aria-label="Portais">${icone('robo')}<span>Portais</span>${icone('seta')}</summary>
+                        <div class="pc-menu pc-menu-planilhas pc-menu-portais" role="menu" id="menu-portais">${itensPortais(portaisLista)}</div>
+                    </details>
+                ` : ''}
                 ${(typeof temAcessoCotabot !== 'undefined' && temAcessoCotabot) ? `<a href="cotabot.html">${icone('busca')}<span>Cotabot</span></a>` : ''}
                 ${(typeof temAcessoEstatisticas !== 'undefined' && temAcessoEstatisticas) ? `<a href="dashboard2.html">${icone('cotacoes')}<span>Estatísticas</span></a>` : ''}
             </div>
@@ -985,11 +1012,9 @@
 
     function cards(n) {
         const def = [
-            ['todas', 'Atribuídas a você', n.todas, 'em aberto a partir de hoje', 'var(--blue)'],
-            ['pendentes', 'Pendentes', n.pendentes, 'ainda sem resposta', 'var(--amber)'],
             ['hoje', 'Vencem hoje', n.hoje, `${n.hojePend} sem resposta`, 'var(--red)'],
+            ['amanha', 'Vencem amanhã', n.amanha, `${n.amanhaPend} sem resposta`, 'var(--amber)'],
             ['semana', 'Próximos 7 dias', n.semana, 'de amanhã a 7 dias', 'var(--cyan)'],
-            ['respondidas', 'Respondidas', n.respondidas, `${Math.round(n.respondidas / Math.max(1, n.todas) * 100)}% do total`, 'var(--green)'],
         ];
         return `<div class="cards b-cards-num">${def.map(([k, rot, v, pe, cor], i) => `
             <button type="button" class="card-num ${primeira ? 'entra' : ''} ${estado.status === k ? 'selecionado' : ''}" style="--i:${i + 1};--c:${cor}" data-acao="status" data-status="${k}" aria-pressed="${estado.status === k}">
@@ -1133,13 +1158,11 @@
         }
         if (!estado.carregado) { main.innerHTML = `${painelCaptchaGlobal()}<div class="mc-estado">Carregando suas cotações…</div>`; return; }
         const n = contagem(), l = filtradas();
-        const feitasHoje = n.hoje - n.hojePend, pct = Math.round(feitasHoje / Math.max(1, n.hoje) * 100);
         main.innerHTML = `
             ${painelCaptchaGlobal()}
             <div class="dash-titulo ${primeira ? 'entra' : ''}"><div><div class="eyebrow">Área do vendedor</div><h1>Minhas cotações</h1>
                 <p>Comece por <b class="red">Vence hoje</b>. Clique num cartão para ver os produtos e exportar.</p></div>
-                <div class="dash-estado"><button type="button" class="button" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">GERAR DAV</button><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button>
-                    <div class="b-hoje"><small><span>Meta de hoje</span><span><b>${feitasHoje}</b> de ${n.hoje} respondidas</span></small><div class="barra-trilho"><i style="--w:${pct}%"></i></div></div></div></div>
+                <div class="dash-estado"><button type="button" class="button" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">GERAR DAV</button><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button></div></div>
             ${cards(n)}
             <details class="b-visao" id="b-visao" ${visaoAberta ? 'open' : ''}><summary>${icone('seta')}Visão geral</summary>
                 <div class="b-grid">${grafico()}${ritmo(n)}</div></details>
@@ -1521,13 +1544,13 @@
         proxima: () => navegar(1),
         atualizar: () => { estado.erro = ''; carregarMinhasCotacoes(); toast('Buscando suas cotações na planilha…'); },
         sair: () => fazerLogout(),
-        status: el => mudar({ status: estado.status === el.dataset.status ? 'todas' : el.dataset.status }),
+        status: el => mudar({ status: estado.status === el.dataset.status ? STATUS_NEUTRO : el.dataset.status }),
         prazo: el => mudar({ ...LIMPO.prazo, prazo: el.dataset.valor, pop: null }),
         ordem: el => mudar({ ordem: el.dataset.valor, pop: null }),
         dia: el => { const d = Number(el.dataset.dia); mudar(estado.prazo === 'dia' && estado.dia === d ? LIMPO.prazo : { ...LIMPO.prazo, prazo: 'dia', dia: d }); },
         local: el => { const v = el.dataset.valor; mudar({ locais: estado.locais.includes(v) ? estado.locais.filter(x => x !== v) : [...estado.locais, v] }); },
         'limpar-campo': el => mudar(LIMPO[el.dataset.campo]),
-        'limpar-filtros': () => mudar({ ...LIMPO.prazo, ...LIMPO.locais, ...LIMPO.marcas, busca: '', status: 'todas' }),
+        'limpar-filtros': () => mudar({ ...LIMPO.prazo, ...LIMPO.locais, ...LIMPO.marcas, busca: '', status: STATUS_NEUTRO }),
         'limpar-sel': () => { estado.selecionadas.clear(); redesenhar(); },
         word: (el, c) => exportarCotacaoWordCore(c, el),
         base: (el, c) => exportarCotacaoPlanilhaBase(c),
@@ -1727,7 +1750,7 @@
     });
 
     const topo = document.getElementById('topo');
-    if (topo) topo.innerHTML = nav();
+    if (topo) { topo.innerHTML = nav(); carregarPortais(); }
     redesenhar();
 
     window.Tela = { estado, davDe, bannerDav, receberStatusDav, filtradas, contagem, itens, numero, portalRobo, printsDe, erroDe, formatarErroCurto, bannerErroResposta, receberErroResposta, limparErroResposta, abrirVisualizadorPrint, fecharVisualizadorPrint, abrirPrintEmNovaAba, dadosResposta, alternarDatasheetPorLinha, receberArquivosResposta, enviarRespostaDoModal, receberPrintsEvento, receberCaptcha, fecharCaptcha, painelCaptchaGlobal, cartao, detalhe, dias, alvoExportacao, exportarLista, receber, receberOutros, falhou, conexao, toast, abrir, id };

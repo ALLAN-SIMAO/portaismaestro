@@ -1,5 +1,9 @@
 /* Comum aos 4 dashboards. Usa os tokens de dashboard-cotacoes/style.css (carregado antes). */
 
+/* o sticky precisa ficar no #dash-topo: dentro dele a barra só "gruda" até o fim da própria div (56px)
+   e rolava embora, deixando um buraco acima da sidebar (que gruda em top: 56px) */
+#dash-topo { position: sticky; top: 0; z-index: 50; }
+
 .dash-nav { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 18px; height: 56px; padding: 0 28px;
   background: var(--nav); border-bottom: 1px solid var(--border); }
 .dash-nav .brand { font-size: 15px; }
@@ -330,14 +334,42 @@ button.mon-kpi:hover { border-color: #4d657e; background: #202b3b; transform: tr
 .contas-setor[data-setor="comercial"]:hover { border-color: var(--blue); }
 .contas-setor[data-setor="financeiro"]:hover { border-color: var(--green); }
 .contas-setor option { background: var(--nav); color: var(--text); }
-.contas-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
-.contas-switch { position: relative; display: inline-block; width: 38px; height: 21px; cursor: pointer; vertical-align: middle; }
-.contas-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-.contas-slider { position: absolute; inset: 0; background: #263244; border: 1px solid var(--border); border-radius: 99px; transition: background .2s, border-color .2s; }
-.contas-slider::before { content: ''; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px; border-radius: 50%; background: #9aaec3; transition: transform .2s, background .2s; }
-.contas-switch input:checked + .contas-slider { background: #164e3d; border-color: #26785e; }
-.contas-switch input:checked + .contas-slider::before { transform: translateX(17px); background: var(--green); }
-.contas-config-drawer { width: 560px; }
+.contas-perms { display: grid; grid-template-columns: repeat(3, max-content); gap: 6px; }
+.contas-perm {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 10px 0 7px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--nav); color: var(--dim); font-size: 11px; font-weight: 550; white-space: nowrap;
+    cursor: pointer; user-select: none; transition: border-color .15s, background-color .15s, color .15s;
+}
+.contas-perm:hover { border-color: #466079; color: var(--text); }
+.contas-perm input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.contas-perm:has(input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.contas-perm-check { width: 14px; height: 14px; flex-shrink: 0; border: 1.5px solid #4a5d73; border-radius: 4px; transition: background-color .15s, border-color .15s; }
+.contas-perm.on { border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .10); color: #a7f3d0; }
+.contas-perm.on .contas-perm-check {
+    border-color: var(--green); background: var(--green)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l2.8 2.8L9 1.3' fill='none' stroke='%2310141b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px 8px no-repeat;
+}
+.contas-perm-total { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid rgba(96, 165, 250, .45); border-radius: 7px; background: rgba(96, 165, 250, .10); color: #bfdbfe; font-size: 11px; font-weight: 600; }
+.contas-table { min-width: 0; } /* .quote-table força 950px; aqui só 4 colunas */
+.contas-table td { vertical-align: middle; }
+@media (max-width: 1280px) {
+    .contas-perms { grid-template-columns: repeat(2, max-content); }
+    .contas-vend-input { min-width: 0; width: 120px; flex: none; }
+    .contas-setor { min-width: 0; }
+    .contas-table th, .contas-table td { padding-left: 8px; padding-right: 8px; }
+}
+/* Configurações (CONFIG.json): modal centralizado; clicar no fundo fecha */
+.contas-config-shade { justify-content: center; align-items: center; padding: 24px; animation: contas-fade .15s ease-out; }
+.contas-config-drawer { width: 640px; height: auto; max-height: min(720px, 100%); border: 1px solid #3b4c62; border-radius: var(--radius); box-shadow: 0 24px 70px #0008; overflow: hidden; text-align: left; animation: contas-pop .18s ease-out; }
+.contas-config-drawer .drawer-header { padding: 18px 22px 14px; }
+.contas-config-drawer h2 { font-size: 18px; }
+.contas-config-drawer .drawer-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+.contas-config-drawer .contas-config-footer { margin-top: 0; padding: 14px 22px; }
+@keyframes contas-fade { from { opacity: 0; } }
+@keyframes contas-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .contas-config-shade, .contas-config-drawer { animation: none; } }
+@media (max-width: 680px) { .contas-config-grid { grid-template-columns: 1fr; } }
 .contas-config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .contas-config-grid .field.full { grid-column: 1 / -1; }
 .contas-config-input { font-family: 'JetBrains Mono', monospace; }

@@ -9,27 +9,54 @@
     };
     const PENDENTES = ['pending', 'unknown', 'draft'];   // sem resposta enviada: rascunho ainda não foi ao cliente
     const canonical = value => String(value ?? '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // Desempenho: a base tem ~14 mil linhas e poucos valores distintos de chave, status e data.
+    // Guardar o resultado evita refazer normalize/Date milhares de vezes a cada desenho da tela.
+    function memo(fn, limite = 20000) {
+        const cache = new Map();
+        return value => {
+            if (cache.has(value)) return cache.get(value);
+            if (cache.size >= limite) cache.clear();
+            const r = fn(value); cache.set(value, r); return r;
+        };
+    }
+    const canonicalCurto = memo(canonical);   // só para textos repetidos (chaves, status); a busca usa canonical direto
     function campo(row, ...names) {
         const keys = Object.keys(row);
         for (const name of names) {
-            const key = keys.find(k => canonical(k) === canonical(name));
+            const alvo = canonicalCurto(name);
+            const key = keys.find(k => canonicalCurto(k) === alvo);
             if (key !== undefined && row[key] != null && row[key] !== '') return row[key];
         }
         return '';
     }
-    function today(now = new Date()) {
-        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo',
-            year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map(p => [p.type, p.value]));
-        return `${parts.year}-${parts.month}-${parts.day}`;
+    // Criar Intl.DateTimeFormat custa caro; um só formatador serve para todas as chamadas.
+    const fmtHoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+    let hojeCache = { em: -Infinity, valor: '' };
+    function today(now) {
+        // sem data informada, o "hoje" vale por 1 s: leituras em laço (D.TODAY) não refazem o cálculo
+        const agora = Date.now();
+        if (now === undefined && agora - hojeCache.em < 1000) return hojeCache.valor;
+        const parts = Object.fromEntries(fmtHoje.formatToParts(now ?? new Date(agora)).map(p => [p.type, p.value]));
+        const valor = `${parts.year}-${parts.month}-${parts.day}`;
+        if (now === undefined) hojeCache = { em: agora, valor };
+        return valor;
     }
+    const dayCache = new Map();
     function day(base, offset) {
+        const chave = base + '|' + offset;
+        if (dayCache.has(chave)) return dayCache.get(chave);
         const date = new Date(base + 'T12:00:00Z'); date.setUTCDate(date.getUTCDate() + offset);
-        return date.toISOString().slice(0, 10);
+        const r = date.toISOString().slice(0, 10);
+        if (dayCache.size > 2000) dayCache.clear();
+        dayCache.set(chave, r); return r;
     }
-    function validDate(value) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+    const validDateMemo = memo(value => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
         const parsed = new Date(value + 'T12:00:00Z');
         return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+    });
+    function validDate(value) {
+        return value ? validDateMemo(String(value)) : false;
     }
     function parseDate(value, format = 'safe') {
         const text = String(value ?? '').trim();
@@ -46,8 +73,9 @@
         const date = `${yearStr}-${String(us ? a : b).padStart(2, '0')}-${String(us ? b : a).padStart(2, '0')}`;
         return validDate(date) ? { iso: date, problem: '' } : { iso: '', problem: 'invalid' };
     }
-    function normalize(value) {
-        const status = canonical(value);
+    const normalize = memo(value => normalizeStatus(value));
+    function normalizeStatus(value) {
+        const status = canonicalCurto(value);
         if (['RESPONDIDO', 'RESPONDIDA'].includes(status)) return 'responded';
         if (status === 'RASCUNHO') return 'draft';   // o robô salvou o rascunho no portal; falta alguém enviar
         if (['NÃO RESPONDIDO', 'NÃO RESPONDIDA', 'NAO RESPONDIDO', 'NAO RESPONDIDA', 'NÃƒO RESPONDIDO', 'NÃƒO RESPONDIDA'].map(canonical).includes(status)) return 'pending';
@@ -93,6 +121,13 @@
         if (row.due === now) return 'today';
         return row.due <= day(now, 7) ? 'week' : 'later';
     }
+    // Texto de busca já normalizado por linha (as linhas não mudam até a próxima leitura da base).
+    const textoBusca = new WeakMap();
+    function buscaDe(row) {
+        let t = textoBusca.get(row);
+        if (t === undefined) { t = canonical([row.number, row.item, row.city, row.seller].join(' ')); textoBusca.set(row, t); }
+        return t;
+    }
     function select(data, filters = {}) {
         if (filters.from && filters.to && filters.from > filters.to) return [];
         const search = canonical(filters.search), now = today();
@@ -106,7 +141,7 @@
                 (!filters.status || row.status === filters.status) &&
                 (!filters.from || (validDate(row.due) && row.due >= filters.from)) &&
                 (!filters.to || (validDate(row.due) && row.due <= filters.to)) &&
-                (!search || canonical([row.number, row.item, row.city, row.seller].join(' ')).includes(search));
+                (!search || buscaDe(row).includes(search));
         });
     }
     function metrics(data) {
