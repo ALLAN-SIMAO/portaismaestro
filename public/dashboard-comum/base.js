@@ -34,14 +34,25 @@
     };
     const icone = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ''}</svg>`;
 
+    // Para onde o "Voltar" leva: admin volta ao seletor de portais; vendedor volta para Minhas Cotações;
+    // financeiro volta para a tela dele. Sem vendedor nem setor, cai no portal como antes.
+    function destinoVoltar() {
+        const ls = typeof localStorage !== 'undefined' ? localStorage : null;
+        if (!ls || ls.getItem('maestro_admin') === 'true') return { href: 'index.html?portais=1', texto: 'Voltar ao portal' };
+        if ((ls.getItem('maestro_vendedor') || '').trim()) return { href: 'minhas_cotacoes.html', texto: 'Voltar às minhas cotações' };
+        if (ls.getItem('maestro_setor') === 'financeiro') return { href: 'financeiro.html', texto: 'Voltar ao financeiro' };
+        return { href: 'index.html?portais=1', texto: 'Voltar ao portal' };
+    }
+
     function nav() {
+        const volta = destinoVoltar();
         const isAdmin = typeof localStorage !== 'undefined' && localStorage.getItem('maestro_admin') === 'true';
         const email = (typeof localStorage !== 'undefined' && localStorage.getItem('maestro_user')) || (isAdmin ? 'Administrador' : 'Gestão comercial');
         const iniciais = esc(String(email).split('@')[0].replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || (isAdmin ? 'AD' : 'GC'));
         const papel = isAdmin ? 'Administrador' : 'Gestão comercial';
         const pill = isAdmin ? 'Painel administrativo' : 'Gestão comercial';
-        return `<nav class="dash-nav" aria-label="Topo do painel"><a class="brand" href="index.html?portais=1"><span class="brand-logo"><img src="img/logo-maestro-dashboard.png" alt=""></span><span class="brand-texto">MAESTRO</span></a>
-            <a class="voltar" href="index.html?portais=1">${icone('voltar')}<span>Voltar ao portal</span></a>
+        return `<nav class="dash-nav" aria-label="Topo do painel"><a class="brand" href="${volta.href}"><span class="brand-logo"><img src="img/logo-maestro-dashboard.png" alt=""></span><span class="brand-texto">MAESTRO</span></a>
+            <a class="voltar" href="${volta.href}">${icone('voltar')}<span>${volta.texto}</span></a>
             <div class="dash-nav-right"><span class="source-pill"><span class="status-dot"></span>${pill}</span><div class="admin-account" title="${esc(email)}"><span class="avatar" aria-hidden="true">${iniciais}</span><span>${papel}</span></div></div></nav>`;
     }
 
@@ -160,7 +171,7 @@
                 negado: ['Acesso restrito', 'Esta área é exclusiva de administradores.'],
                 expirada: ['Sua sessão expirou', 'Entre novamente para consultar os dados.'],
                 conexao: ['Não foi possível conectar ao Maestro', 'Verifique a conexão e tente novamente.'] }[estado.acesso];
-            app.innerHTML = `<main id="main" class="access-screen"><img class="access-logo" src="img/logo-maestro-dashboard.png" alt="Maestro"><h1>${t[0]}</h1><p>${t[1]}</p><div class="actions"><a class="button" href="index.html?portais=1">Voltar ao Maestro</a></div></main>`;
+            app.innerHTML = `<main id="main" class="access-screen"><img class="access-logo" src="img/logo-maestro-dashboard.png" alt="Maestro"><h1>${t[0]}</h1><p>${t[1]}</p><div class="actions"><a class="button" href="${destinoVoltar().href}">Voltar ao Maestro</a></div></main>`;
         }
 
         const ctx = {

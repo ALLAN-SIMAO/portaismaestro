@@ -78,15 +78,17 @@
         const entradas = config && typeof config === 'object' ? Object.entries(config) : [];
         // o gerenciador diz o que aceita; caminhos (programas executados) só mudam no CONFIG.json do servidor
         const podeEditar = chave => !Array.isArray(editaveis) || editaveis.includes(chave);
+        // senhas chegam mascaradas pelo servidor; o campo fica como senha e só troca se o admin digitar outra
+        const secreta = chave => /PASS|SENHA|SECRET|TOKEN|API_?KEY/i.test(chave);
         const campo = ([chave, valor]) => podeEditar(chave)
-            ? `<label class="field"><span class="field-label">${esc(chave)}</span><input type="text" class="contas-config-input" data-config-key="${esc(chave)}" value="${esc(valor ?? '')}"></label>`
+            ? `<label class="field"><span class="field-label">${esc(chave)}</span><input type="${secreta(chave) ? 'password' : 'text'}" class="contas-config-input" data-config-key="${esc(chave)}" value="${esc(valor ?? '')}"${secreta(chave) ? ' autocomplete="new-password" title="Digite para trocar a senha; deixe como está para manter"' : ''}></label>`
             : `<label class="field"><span class="field-label">${esc(chave)} (só no servidor)</span><input type="text" class="contas-config-input" value="${esc(valor ?? '')}" readonly title="Editável apenas no CONFIG.json do servidor"></label>`;
         const corpo = carregandoConfig
             ? '<p class="vazio">Carregando variáveis do robô (CONFIG.json)…</p>'
             : entradas.length
                 ? `<div class="contas-config-grid">${entradas.map(campo).join('')}</div>`
                 : '<p class="vazio">Nenhuma variável recebida. Verifique se o gerenciador está online.</p>';
-        return `<div class="drawer-shade" data-acao="fechar-config">
+        return `<div class="drawer-shade contas-config-shade" data-acao="fechar-config">
             <section class="drawer contas-config-drawer" role="dialog" aria-modal="true" aria-labelledby="config-drawer-title">
                 <header class="drawer-header">
                     <div class="drawer-header-top">
@@ -117,8 +119,22 @@
             const hasBuscaOutros = u.busca_outros_access || u.admin;
             const hasEmails = u.emails_access || u.admin;
             const hasCotabot = u.cotabot_access || u.admin;
-            const disabledAttr = u.admin ? 'disabled title="Administradores sempre têm acesso total"' : '';
             const email = esc(u.email);
+            // chips compactos: um por permissão; admin tem tudo e não edita
+            const chip = ([campo, rotulo, dica, ativo]) => `<label class="contas-perm${ativo ? ' on' : ''}" title="${esc(dica)}">
+                        <input type="checkbox" data-acao-change="toggle-acesso" data-email="${email}" data-campo="${campo}" ${ativo ? 'checked' : ''}>
+                        <span class="contas-perm-check" aria-hidden="true"></span><span>${rotulo}</span>
+                    </label>`;
+            const permissoes = u.admin
+                ? '<span class="contas-perm-total" title="Administradores sempre têm acesso total">Acesso total</span>'
+                : `<div class="contas-perms" role="group" aria-label="Permissões de ${email}">${[
+                    ['portais_access', 'Portais', 'Portais de Robôs', hasPortais],
+                    ['dashboard_access', 'Estatísticas', 'Gestão comercial no dashboard (libera também os portais)', hasStats],
+                    ['cotabot_access', 'Cotabot', 'Em Minhas Cotações, abrir o Cotabot (robô que cota os itens)', hasCotabot],
+                    ['planilha_access', 'Planilhas', 'Planilhas Vale e Anmyna', hasPlanilha],
+                    ['emails_access', 'E-mails', 'Central de E-mails: ver todos os e-mails das caixas da empresa (não libera os portais)', hasEmails],
+                    ['busca_outros_access', 'Cotações de outros', 'Em Minhas Cotações, ver a cotação de outro vendedor buscando o número exato', hasBuscaOutros],
+                ].map(chip).join('')}</div>`;
             // o quadrado mostra o nome completo; contas antigas sem nome mostram o vendedor que o admin vinculou
             const nomeQuadro = esc(u.nome || u.vendedor);
             const ini = esc(iniciaisDe(u.email));
@@ -152,48 +168,7 @@
                         ${opSetor('', 'Sem setor')}${opSetor('comercial', 'Comercial')}${opSetor('financeiro', 'Financeiro')}
                     </select>
                 </td>
-                <td>
-                    <label class="contas-switch">
-                        <input type="checkbox" data-acao-change="toggle-acesso" data-email="${email}" data-campo="portais_access" ${hasPortais ? 'checked' : ''} ${disabledAttr}>
-                        <span class="contas-slider"></span>
-                    </label>
-                </td>
-                <td>
-                    <label class="contas-switch">
-                        <input type="checkbox" data-acao-change="toggle-acesso" data-email="${email}" data-campo="dashboard_access" ${hasStats ? 'checked' : ''} ${disabledAttr}>
-                        <span class="contas-slider"></span>
-                    </label>
-                </td>
-                <td>
-                    <label class="contas-switch">
-                        <input type="checkbox" data-acao-change="toggle-acesso" data-email="${email}" data-campo="planilha_access" ${hasPlanilha ? 'checked' : ''} ${disabledAttr}>
-                        <span class="contas-slider"></span>
-                    </label>
-                </td>
-                <td>
-                    <label class="contas-switch" title="Em Minhas Cotações, ver a cotação de outro vendedor buscando o número exato">
-                        <input type="checkbox" data-acao-change="toggle-acesso" data-email="${email}" data-campo="busca_outros_access" ${hasBuscaOutros ? 'checked' : ''} ${disabledAttr}>
-                        <span class="contas-slider"></span>
-                    </label>
-                </td>
-                <td>
-                    <label class="contas-switch" title="Central de E-mails: ver todos os e-mails das caixas da empresa (não libera os portais)">
-                        <input type="checkbox" data-acao-change="toggle-acesso" data-email="${email}" data-campo="emails_access" ${hasEmails ? 'checked' : ''} ${disabledAttr}>
-                        <span class="contas-slider"></span>
-                    </label>
-                </td>
-                <td>
-                    <label class="contas-switch" title="Em Minhas Cotações, abrir o Cotabot (robô que cota os itens)">
-                        <input type="checkbox" data-acao-change="toggle-acesso" data-email="${email}" data-campo="cotabot_access" ${hasCotabot ? 'checked' : ''} ${disabledAttr}>
-                        <span class="contas-slider"></span>
-                    </label>
-                </td>
-                <td>
-                    <div class="contas-row-actions">
-                        <button type="button" class="icon-button" data-acao="focar-vendedor" data-input="${inputId}" title="Editar vendedor vinculado">${icone('editar')}</button>
-                        <button type="button" class="icon-button" data-acao="salvar-vendedor" data-email="${email}" data-input="${inputId}" title="Salvar vínculo do usuário">${icone('salvar')}</button>
-                    </div>
-                </td>
+                <td>${permissoes}</td>
             </tr>`;
         }).join('');
 
@@ -202,7 +177,7 @@
                 <div class="panel-head">
                     <div>
                         <div class="table-title"><h2>Contas e privilégios</h2><span class="counter number">${lista.length}</span></div>
-                        <p>Vincule o vendedor e controle o acesso aos Portais de Robôs e às Estatísticas (Gestão comercial).</p>
+                        <p>Vincule o vendedor, defina o setor e marque o que cada conta pode acessar.</p>
                     </div>
                     <div class="actions">
                         ${f.grupo || f.busca ? '<button type="button" class="button small text" data-acao="limpar">Limpar filtro</button>' : ''}
@@ -235,13 +210,7 @@
                                 <th>Usuário (E-mail)</th>
                                 <th>Vendedor vinculado (Planilha)</th>
                                 <th>Setor</th>
-                                <th>Portais (Robôs)</th>
-                                <th>Estatísticas (Comercial)</th>
-                                <th>Planilhas</th>
-                                <th>Pesquisar cotações de outros vendedores</th>
-                                <th>E-mails</th>
-                                <th>Cotabot</th>
-                                <th>Ações</th>
+                                <th>Permissões</th>
                             </tr>
                         </thead>
                         <tbody id="usersTableBody">${linhas}</tbody>
@@ -271,6 +240,12 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
         }
+
+        // Esc fecha o modal de configurações, igual a clicar no fundo
+        document.addEventListener('keydown', e => {
+            const fundo = e.key === 'Escape' && document.querySelector('.contas-config-shade');
+            if (fundo) fundo.click();
+        });
 
         const painel = root.Dash.iniciar({
             pagina: 'contas',
@@ -366,12 +341,6 @@
             acoes: {
                 grupo: el => { f.grupo = f.grupo === el.dataset.grupo ? '' : el.dataset.grupo; },
                 limpar: () => { f.grupo = ''; f.busca = ''; },
-                'focar-vendedor': el => {
-                    setTimeout(() => {
-                        const inp = document.getElementById(el.dataset.input);
-                        if (inp) { inp.focus(); inp.select(); }
-                    }, 20);
-                },
                 'salvar-vendedor': (el, ctx) => {
                     const inp = document.getElementById(el.dataset.input);
                     const socket = ctx.socket && ctx.socket();

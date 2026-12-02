@@ -58,12 +58,21 @@
       ['overview', 'Visão geral', 'grid'], ['vendors', 'Vendedores', 'users'], ['quotes', 'Cotações', 'file'], ['history', 'Histórico', 'history']
     ].map(([key, label, glyph]) => `<button data-view="${key}" ${state.view === key ? 'class="selected" aria-current="page"' : ''}>${icon(glyph)}${label}${key === 'quotes' ? `<span class="nav-count">${D.select(D.rows, state).length}</span>` : ''}</button>`).join('')}</nav>`;
   }
+  // Para onde o "Voltar" leva: admin volta ao seletor de portais; vendedor volta para Minhas Cotações;
+  // financeiro volta para a tela dele. Sem vendedor nem setor, cai no portal como antes.
+  function destinoVoltar() {
+    const ls = typeof localStorage !== 'undefined' ? localStorage : null;
+    if (!ls || ls.getItem('maestro_admin') === 'true') return { href: 'index.html?portais=1', texto: 'Voltar ao portal' };
+    if ((ls.getItem('maestro_vendedor') || '').trim()) return { href: 'minhas_cotacoes.html', texto: 'Voltar às minhas cotações' };
+    if (ls.getItem('maestro_setor') === 'financeiro') return { href: 'financeiro.html', texto: 'Voltar ao financeiro' };
+    return { href: 'index.html?portais=1', texto: 'Voltar ao portal' };
+  }
   function portal() {
     const isAdm = typeof localStorage !== 'undefined' && localStorage.getItem('maestro_admin') === 'true';
     const status = sourceState === 'ready' ? `Atualizado às ${new Date(lastSuccess).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}` : sourceState === 'loading' ? 'Consultando a base…' : 'Dados indisponíveis ou desatualizados';
     const papel = isAdm ? 'Administrador' : 'Gestão comercial';
     const avatarTxt = isAdm ? 'Admin' : (account ? account.split('@')[0].slice(0, 2).toUpperCase() : 'GC');
-    return `<header class="portal-nav"><a href="index.html?portais=1" class="brand" aria-label="Voltar ao portal Maestro"><span class="brand-logo"><img src="img/logo-maestro-dashboard.png" alt=""></span>MAESTRO</a><div class="portal-links"><a class="portal-link" href="index.html?portais=1">${icon('left')}Voltar ao portal</a></div><div class="portal-right"><span class="source-pill ${sourceState === 'error' ? 'amber' : ''}"><span class="status-dot ${sourceState === 'error' ? 'offline' : ''}"></span>${status}</span><div class="admin-account" title="${esc(account)}">${avatar(avatarTxt)}<span>${papel}</span></div></div></header>`;
+    return `<header class="portal-nav"><a href="${destinoVoltar().href}" class="brand" aria-label="${destinoVoltar().texto}"><span class="brand-logo"><img src="img/logo-maestro-dashboard.png" alt=""></span>MAESTRO</a><div class="portal-links"><a class="portal-link" href="${destinoVoltar().href}">${icon('left')}${destinoVoltar().texto}</a></div><div class="portal-right"><span class="source-pill ${sourceState === 'error' ? 'amber' : ''}"><span class="status-dot ${sourceState === 'error' ? 'offline' : ''}"></span>${status}</span><div class="admin-account" title="${esc(account)}">${avatar(avatarTxt)}<span>${papel}</span></div></div></header>`;
   }
   function heading() {
     return `<div class="heading"><div><div class="breadcrumb">ADMINISTRAÇÃO ${icon('chevron')} ACOMPANHAMENTO DA EQUIPE</div><h1>Gestão de cotações</h1><p>Acompanhe carteira, prazos e respostas da equipe.</p></div>
@@ -101,15 +110,21 @@
       ['responded', 'Resposta registrada', 'check', 'green', 'no recorte selecionado']
     ].map(([key, label, glyph, color, foot]) => `<button class="metric ${state.deadline === key || state.status === key ? 'selected' : ''}" data-metric="${key}" aria-pressed="${state.deadline === key || state.status === key}" title="Aplicar filtro: ${label}. Unidade: registros de cotação."><span class="metric-label">${label}</span><span class="metric-icon">${icon(glyph)}</span><strong class="metric-value number ${color}">${number(m[key])}</strong><span class="metric-foot">${foot}</span></button>`).join('')}</section>`;
   }
-  const counts = data => Object.keys(D.STATUS).map(status => data.filter(r => r.status === status).length);
+  const counts = data => { const keys = Object.keys(D.STATUS), c = keys.map(() => 0); for (const r of data) { const i = keys.indexOf(r.status); if (i >= 0) c[i]++; } return c; };
   const segment = (status, value, total) => `<span class="segment ${D.STATUS[status].color}" style="width:${total ? value / total * 100 : 0}%"></span>`;
+  // Agrupa as linhas por vendedor numa passada só (antes era um filter por vendedor).
+  function porVendedor(data) {
+    const grupos = new Map();
+    for (const r of data) { const g = grupos.get(r.seller); if (g) g.push(r); else grupos.set(r.seller, [r]); }
+    return grupos;
+  }
   function sellerChart(data) {
-    const allGroups = [...new Set(data.map(r => r.seller))].map(s => ({ name: s, rows: data.filter(r => r.seller === s) })).sort((a, b) => b.rows.length - a.rows.length);
+    const allGroups = [...porVendedor(data)].map(([name, rows]) => ({ name, rows })).sort((a, b) => b.rows.length - a.rows.length);
     const groups = allGroups.slice(0, 8);
     const max = Math.max(1, ...groups.map(s => s.rows.length));
     return `<section class="panel"><div class="panel-head"><div><h2>Carteira por vendedor</h2><p>Distribuição dos registros por status</p></div><button class="panel-link" data-view="vendors" aria-label="Ver todos os vendedores">Ver equipe ${icon('arrow')}</button></div>
       <div class="panel-body"><div class="legend"><span><i class="swatch green"></i>Resposta</span><span><i class="swatch"></i>Não respondida</span><span><i class="swatch cyan"></i>Rascunho</span><span><i class="swatch muted"></i>Sem informação</span><span><i class="swatch amber"></i>Não reconhecido</span></div>
-      <div class="seller-bars">${groups.map(s => `<button class="seller-bar ${state.sellers.includes(s.name) ? 'selected' : ''}" data-select-seller="${esc(s.name)}" aria-label="Filtrar ${esc(s.name)}: ${s.rows.length} registros, ${D.metrics(s.rows).responded} com resposta registrada"><span>${esc(s.name)}</span><span class="bar-track" style="width:${s.rows.length / max * 100}%">${Object.keys(D.STATUS).map((k, i) => segment(k, counts(s.rows)[i], s.rows.length)).join('')}</span><span class="total number">${number(s.rows.length)}</span></button>`).join('') || '<p class="muted">Sem registros neste recorte.</p>'}</div><p class="chart-caption">${groups.length} de ${allGroups.length} carteiras por volume. Todas estão na aba Vendedores.</p></div></section>`;
+      <div class="seller-bars">${groups.map(s => `<button class="seller-bar ${state.sellers.includes(s.name) ? 'selected' : ''}" data-select-seller="${esc(s.name)}" aria-label="Filtrar ${esc(s.name)}: ${s.rows.length} registros, ${D.metrics(s.rows).responded} com resposta registrada"><span>${esc(s.name)}</span><span class="bar-track" style="width:${s.rows.length / max * 100}%">${((c) => Object.keys(D.STATUS).map((k, i) => segment(k, c[i], s.rows.length)).join(''))(counts(s.rows))}</span><span class="total number">${number(s.rows.length)}</span></button>`).join('') || '<p class="muted">Sem registros neste recorte.</p>'}</div><p class="chart-caption">${groups.length} de ${allGroups.length} carteiras por volume. Todas estão na aba Vendedores.</p></div></section>`;
   }
   function deadlineChart(data) {
     const groups = Array.from({ length: 8 }, (_, i) => { const due = D.day(D.TODAY, i); return { date: due, rows: data.filter(r => r.due === due) }; });
@@ -130,7 +145,8 @@
       <div class="status-list">${Object.entries(D.STATUS).map(([k, v], i) => `<button class="status-line ${state.status === k ? 'selected' : ''}" data-status="${k}" aria-label="Filtrar ${v.label}: ${values[i]} registros"><i class="swatch ${v.color}"></i><span>${v.short}</span><b class="number">${values[i]}</b></button>`).join('')}</div></div></section>`;
   }
   function table(data, limit = 6, compact = false) {
-    const baseSorted = (state.view === 'overview' && !state.deadline && !state.from && !state.to && state.sort === 'asc') ? [...D.sortRows(data.filter(r => D.validDate(r.due) && r.due >= D.TODAY), 'asc'), ...D.sortRows(data.filter(r => D.validDate(r.due) && r.due < D.TODAY), 'desc'), ...data.filter(r => !D.validDate(r.due))] : D.sortRows(data, state.sort);
+    const hoje = D.TODAY;   // lido uma vez: dentro do filter seriam milhares de leituras
+    const baseSorted = (state.view === 'overview' && !state.deadline && !state.from && !state.to && state.sort === 'asc') ? [...D.sortRows(data.filter(r => D.validDate(r.due) && r.due >= hoje), 'asc'), ...D.sortRows(data.filter(r => D.validDate(r.due) && r.due < hoje), 'desc'), ...data.filter(r => !D.validDate(r.due))] : D.sortRows(data, state.sort);
     const sorted = baseSorted, pages = Math.max(1, Math.ceil(data.length / limit));
     state.page = Math.min(state.page, pages);
     const start = (state.page - 1) * limit, page = sorted.slice(start, start + limit);
@@ -143,12 +159,12 @@
     return `<div class="data-note">${icon('info')}<span>Qualidade dos dados: <b>${number(m.missing)}</b> sem data classificável (${number(m.ambiguous)} ambíguas) · <b>${number(m.invalid)}</b> com status não reconhecido · <b>${number(unassigned)}</b> sem vendedor.</span><button class="panel-link" data-action="quality">Revisar datas ${icon('arrow')}</button></div>`;
   }
   function sellersByUrgency(data) {
-    return [...new Set(data.map(r => r.seller))].map(name => ({ name, rows: data.filter(r => r.seller === name), m: D.metrics(data.filter(r => r.seller === name)) }))
+    return [...porVendedor(data)].map(([name, rows]) => ({ name, rows, m: D.metrics(rows) }))
       .sort((a, b) => b.m.today - a.m.today || b.m.overdue - a.m.overdue || b.m.next7 - a.m.next7 || a.name.localeCompare(b.name));
   }
   function cards(data, all = false) {
     const sellers = sellersByUrgency(data);
-    return `<div class="seller-cards">${(all ? sellers : sellers.slice(0, 6)).map(({ name, rows, m }) => `<button class="seller-card ${state.sellers.includes(name) ? 'selected' : ''}" data-select-seller="${esc(name)}" aria-label="Consultar carteira de ${esc(name)}: ${rows.length} registros"><div class="seller-card-head">${avatar(name)}<div><h3>${esc(name)}</h3><small>${rows.length} registros na carteira</small></div>${icon('chevron')}</div><div class="seller-card-stats"><strong class="number">${m.pendingActive}</strong><span>sem resposta no prazo</span></div><div class="mini-stats"><span><b class="amber number">${m.today}</b>Vencem hoje</span><span><b class="number">${m.next7}</b>Em 7 dias</span><span><b class="red number">${m.overdue}</b>Vencidas</span></div><div class="card-progress" aria-hidden="true">${Object.keys(D.STATUS).map((k, i) => segment(k, counts(rows)[i], rows.length)).join('')}</div><div class="card-progress-note"><span>${m.responded} com resposta registrada</span><span>${Math.round(m.responded / rows.length * 100)}%</span></div></button>`).join('')}</div>`;
+    return `<div class="seller-cards">${(all ? sellers : sellers.slice(0, 6)).map(({ name, rows, m }) => `<button class="seller-card ${state.sellers.includes(name) ? 'selected' : ''}" data-select-seller="${esc(name)}" aria-label="Consultar carteira de ${esc(name)}: ${rows.length} registros"><div class="seller-card-head">${avatar(name)}<div><h3>${esc(name)}</h3><small>${rows.length} registros na carteira</small></div>${icon('chevron')}</div><div class="seller-card-stats"><strong class="number">${m.pendingActive}</strong><span>sem resposta no prazo</span></div><div class="mini-stats"><span><b class="amber number">${m.today}</b>Vencem hoje</span><span><b class="number">${m.next7}</b>Em 7 dias</span><span><b class="red number">${m.overdue}</b>Vencidas</span></div><div class="card-progress" aria-hidden="true">${((c) => Object.keys(D.STATUS).map((k, i) => segment(k, c[i], rows.length)))(counts(rows)).join('')}</div><div class="card-progress-note"><span>${m.responded} com resposta registrada</span><span>${Math.round(m.responded / rows.length * 100)}%</span></div></button>`).join('')}</div>`;
   }
   function insights(data) {
     const m = D.metrics(D.select(D.rows, { ...state, deadline: '', status: '' }));
@@ -176,7 +192,7 @@
   function accessScreen() {
     const titles = { checking: 'Verificando acesso administrativo…', denied: 'Acesso restrito', expired: 'Sua sessão expirou', connection: 'Não foi possível conectar ao Maestro' };
     const descriptions = { checking: 'Aguarde a confirmação da sua sessão.', denied: 'Esta área é exclusiva de administradores. Se precisar de acesso, procure o administrador do Maestro.', expired: 'Entre novamente para consultar os dados.', connection: 'Verifique a conexão e tente novamente.' };
-    app.innerHTML = `<main id="main" class="access-screen"><img class="access-logo" src="img/logo-maestro-dashboard.png" alt="Maestro"><h1>${titles[accessState]}</h1><p>${descriptions[accessState]}</p><div class="actions"><a class="button" href="index.html?portais=1">Voltar ao Maestro</a>${accessState === 'connection' ? btn('refresh', 'Tentar novamente', 'refresh') : ''}</div></main>`;
+    app.innerHTML = `<main id="main" class="access-screen"><img class="access-logo" src="img/logo-maestro-dashboard.png" alt="Maestro"><h1>${titles[accessState]}</h1><p>${descriptions[accessState]}</p><div class="actions"><a class="button" href="${destinoVoltar().href}">Voltar ao Maestro</a>${accessState === 'connection' ? btn('refresh', 'Tentar novamente', 'refresh') : ''}</div></main>`;
   }
   function render() {
     if (!authorized) return accessScreen();
@@ -267,9 +283,11 @@
     const keys = { 'filter-from': 'from', 'filter-to': 'to', 'filter-status': 'status', 'sort-order': 'sort' };
     if (keys[element.id]) changeFilters({ [keys[element.id]]: element.value });
   });
+  let buscaTimer;
   document.addEventListener('input', event => {
     if (A.digitar(event.target)) return;
-    if (event.target.id === 'filter-search') changeFilters({ search: event.target.value });
+    // espera a pessoa parar de digitar: redesenhar a tela inteira a cada tecla travava com a base grande
+    if (event.target.id === 'filter-search') { clearTimeout(buscaTimer); const v = event.target.value; buscaTimer = setTimeout(() => changeFilters({ search: v }), 220); }
   });
   document.addEventListener('keydown', event => {
     const dialog = document.querySelector('[role="dialog"]');

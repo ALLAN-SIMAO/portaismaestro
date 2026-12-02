@@ -220,11 +220,24 @@
         }
         #txt-status i { color: var(--cor-empresa); }
 
-        /* Extrair, Verificar e Pedidos numa linha só; Responder ocupa a linha de baixo */
-        .grid-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
-        .grid-botoes .btn-base { width: auto; flex: 1 1 0; min-width: 0; padding: 8px 6px; gap: 7px; }
-        .grid-botoes #btn-abrir-res { flex-basis: 100%; }
-        .grid-botoes .btn-base { margin-bottom: 0; }
+        /* AÇÕES: dois grupos com título. O JS troca className e innerHTML dos botões
+           (ex.: "Parar extração"), então o visual vem do grupo e do id. */
+        .grupo-acoes { margin: 0 0 14px 0; padding: 0; border: 0; }
+        .grupo-acoes:last-child { margin-bottom: 0; }
+        .grupo-titulo {
+            display: flex; align-items: center; gap: 8px; margin: 0 0 8px 0;
+            font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cinza);
+        }
+        .grupo-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha-forte); opacity: 0.6; }
+
+        /* Botões no mesmo estilo de "Imprimir"; Responder no mesmo estilo de "Iniciar servidor" */
+        .grid-rotinas { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+        .grid-eventos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .grupo-acoes .btn-base { margin: 0; min-height: 44px; gap: 8px; }
+        .grupo-acoes .btn-base:not(.btn-stop):not(#btn-abrir-res) i { color: var(--teal-esc); }
+        #btn-abrir-res:not(.btn-stop) { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+        #btn-abrir-res:not(.btn-stop):hover:not(:disabled) { background: #1C4046; border-color: #1C4046; }
+        .grupo-acoes .btn-base:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 
         /* LOG E FILAS */
         .terminal-box {
@@ -289,6 +302,13 @@
         .envio-status { margin: 8px 0 0 0; font-size: 0.85rem; min-height: 1.2em; }
         .envio-status.ok { color: var(--ok); }
         .envio-status.erro { color: var(--perigo); }
+        /* PESQUISAR EVENTO */
+        .pesquisa-linha { display: flex; gap: 8px; align-items: stretch; }
+        .pesquisa-linha input { flex: 1 1 auto; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--linha-forte); font: inherit; color: var(--tinta); background: #fff; }
+        .pesquisa-linha input:focus { outline: 2px solid var(--cor-empresa); outline-offset: 1px; }
+        .pesquisa-linha .btn-base { width: auto; margin: 0; flex: 0 0 auto; }
+        .pesquisa-dica { margin: 6px 0 0 0; font-size: 0.8rem; color: var(--cinza); }
+        .pesquisa-rotulo { display: block; margin: 0 0 6px 0; font-size: 0.8rem; font-weight: 600; color: var(--cinza); }
         .lista-impressoras { display: grid; gap: 8px; margin-bottom: 4px; }
         .lista-impressoras .btn-base { justify-content: flex-start; padding: 13px 14px; }
         .btn-cancelar { border-color: transparent; color: var(--cinza); margin-bottom: 0; }
@@ -367,7 +387,7 @@
             .floating-navbar { gap: 2px; padding: 5px 6px; max-width: calc(100vw - 16px); }
             .nav-item { padding: 9px; font-size: 14px; }
             .fila-grid { grid-template-columns: 1fr; }
-            .grid-botoes .btn-base { flex-basis: 100%; }
+            .grid-eventos { grid-template-columns: 1fr; }
             .linha-acoes { grid-template-columns: 1fr; }
         }
     </style>
@@ -456,11 +476,37 @@
                 <div id="conteudo-operacional" style="opacity: 0; pointer-events: none;">
                     <h3 id="txt-status">Módulos</h3>
 
-                    <div class="grid-botoes">
-                        <button id="btn-extrair" class="btn-base" onclick="executarTarefa('extrair')"><i class="fa-solid fa-download"></i> Extrair</button>
-                        <button id="btn-verificar" class="btn-base" onclick="executarTarefa('verificar')"><i class="fa-solid fa-check-double"></i> Verificar</button>
-                        <button id="btn-pedidos" class="btn-base" onclick="executarTarefa('extrair_pedidos')"><i class="fa-solid fa-file-invoice"></i> Pedidos novos</button>
-                        <button id="btn-abrir-res" class="btn-base btn-destaque" onclick="mostrarFormResposta()"><i class="fa-solid fa-bolt"></i> Responder eventos</button>
+                    <div class="grupo-acoes" role="group" aria-labelledby="titulo-rotinas">
+                        <p class="grupo-titulo" id="titulo-rotinas">Rotinas do robô</p>
+                        <div class="grid-rotinas">
+                            <button id="btn-extrair" class="btn-base" onclick="executarTarefa('extrair')"><i class="fa-solid fa-download" aria-hidden="true"></i> Extrair</button>
+                            <button id="btn-verificar" class="btn-base" onclick="executarTarefa('verificar')"><i class="fa-solid fa-check-double" aria-hidden="true"></i> Verificar</button>
+                            <button id="btn-pedidos" class="btn-base" onclick="executarTarefa('extrair_pedidos')"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> Pedidos novos</button>
+                        </div>
+                    </div>
+
+                    <div class="grupo-acoes" role="group" aria-labelledby="titulo-eventos">
+                        <p class="grupo-titulo" id="titulo-eventos">Eventos</p>
+                        <div class="grid-eventos">
+                            <button id="btn-pesquisar" class="btn-base" onclick="mostrarFormPesquisa()"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Pesquisar evento</button>
+                            <button id="btn-abrir-res" class="btn-base btn-destaque" onclick="mostrarFormResposta()"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Responder eventos</button>
+                        </div>
+                    </div>
+
+                    <div id="area-pesquisa" class="form-container">
+                        <div class="form-topo">
+                            <h4>Pesquisar evento</h4>
+                            <button type="button" onclick="fecharFormPesquisa()" class="btn-base">Fechar</button>
+                        </div>
+                        <form id="formPesquisa" onsubmit="event.preventDefault(); enviarPesquisaEventos();">
+                            <label for="campo-eventos-pesquisa" class="pesquisa-rotulo">Número do evento (vários: separe por vírgula ou espaço)</label>
+                            <div class="pesquisa-linha">
+                                <input id="campo-eventos-pesquisa" type="text" inputmode="numeric" autocomplete="off" maxlength="1000" placeholder="Ex.: 317680, 317702">
+                                <button type="submit" class="btn-base btn-destaque"><i class="fa-solid fa-magnifying-glass"></i> Pesquisar</button>
+                            </div>
+                            <p class="pesquisa-dica">O robô acha cada evento no portal, extrai os itens e salva o Word na pasta dos eventos do Coupa.</p>
+                            <p id="pesquisa-status" class="envio-status" role="status"></p>
+                        </form>
                     </div>
 
                     <div id="area-resposta" class="form-container">
@@ -761,6 +807,8 @@
             const btnPedidos = document.getElementById('btn-pedidos');
             btnPedidos.className = 'btn-base'; btnPedidos.innerHTML = '<i class="fa-solid fa-file-invoice"></i> Pedidos novos'; btnPedidos.disabled = false; btnPedidos.onclick = function() { executarTarefa('extrair_pedidos'); };
             btnPedidos.style.display = MEU_PORTAL === 'coupa' ? '' : 'none';
+            const btnPesquisar = document.getElementById('btn-pesquisar');
+            btnPesquisar.className = 'btn-base'; btnPesquisar.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Pesquisar evento'; btnPesquisar.disabled = false; btnPesquisar.onclick = mostrarFormPesquisa;
 
             // 👇 APLICA A MEMÓRIA DO BOTÃO EXTRAIR 👇
             if (localStorage.getItem('coupa_extracting') === 'true') {
@@ -854,24 +902,31 @@
                     dot.classList.add("running");
                     txtStatus.innerHTML = '<i class="fa-solid fa-gear fa-spin"></i> Extraindo eventos…';
                     btnExtrair.className = 'btn-base btn-stop'; btnExtrair.innerHTML = '<i class="fa-solid fa-hand"></i> Parar extração'; btnExtrair.onclick = function() { solicitarParada(this); };
-                    btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true;
+                    btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true; btnPesquisar.disabled = true;
                     document.getElementById('area-resposta').style.display = 'none';
                 } else if (estado.status === 'verificando' || estado.status === 'verificar') {
                     dot.classList.add("running");
                     txtStatus.innerHTML = '<i class="fa-solid fa-gear fa-spin"></i> Verificando pendências…';
                     btnVerificar.className = 'btn-base btn-stop'; btnVerificar.innerHTML = '<i class="fa-solid fa-hand"></i> Parar verificação'; btnVerificar.onclick = function() { solicitarParada(this); };
-                    btnExtrair.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true;
+                    btnExtrair.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true; btnPesquisar.disabled = true;
                     document.getElementById('area-resposta').style.display = 'none';
                 } else if (estado.status === 'extraindo_pedidos') {
                     dot.classList.add("running");
                     txtStatus.innerHTML = '<i class="fa-solid fa-gear fa-spin"></i> Procurando pedidos novos…';
                     btnPedidos.className = 'btn-base btn-stop'; btnPedidos.innerHTML = '<i class="fa-solid fa-hand"></i> Parar pedidos'; btnPedidos.onclick = function() { solicitarParada(this); };
-                    btnExtrair.disabled = true; btnVerificar.disabled = true; btnAbrirRes.disabled = true;
+                    btnExtrair.disabled = true; btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPesquisar.disabled = true;
                     document.getElementById('area-resposta').style.display = 'none';
+                } else if (estado.status === 'pesquisando') {
+                    dot.classList.add("running");
+                    txtStatus.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Pesquisando eventos…';
+                    btnPesquisar.className = 'btn-base btn-stop'; btnPesquisar.innerHTML = '<i class="fa-solid fa-hand"></i> Parar pesquisa'; btnPesquisar.onclick = function() { solicitarParada(this); };
+                    btnExtrair.disabled = true; btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true;
+                    document.getElementById('area-resposta').style.display = 'none';
+                    document.getElementById('area-pesquisa').style.display = 'none';
                 } else if (estado.status === 'respondendo' || estado.status === 'ocupado') {
                     dot.classList.add("running");
                     txtStatus.innerHTML = '<i class="fa-solid fa-database fa-spin"></i> Respondendo a fila…';
-                    btnExtrair.disabled = true; btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true;
+                    btnExtrair.disabled = true; btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true; btnPesquisar.disabled = true;
                 } else if (estado.status === 'respondendo' || estado.status === 'ocupado') {
                     dot.classList.add("running");
                     txtStatus.innerHTML = '<i class="fa-solid fa-database fa-spin"></i> Respondendo a fila…';
@@ -884,7 +939,7 @@
                     btnExtrair.className = 'btn-base'; 
                     btnExtrair.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Aguarde…'; 
                     btnExtrair.disabled = true;
-                    btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true;
+                    btnVerificar.disabled = true; btnAbrirRes.disabled = true; btnPedidos.disabled = true; btnPesquisar.disabled = true;
                 }
                 // 👆 -------------------------------- 👆
             }
@@ -990,6 +1045,39 @@ function solicitarParada(btnElement) {
     }
 }
         function mostrarFormResposta() { document.getElementById('area-resposta').style.display = 'block'; }
+
+        // =================================================================
+        // PESQUISAR EVENTO: o robô acha cada número no portal, extrai e gera o Word
+        // (quem decide é o gerenciador: nucleo/seguranca.eventos_coupa; aqui só evita mandar o que ele recusaria)
+        // =================================================================
+        const PESQUISA_MAX_EVENTOS = 30;
+        function separarEventosPesquisa(texto) {
+            const eventos = [];
+            for (const parte of String(texto || '').split(/[\s,;]+/)) {
+                if (parte && !eventos.includes(parte)) eventos.push(parte);
+            }
+            return eventos;
+        }
+        function mostrarFormPesquisa() {
+            document.getElementById('area-pesquisa').style.display = 'block';
+            document.getElementById('campo-eventos-pesquisa').focus();
+        }
+        function fecharFormPesquisa() { document.getElementById('area-pesquisa').style.display = 'none'; }
+        function enviarPesquisaEventos() {
+            const campo = document.getElementById('campo-eventos-pesquisa');
+            const status = document.getElementById('pesquisa-status');
+            const avisar = (msg, classe) => { status.textContent = msg; status.className = 'envio-status ' + classe; };
+            const eventos = separarEventosPesquisa(campo.value);
+            if (!eventos.length) return avisar('Digite ao menos um número de evento.', 'erro');
+            const invalidos = eventos.filter(e => !/^[0-9]{1,12}$/.test(e));
+            if (invalidos.length) return avisar(`Número inválido: ${invalidos.slice(0, 3).map(e => e.slice(0, 20)).join(', ')}. Use só números, separados por vírgula ou espaço.`, 'erro');
+            if (eventos.length > PESQUISA_MAX_EVENTOS) return avisar(`No máximo ${PESQUISA_MAX_EVENTOS} eventos por vez (${eventos.length} digitados).`, 'erro');
+            const nomes = eventos.join(', ');
+            if (!confirm(`Pesquisar ${eventos.length === 1 ? 'o evento' : 'os eventos'} ${nomes} na ${EMPRESAS[empresaAtual].nome} e gerar o Word?`)) return;
+            socket.emit('comando_direto', { modo: 'pesquisar_eventos', portal: MEU_PORTAL, eventos: eventos.join(',') });
+            avisar(`Pedido enviado: ${nomes}. Acompanhe no log abaixo.`, 'ok');
+            campo.value = '';
+        }
 
         function removerDaFila(eventoId) {
             if(confirm(`Tirar o evento ${eventoId} da fila? Ele não será respondido.`)) {
@@ -1334,6 +1422,13 @@ function solicitarParada(btnElement) {
                 }
                 if (dados.erro) msg = `Erro: ${dados.erro}\n\n${msg}`;
                 mostrarModal(dados.sucesso ? 'Pedidos Novos' : 'Pedidos Novos: falhou', msg, dados.sucesso ? 'sucesso' : 'alerta');
+                return;
+            }
+            if (dados.evento === 'Pesquisa de eventos') {
+                if (dados.portal && dados.portal !== MEU_PORTAL) return;
+                const resumo = dados.mensagem || (dados.resultados || []).map(r => `${r.evento}: ${r.word || r.mensagem}`).join('\n');
+                mostrarModal(dados.sucesso ? 'Pesquisa concluída' : 'Pesquisa concluída com avisos',
+                    resumo || 'Nenhum evento pesquisado.', dados.sucesso ? 'sucesso' : 'alerta');
                 return;
             }
             if (dados.evento === 'Lote de Extração') {

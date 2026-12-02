@@ -20,6 +20,8 @@ const { lerSessao, autorizarAdmin } = require('./lib/dashboard-cotacoes');
 const { lerLogPorId, resumirArquivosLog } = require('./lib/logs-txt');
 const { criarDashboardFontes } = require('./lib/dashboard-fontes');
 const { criarAuditoria } = require('./lib/auditoria');
+const { criarCofreConfig } = require('./lib/config-segredos');
+const cofreConfig = criarCofreConfig(); // senhas do CONFIG.json não vão ao navegador
 const { criarDashboardAuditoria, ipDe } = require('./lib/dashboard-auditoria');
 const { criarSincronizacao } = require('./lib/sincronizacao');
 const { criarAtividade } = require('./lib/atividade-usuarios');
@@ -33,6 +35,7 @@ const { criarDavRespostas, mesclarNcms } = require('./lib/dav-respostas');
 const { criarFinanceiro } = require('./lib/financeiro');
 const { criarCotabot } = require('./lib/cotabot');
 const { criarPadroes: criarPadroesCotabot } = require('./lib/cotabot-padroes');
+const { criarBilhete, urlEntrada: urlEntradaCotafrete } = require('./lib/bilhete-cotafrete');
 
 
 // 🛡️ AIRBAG ANTI-CRASH (Impede o servidor de morrer por erros invisíveis)
@@ -448,7 +451,9 @@ const casaNumeroBusca = (c, numero) => !!(c && numero && numerosDaCotacao(c['COT
 // Banco de usuários lido direto do disco: só quando o robô (dono do banco) não mandou a lista de contas
 const CAMINHOS_BANCO_USUARIOS = [
     path.join(__dirname, '..', 'senhas gerenciador', 'banco_usuarios.json'),
-    path.join(__dirname, '..', 'gerenciador-maestro', 'banco_usuarios.json'),
+    path.join(__dirname, '..', 'gerenciador-maestro', 'dados', 'banco_usuarios.json'),   // gerenciador guarda em dados/
+    path.join(__dirname, '..', 'gerenciador-maestro', 'banco_usuarios.json'),            // antes da pasta dados/
+    path.join(__dirname, '..', 'gerenciador', 'dados', 'banco_usuarios.json'),
     path.join(__dirname, '..', 'gerenciador', 'banco_usuarios.json')
 ];
 function lerBancoUsuariosLocal() {
@@ -594,8 +599,12 @@ const pedidosPendentes = new Set();
 const auditPorCliente = new Map();      // `${tipo}:${clientId}` -> id do registro, para respostas sem audit_id
 // comando_direto: portais e campos que as telas (coupa, vale, me, ariba, findes) mandam
 const PORTAIS_COMANDO = new Set(['coupa', 'vale', 'me', 'ariba', 'findes', 'comprasgov', 'arcelormittal']);
-const CAMPOS_COMANDO = ['modo', 'portal', 'evento', 'versao', 'empresas', 'prioridades'];
-const MODOS_AUDITADOS = new Set(['ligar_robo', 'desligar_robo', 'forcar_troca', 'solicitar_parada', 'parar_extracao', 'extrair', 'verificar', 'extrair_pedidos', 'mover_anexos_findes', 'iniciar_findes', 'parar_findes', 'ligar_robo_antigo', 'desligar_robo_antigo']);
+const CAMPOS_COMANDO = ['modo', 'portal', 'evento', 'versao', 'empresas', 'prioridades', 'eventos'];
+const MODOS_AUDITADOS = new Set(['ligar_robo', 'desligar_robo', 'forcar_troca', 'solicitar_parada', 'parar_extracao', 'extrair', 'verificar', 'extrair_pedidos', 'pesquisar_eventos', 'mover_anexos_findes', 'iniciar_findes', 'parar_findes', 'ligar_robo_antigo', 'desligar_robo_antigo']);
+// "Pesquisar evento" (tela do Coupa): só Coupa/Vale Base Metals, e os números só como texto curto.
+// A validação de cada número (só dígitos, até 30) é no gerenciador: nucleo/seguranca.eventos_coupa.
+const PORTAIS_PESQUISA_EVENTOS = new Set(['coupa', 'vale']);
+const EVENTOS_PESQUISA_MAX_CHARS = 1000;
 let syncNfAuditId = null;
 
 // Só quem ainda é admin com sessão válida continua recebendo ao vivo (rebaixado, bloqueado ou expirado sai da sala)
@@ -1091,9 +1100,16 @@ io.on('connection', (socket) => {
         if (!bruto || typeof bruto !== 'object' || !MODOS_AUDITADOS.has(bruto.modo) || !PORTAIS_COMANDO.has(bruto.portal)) return;
         const dados = {};
         for (const campo of CAMPOS_COMANDO) if (bruto[campo] !== undefined) dados[campo] = bruto[campo];
+        if (dados.modo === 'pesquisar_eventos') {
+            if (!PORTAIS_PESQUISA_EVENTOS.has(dados.portal) || typeof dados.eventos !== 'string' ||
+                !dados.eventos.trim() || dados.eventos.length > EVENTOS_PESQUISA_MAX_CHARS) return;
+        } else {
+            delete dados.eventos;
+        }
         if (MODOS_AUDITADOS.has(dados.modo)) {
-            audit('portal', 'robo_' + dados.modo, { portal: dados.portal || null, alvo: dados.evento || null,
-                detalhes: { modo: dados.modo, evento: dados.evento || null }, status: 'sucesso' });
+            audit('portal', 'robo_' + dados.modo, { portal: dados.portal || null, alvo: dados.evento || dados.eventos || null,
+                detalhes: { modo: dados.modo, evento: dados.evento || null, ...(dados.eventos ? { eventos: dados.eventos } : {}) },
+                status: 'sucesso' });
         }
 
         // Só altera o estado GLOBAL (travando a tela) se for Coupa ou Vale
@@ -1110,6 +1126,9 @@ io.on('connection', (socket) => {
                 estado_global.status = 'verificando';
             } else if (dados.modo === 'extrair_pedidos') {
                 estado_global.status = 'extraindo_pedidos';
+            } else if (dados.modo === 'pesquisar_eventos') {
+                // Só com o robô ligado e parado; desligado/ocupado o gerenciador recusa e a tela continua como está
+                if (estado_global.status === 'ocioso') estado_global.status = 'pesquisando';
             } else if (dados.modo === 'solicitar_parada' || dados.modo === 'parar_extracao') {
                 // 👇 A CHAVE MÁGICA PARA A INTERFACE NÃO PISCAR E VOLTAR AO NORMAL 👇
                 estado_global.status = 'parando'; 
@@ -1456,11 +1475,12 @@ io.on('connection', (socket) => {
         if (!checkRole('admin')) return;
         // só os nomes das chaves: a config pode conter senhas dos portais
         audit('admin', 'salvar_config', { detalhes: { chaves: Object.keys((dados && dados.config) || {}) }, status: 'sucesso' });
-        if (bot_socket_id) io.to(bot_socket_id).emit('salvar_config_admin', { ...dados, clientId: socket.id });
+        if (bot_socket_id) io.to(bot_socket_id).emit('salvar_config_admin', { ...dados, config: cofreConfig.restaurar(dados && dados.config), clientId: socket.id });
     });
 
     socket.on('receber_config_admin', (dados) => {
-        io.to(dados.clientId).emit('receber_config_admin', dados);
+        if (socket.id !== bot_socket_id || !dados) return;
+        io.to(dados.clientId).emit('receber_config_admin', { ...dados, config: cofreConfig.mascarar(dados.config) });
     });
 
     // Site pede os dados do Dashboard
@@ -2343,6 +2363,26 @@ Regras rígidas:
         console.error("Erro no chat:", error);
         res.status(500).json({ error: "Falha na comunicação com IA." });
     }
+});
+
+// === COTAFRETE: bilhete de entrada (Gerar DAV no Maestro) ===
+// Sessão no cabeçalho x-session-id. O bilhete identifica o vendedor: nunca registrar em log nem auditoria.
+app.post('/api/cotafrete/bilhete', (req, res) => {
+    const sessionId = req.get('x-session-id');
+    const ficha = sessionId ? lerSessao(cofreSessoes, { sessionId }) : null;
+    if (!ficha) return res.status(401).json({ error: 'Sessão inválida ou expirada. Entre novamente.' });
+    const segredo = process.env.COTAFRETE_SSO_SEGREDO ?? (envArquivoMaestro ? envArquivoMaestro.COTAFRETE_SSO_SEGREDO : undefined);   // processo primeiro, depois o .env
+    if (!segredo || segredo.length < 32) return res.status(503).json({ error: 'Gerar DAV no Maestro não configurado.' });
+    const vendedor = String(ficha.vendedor || '').trim();
+    if (!vendedor) return res.status(400).json({ error: 'Sua conta não tem vendedor vinculado.' });
+    const bilhete = criarBilhete({ vendedor, email: ficha.email, nome: ficha.nome || '' }, segredo);
+    const base = process.env.COTAFRETE_PUBLICO_URL || (envArquivoMaestro && envArquivoMaestro.COTAFRETE_PUBLICO_URL) || 'https://cotafrete.ventura.inf.br';
+    registrarAuditoria({
+        email: ficha.email, ip: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip,
+        area: 'portal', acao: 'cotafrete_entrar', alvo: vendedor
+    });
+    res.set('Cache-Control', 'no-store');
+    res.json({ url: urlEntradaCotafrete(base, bilhete, '/dav') });
 });
 
 // === COTABOT (public/cotabot.html) ===

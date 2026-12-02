@@ -204,8 +204,11 @@
     const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* navegador sem armazenamento: só não lembra */ } };
     const lembrado = (() => { try { return JSON.parse(ler(CHAVE)) || {}; } catch (_) { return {}; } })();
     const arr = v => (Array.isArray(v) ? v : []);
+    // Sem os cards Atribuídas/Pendentes/Respondidas, a fila padrão é a de pendentes (sem as respondidas);
+    // os cards que sobraram (Vencem hoje, Próximos 7 dias) ligam e desligam em cima dela.
+    const STATUS_NEUTRO = 'pendentes';
     const estado = {
-        lista: [], carregado: false, erro: '', busca: '', status: lembrado.status || 'pendentes',
+        lista: [], carregado: false, erro: '', busca: '', status: ['hoje', 'amanha', 'semana'].includes(lembrado.status) ? lembrado.status : STATUS_NEUTRO,
         prazo: lembrado.prazo === 'dia' ? '' : lembrado.prazo || '', dia: null, de: lembrado.de || '', ate: lembrado.ate || '',
         locais: arr(lembrado.locais), marcas: arr(lembrado.marcas), ordem: lembrado.ordem || 'prioridade',
         selecionadas: new Set(), aberta: null, confirmando: false, respondeuAgora: null, novos: new Set(), pop: null, portais: {},
@@ -266,6 +269,7 @@
     function passaStatus(c) {
         const s = estado.status, d = dias(c);
         if (s === 'hoje') return d === 0;
+        if (s === 'amanha') return d === 1;
         if (s === 'pendentes') return !respondida(c);
         if (s === 'respondidas') return respondida(c);
         if (s === 'semana') return d >= 1 && d <= 7;
@@ -291,10 +295,11 @@
         return {
             todas: l.length, pendentes: l.filter(c => !respondida(c)).length, respondidas: l.filter(respondida).length,
             hoje: l.filter(c => dias(c) === 0).length, hojePend: l.filter(c => dias(c) === 0 && !respondida(c)).length,
+            amanha: l.filter(c => dias(c) === 1).length, amanhaPend: l.filter(c => dias(c) === 1 && !respondida(c)).length,
             semana: l.filter(c => dias(c) >= 1 && dias(c) <= 7).length,
         };
     }
-    const temFiltro = () => !!(estado.busca || estado.prazo || estado.locais.length || estado.marcas.length || estado.status !== 'todas');
+    const temFiltro = () => !!(estado.busca || estado.prazo || estado.locais.length || estado.marcas.length || estado.status !== STATUS_NEUTRO);
     const porId = v => estado.lista.find(c => id(c) === Number(v)) || estado.outros.find(c => id(c) === Number(v));
     const alvoExportacao = () => (estado.selecionadas.size ? estado.lista.filter(c => estado.selecionadas.has(id(c))) : filtradas());
 
@@ -329,6 +334,23 @@
     };
     const icone = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n] || ''}</svg>`;
 
+    // Portais: a lista vem do <select id="seletor-portal"> do index.html (fonte única).
+    // Até o index responder (ou se falhar) vale a lista abaixo, igual à do index.
+    let portaisLista = [
+        ['coupa', 'Coupa Enterprise'], ['vale', 'Portal Vale Metais'], ['me', 'Mercado Eletrônico'],
+        ['findes', 'Sistema Findes'], ['ariba', 'SAP Ariba'], ['comprasgov', 'ComprasGov'], ['arcelormittal', 'ArcelorMittal'],
+    ];
+    const itensPortais = lista => lista.map(([v, t]) => `<a href="${esc(v)}.html" role="menuitem">${icone('robo')}<span>${esc(t)}</span></a>`).join('');
+    function carregarPortais() {
+        const menu = document.getElementById('menu-portais');
+        if (!menu || typeof fetch !== 'function') return;
+        fetch('index.html', { cache: 'no-cache' }).then(r => (r.ok ? r.text() : '')).then(html => {
+            const sel = html && new DOMParser().parseFromString(html, 'text/html').getElementById('seletor-portal');
+            const lista = sel ? [...sel.options].filter(o => o.value && /^[\w-]+$/.test(o.value)).map(o => [o.value, o.textContent.trim()]) : [];
+            if (lista.length) { portaisLista = lista; menu.innerHTML = itensPortais(lista); }
+        }).catch(() => {});
+    }
+
     function nav() {
         const nome = (vendedorLogado || '').toUpperCase();
         return `<nav class="dash-nav pc-nav" aria-label="Topo">
@@ -350,7 +372,12 @@
                         </div>
                     </details>
                 ` : ''}
-                ${(typeof temAcessoPortais !== 'undefined' && temAcessoPortais) ? `<a href="index.html?portais=1">${icone('robo')}<span>Portais</span></a>` : ''}
+                ${(typeof temAcessoPortais !== 'undefined' && temAcessoPortais) ? `
+                    <details class="pc-pop pc-nav-planilhas pc-nav-portais" id="pop-portais">
+                        <summary class="pc-nav-btn-planilhas" aria-label="Portais">${icone('robo')}<span>Portais</span>${icone('seta')}</summary>
+                        <div class="pc-menu pc-menu-planilhas pc-menu-portais" role="menu" id="menu-portais">${itensPortais(portaisLista)}</div>
+                    </details>
+                ` : ''}
                 ${(typeof temAcessoCotabot !== 'undefined' && temAcessoCotabot) ? `<a href="cotabot.html">${icone('busca')}<span>Cotabot</span></a>` : ''}
                 ${(typeof temAcessoEstatisticas !== 'undefined' && temAcessoEstatisticas) ? `<a href="dashboard2.html">${icone('cotacoes')}<span>Estatísticas</span></a>` : ''}
             </div>
@@ -985,11 +1012,9 @@
 
     function cards(n) {
         const def = [
-            ['todas', 'Atribuídas a você', n.todas, 'em aberto a partir de hoje', 'var(--blue)'],
-            ['pendentes', 'Pendentes', n.pendentes, 'ainda sem resposta', 'var(--amber)'],
             ['hoje', 'Vencem hoje', n.hoje, `${n.hojePend} sem resposta`, 'var(--red)'],
+            ['amanha', 'Vencem amanhã', n.amanha, `${n.amanhaPend} sem resposta`, 'var(--amber)'],
             ['semana', 'Próximos 7 dias', n.semana, 'de amanhã a 7 dias', 'var(--cyan)'],
-            ['respondidas', 'Respondidas', n.respondidas, `${Math.round(n.respondidas / Math.max(1, n.todas) * 100)}% do total`, 'var(--green)'],
         ];
         return `<div class="cards b-cards-num">${def.map(([k, rot, v, pe, cor], i) => `
             <button type="button" class="card-num ${primeira ? 'entra' : ''} ${estado.status === k ? 'selecionado' : ''}" style="--i:${i + 1};--c:${cor}" data-acao="status" data-status="${k}" aria-pressed="${estado.status === k}">
@@ -1133,13 +1158,11 @@
         }
         if (!estado.carregado) { main.innerHTML = `${painelCaptchaGlobal()}<div class="mc-estado">Carregando suas cotações…</div>`; return; }
         const n = contagem(), l = filtradas();
-        const feitasHoje = n.hoje - n.hojePend, pct = Math.round(feitasHoje / Math.max(1, n.hoje) * 100);
         main.innerHTML = `
             ${painelCaptchaGlobal()}
             <div class="dash-titulo ${primeira ? 'entra' : ''}"><div><div class="eyebrow">Área do vendedor</div><h1>Minhas cotações</h1>
                 <p>Comece por <b class="red">Vence hoje</b>. Clique num cartão para ver os produtos e exportar.</p></div>
-                <div class="dash-estado"><a class="button" href="https://cotafrete.ventura.inf.br/dav" target="_blank" rel="noopener" title="Abrir o Gerar DAV no Cotafrete">GERAR DAV</a><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button>
-                    <div class="b-hoje"><small><span>Meta de hoje</span><span><b>${feitasHoje}</b> de ${n.hoje} respondidas</span></small><div class="barra-trilho"><i style="--w:${pct}%"></i></div></div></div></div>
+                <div class="dash-estado"><button type="button" class="button" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">GERAR DAV</button><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button></div></div>
             ${cards(n)}
             <details class="b-visao" id="b-visao" ${visaoAberta ? 'open' : ''}><summary>${icone('seta')}Visão geral</summary>
                 <div class="b-grid">${grafico()}${ritmo(n)}</div></details>
@@ -1163,6 +1186,79 @@
         render(main);
         janela();
     janelaLightboxPrint();
+    }
+
+    // ---------- GERAR DAV: Cotafrete numa janela, já logado (bilhete de uso único) ----------
+    let janelaDav = null;
+    let gatilhoDav = null;   // botão que abriu a janela: o foco volta para ele
+    async function pedirBilheteDav() {
+        try {
+            const resp = await fetch('/api/cotafrete/bilhete', { method: 'POST', headers: { 'x-session-id': localStorage.getItem('maestro_session') || '' } });
+            const dados = await resp.json().catch(() => ({}));
+            if (resp.ok && dados && dados.url) return dados.url;
+            toast(esc((dados && dados.error) || 'Não foi possível abrir o Gerar DAV. Tente de novo.'));
+        } catch (_) {
+            // falha do próprio portal (este fetch é para o Maestro, não para o Cotafrete)
+            toast('Maestro sem conexão. Tente de novo.');
+        }
+        return null;
+    }
+    // O Cotafrete responde? Sem isso o iframe abriria em branco. no-cors: só
+    // importa se a conexão acontece, não o que vem de volta.
+    async function cotafreteNoAr(url) {
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 4000);
+        try {
+            await fetch(String(url).match(/^https?:\/\/[^\/?#]+/)[0] + '/login', { mode: 'no-cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+            return true;
+        } catch (_) {
+            return false;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+    async function abrirJanelaDav() {
+        if (janelaDav) return;
+        janelaDav = true;   // trava cliques repetidos enquanto o bilhete vem
+        gatilhoDav = document.activeElement || null;
+        const url = await pedirBilheteDav();
+        if (!url) { janelaDav = null; return; }
+        if (!(await cotafreteNoAr(url))) {
+            toast('Cotafrete fora do alcance. Tente de novo em alguns minutos.');
+            janelaDav = null;
+            return;
+        }
+        const el = document.createElement('div');
+        el.className = 'b-janela-dav';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        el.setAttribute('aria-label', 'Gerar DAV');
+        el.innerHTML = `<div class="b-janela-dav-caixa">
+            <div class="b-janela-dav-barra"><strong>Gerar DAV</strong><span></span>
+                <button type="button" class="button" data-acao="dav-nova-aba">Abrir em nova aba</button>
+                <button type="button" class="button" data-acao="fechar-dav">Fechar</button></div>
+            <iframe title="Gerar DAV no Cotafrete" src="${esc(url)}"></iframe></div>`;
+        document.body.appendChild(el);
+        janelaDav = el;
+        const fechar = el.querySelector && el.querySelector('[data-acao="fechar-dav"]');
+        if (fechar && fechar.focus) fechar.focus();
+    }
+    function fecharJanelaDav() {
+        const el = janelaDav;
+        janelaDav = null;
+        if (el && el !== true && el.remove) el.remove();   // sai o iframe junto
+        const g = gatilhoDav;
+        gatilhoDav = null;
+        if (g && g.focus) g.focus();
+    }
+    async function abrirDavNovaAba() {
+        // A aba abre já no clique (antes do await), senão o bloqueador de pop-up a barra.
+        const w = window.open('about:blank', '_blank');
+        if (!w) { toast('O navegador bloqueou a nova aba.'); return; }
+        const url = await pedirBilheteDav();   // o bilhete da janela já foi gasto: pede outro
+        if (!url) { w.close(); return; }
+        w.opener = null;
+        w.location.href = url;
     }
 
     // ---------- avisos ----------
@@ -1448,13 +1544,13 @@
         proxima: () => navegar(1),
         atualizar: () => { estado.erro = ''; carregarMinhasCotacoes(); toast('Buscando suas cotações na planilha…'); },
         sair: () => fazerLogout(),
-        status: el => mudar({ status: estado.status === el.dataset.status ? 'todas' : el.dataset.status }),
+        status: el => mudar({ status: estado.status === el.dataset.status ? STATUS_NEUTRO : el.dataset.status }),
         prazo: el => mudar({ ...LIMPO.prazo, prazo: el.dataset.valor, pop: null }),
         ordem: el => mudar({ ordem: el.dataset.valor, pop: null }),
         dia: el => { const d = Number(el.dataset.dia); mudar(estado.prazo === 'dia' && estado.dia === d ? LIMPO.prazo : { ...LIMPO.prazo, prazo: 'dia', dia: d }); },
         local: el => { const v = el.dataset.valor; mudar({ locais: estado.locais.includes(v) ? estado.locais.filter(x => x !== v) : [...estado.locais, v] }); },
         'limpar-campo': el => mudar(LIMPO[el.dataset.campo]),
-        'limpar-filtros': () => mudar({ ...LIMPO.prazo, ...LIMPO.locais, ...LIMPO.marcas, busca: '', status: 'todas' }),
+        'limpar-filtros': () => mudar({ ...LIMPO.prazo, ...LIMPO.locais, ...LIMPO.marcas, busca: '', status: STATUS_NEUTRO }),
         'limpar-sel': () => { estado.selecionadas.clear(); redesenhar(); },
         word: (el, c) => exportarCotacaoWordCore(c, el),
         base: (el, c) => exportarCotacaoPlanilhaBase(c),
@@ -1504,6 +1600,9 @@
         'lb-nova-aba': () => abrirVisualizadorPrintNovaAba(),
         'lb-baixar': () => baixarPrintVisualizador(),
         'fechar-captcha': () => fecharCaptcha(),
+        'gerar-dav': () => abrirJanelaDav(),
+        'fechar-dav': () => fecharJanelaDav(),
+        'dav-nova-aba': () => abrirDavNovaAba(),
         responder: () => { estado.confirmando = true; redesenhar(); },
         'cancelar-resp': () => { estado.confirmando = false; redesenhar(); },
         'confirmar-resp': (el, c) => confirmarResposta(c),
@@ -1624,6 +1723,11 @@
         }
     });
     document.addEventListener('keydown', e => {
+        // Janela do DAV aberta: só o Esc age; os atalhos da tela ficam quietos.
+        if (janelaDav && janelaDav !== true) {
+            if (e.key === 'Escape') { e.preventDefault(); fecharJanelaDav(); }
+            return;
+        }
         if (estado.printViewer) {
             if (e.key === 'Escape') { e.preventDefault(); fecharVisualizadorPrint(); return; }
             if (e.key === 'ArrowLeft') { e.preventDefault(); navVisualizadorPrint(-1); return; }
@@ -1646,7 +1750,7 @@
     });
 
     const topo = document.getElementById('topo');
-    if (topo) topo.innerHTML = nav();
+    if (topo) { topo.innerHTML = nav(); carregarPortais(); }
     redesenhar();
 
     window.Tela = { estado, davDe, bannerDav, receberStatusDav, filtradas, contagem, itens, numero, portalRobo, printsDe, erroDe, formatarErroCurto, bannerErroResposta, receberErroResposta, limparErroResposta, abrirVisualizadorPrint, fecharVisualizadorPrint, abrirPrintEmNovaAba, dadosResposta, alternarDatasheetPorLinha, receberArquivosResposta, enviarRespostaDoModal, receberPrintsEvento, receberCaptcha, fecharCaptcha, painelCaptchaGlobal, cartao, detalhe, dias, alvoExportacao, exportarLista, receber, receberOutros, falhou, conexao, toast, abrir, id };
