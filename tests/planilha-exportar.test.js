@@ -24,6 +24,7 @@ function page() {
         },
         alert: message => alerts.push(message),
         renderizarCotacoes() {}, renderizarPedidos() {},
+        passaFiltrosPedi: () => true,   // filtro das colunas de Pedidos fica no outro <script>
         setTimeout, clearTimeout, setImmediate,
         Blob: class { constructor(parts) { this.buffer = Buffer.from(parts[0]); } },
         URL: { createObjectURL(value) { blob = value; return 'blob:test'; }, revokeObjectURL() {} }

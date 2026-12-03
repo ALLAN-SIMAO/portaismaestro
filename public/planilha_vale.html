@@ -594,13 +594,13 @@
             <table class="modern-table">
                 <thead>
                     <tr>
-                        <th style="width: 20%;">Pedido</th>
-                        <th style="width: 15%;"><i class="fa-solid fa-dollar-sign" style="margin-right:8px;"></i>Valor</th>
-                        <th style="width: 10%;"><i class="fa-regular fa-calendar" style="margin-right:8px;"></i>Entrega</th>
-                        <th style="width: 14%;"><i class="fa-solid fa-user-tag" style="margin-right:8px;"></i>Vendedor</th>
-                        <th style="width: 16%;"><i class="fa-regular fa-user" style="margin-right:8px;"></i>Requisitante</th>
-                        <th style="width: 12%;"><i class="fa-solid fa-location-dot" style="margin-right:8px;"></i>Cidade</th>
-                        <th style="width: 8%;"><i class="fa-solid fa-file-invoice" style="margin-right:8px;"></i>NF</th>
+                        <th class="col-header-filter" data-col="0" onclick="abrirFiltroColuna(event, 0)" title="Clique para filtrar" style="cursor: pointer; width: 20%;">Pedido <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
+                        <th class="col-header-filter" data-col="1" onclick="abrirFiltroColuna(event, 1)" title="Clique para filtrar" style="cursor: pointer; width: 15%;"><i class="fa-solid fa-dollar-sign" style="margin-right:8px;"></i>Valor <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
+                        <th class="col-header-filter" data-col="2" onclick="abrirFiltroColuna(event, 2)" title="Clique para filtrar" style="cursor: pointer; width: 10%;"><i class="fa-regular fa-calendar" style="margin-right:8px;"></i>Entrega <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
+                        <th class="col-header-filter" data-col="3" onclick="abrirFiltroColuna(event, 3)" title="Clique para filtrar" style="cursor: pointer; width: 14%;"><i class="fa-solid fa-user-tag" style="margin-right:8px;"></i>Vendedor <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
+                        <th class="col-header-filter" data-col="4" onclick="abrirFiltroColuna(event, 4)" title="Clique para filtrar" style="cursor: pointer; width: 16%;"><i class="fa-regular fa-user" style="margin-right:8px;"></i>Requisitante <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
+                        <th class="col-header-filter" data-col="5" onclick="abrirFiltroColuna(event, 5)" title="Clique para filtrar" style="cursor: pointer; width: 12%;"><i class="fa-solid fa-location-dot" style="margin-right:8px;"></i>Cidade <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
+                        <th class="col-header-filter" data-col="6" onclick="abrirFiltroColuna(event, 6)" title="Clique para filtrar" style="cursor: pointer; width: 8%;"><i class="fa-solid fa-file-invoice" style="margin-right:8px;"></i>NF <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
                         <th style="width: 8%; text-align: right;"><i class="fa-solid fa-gear" style="margin-right:8px;"></i>Ações</th>
                     </tr>
                 </thead>
@@ -612,7 +612,7 @@
     </div>
 
     <div id="menu-filtro-coluna" style="display: none; position: absolute; background: #373e47; border: 1px solid #444c56; border-radius: 6px; padding: 10px; width: 220px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); z-index: 100001; font-family: 'Inter', sans-serif;">
-        <input type="text" id="input-filtro-col" placeholder="Buscar..." onkeyup="aplicarFiltroColuna()" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; font-size: 0.8rem; margin-bottom: 10px;">
+        <input type="text" id="input-filtro-col" placeholder="Buscar..." oninput="aplicarFiltroColuna()" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; font-size: 0.8rem; margin-bottom: 10px;">
         <div style="margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
             <label style="font-size: 0.8rem; color: #adbac7; display: flex; gap: 5px; align-items: center;"><input type="checkbox" id="chk-todas-col" onchange="toggleTodasFiltroCol(this.checked)"> (Selecionar Tudo)</label>
             <button onclick="limparFiltroColuna()" style="background: transparent; border: none; color: #e5534b; cursor: pointer; font-size: 0.75rem;"><i class="fa-solid fa-eraser"></i> Limpar</button>
@@ -1586,123 +1586,131 @@
 
         // --- LOGICA FILTROS TIPO EXCEL ---
         let filtrosColuna = { cota: {}, pedi: {} };
-        let estadoFiltroAtual = { tipo: null, colIndex: null, tbodyId: null };
+        let estadoFiltroAtual = { tipo: null, colIndex: null, unicos: [] };
+        const MAX_OPCOES_FILTRO = 300;   // milhares de pedidos: a lista mostra as primeiras, a busca acha o resto
+        const FILTRO_NENHUM = '\u0000';  // "Selecionar Tudo" desmarcado: nenhum valor passa
 
-        function abrirFiltroColuna(e) {
-            const th = e.currentTarget;
-            const tr = th.parentElement;
-            const thead = tr.parentElement;
-            const table = thead.parentElement;
-            const isCota = table.parentElement.id === 'view-cota';
-            
-            const tipo = isCota ? 'cota' : 'pedi';
-            const tbodyId = isCota ? 'tbody-bd-cota' : 'tbody-bd-pedi';
-            const colIndex = Array.from(tr.children).indexOf(th);
-            
-            if (colIndex === tr.children.length - 1) return; // ignore empty filler column
+        // Filtro por coluna da tabela de Pedidos. Filtra os dados (window.dadosBanco.pedidos), não as
+        // linhas desenhadas, para valer também para o que a rolagem ainda não mostrou.
+        // Mesma ordem e mesmo texto das colunas de renderPediRow.
+        const COLUNAS_PEDI = [
+            p => p['PEDIDO'],
+            p => p['VALOR ']?.toLocaleString('pt-BR') || p['VALOR'],
+            p => p['DATA DE ENTREGA'],
+            p => String(p['VENDEDOR'] || '').toUpperCase(),
+            p => p['REQUISITANTE '] || p['REQUISITANTE'],
+            p => p['CIDADE'],
+            p => nfDoPedido(p),
+        ];
 
-            estadoFiltroAtual = { tipo, colIndex, tbodyId };
-            
-            // Popula os unicos
-            const linhas = document.querySelectorAll(`#${tbodyId} tr`);
+        function textoColunaPedi(p, col) {
+            return String(COLUNAS_PEDI[col](p) ?? '').trim() || '(vazio)';
+        }
+
+        // exceto: a coluna cujo menu está aberto não filtra a própria lista (como no Excel)
+        function passaFiltrosPedi(p, exceto = -1) {
+            for (const col in filtrosColuna.pedi) {
+                if (Number(col) === exceto) continue;
+                const f = filtrosColuna.pedi[col];
+                const val = textoColunaPedi(p, Number(col));
+                if (f.texto && !val.toLowerCase().includes(f.texto)) return false;
+                if (f.selecionados.size > 0 && !f.selecionados.has(val)) return false;
+            }
+            return true;
+        }
+
+        function passaBuscaGlobal(item) {
+            const busca = document.getElementById('global-search').value.toLowerCase();
+            return !busca || Object.values(item).some(val => String(val || '').toLowerCase().includes(busca));
+        }
+
+        function abrirFiltroColuna(e, col) {
+            e.stopPropagation();
+            estadoFiltroAtual = { tipo: 'pedi', colIndex: col, unicos: [] };
             const unicos = new Set();
-            linhas.forEach(linha => {
-                if (linha.children.length === 1) return;
-                const val = linha.children[colIndex].innerText.trim();
-                if (val) unicos.add(val);
+            window.dadosBanco.pedidos.forEach(p => {
+                if (passaBuscaGlobal(p) && passaFiltrosPedi(p, col)) unicos.add(textoColunaPedi(p, col));
             });
+            estadoFiltroAtual.unicos = Array.from(unicos).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+            const estado = filtrosColuna.pedi[col];
+            document.getElementById('input-filtro-col').value = estado ? estado.texto : '';
+            renderizarListaFiltroCol();
 
-            const estadoCol = filtrosColuna[tipo][colIndex] || { texto: '', selecionados: new Set() };
-            document.getElementById('input-filtro-col').value = estadoCol.texto;
-            
-            let html = '';
-            let todasMarcadas = true;
-            Array.from(unicos).sort().forEach(val => {
-                const isChecked = estadoCol.selecionados.size === 0 || estadoCol.selecionados.has(val);
-                if (!isChecked) todasMarcadas = false;
-                
-                html += `<label style="display:flex; gap:5px; font-size:0.8rem; color:#adbac7; word-break: break-all;"><input type="checkbox" value="${escHtml(val)}" class="chk-filtro-item" ${isChecked ? 'checked' : ''} onchange="aplicarFiltroColuna()"> ${escHtml(val)}</label>`;
-            });
-            document.getElementById('lista-filtro-col').innerHTML = html;
-            document.getElementById('chk-todas-col').checked = todasMarcadas;
-
-            // Posicionar o menu
-            const rect = th.getBoundingClientRect();
+            const rect = e.currentTarget.getBoundingClientRect();
             const menu = document.getElementById('menu-filtro-coluna');
             menu.style.display = 'block';
             menu.style.top = (rect.bottom + window.scrollY) + 'px';
-            menu.style.left = (rect.left + window.scrollX) + 'px';
-            
-            // Previne propagacao para nao fechar na mesma hora
-            e.stopPropagation();
+            menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + window.scrollX + 'px';
+            document.getElementById('input-filtro-col').focus();
+        }
+
+        function renderizarListaFiltroCol() {
+            const { colIndex, unicos } = estadoFiltroAtual;
+            const estado = filtrosColuna.pedi[colIndex] || { texto: '', selecionados: new Set() };
+            const termo = document.getElementById('input-filtro-col').value.toLowerCase();
+            const visiveis = unicos.filter(v => !termo || v.toLowerCase().includes(termo));
+            const marcado = v => estado.selecionados.size === 0 || estado.selecionados.has(v);
+            let html = visiveis.slice(0, MAX_OPCOES_FILTRO).map(v =>
+                `<label style="display:flex; gap:5px; font-size:0.8rem; color:#adbac7; word-break: break-all; cursor:pointer;"><input type="checkbox" value="${escHtml(v)}" class="chk-filtro-item" ${marcado(v) ? 'checked' : ''} onchange="marcarFiltroColuna(this)"> ${escHtml(v)}</label>`).join('');
+            if (visiveis.length > MAX_OPCOES_FILTRO) {
+                html += `<div style="font-size:0.75rem; color:#768390; padding:4px 0;">+ ${visiveis.length - MAX_OPCOES_FILTRO} valores. Digite para achar.</div>`;
+            }
+            if (!visiveis.length) html = '<div style="font-size:0.75rem; color:#768390; padding:4px 0;">Nada encontrado.</div>';
+            document.getElementById('lista-filtro-col').innerHTML = html;
+            document.getElementById('chk-todas-col').checked = unicos.every(marcado);
+        }
+
+        function estadoColunaAtual() {
+            const col = estadoFiltroAtual.colIndex;
+            if (!filtrosColuna.pedi[col]) filtrosColuna.pedi[col] = { texto: '', selecionados: new Set() };
+            return filtrosColuna.pedi[col];
+        }
+
+        function marcarFiltroColuna(chk) {
+            const estado = estadoColunaAtual();
+            const todos = estadoFiltroAtual.unicos;
+            // vazio = todos marcados; ao desmarcar o primeiro, vira a lista de todos menos ele
+            const sel = estado.selecionados.size === 0 ? new Set(todos) : new Set(estado.selecionados);
+            sel.delete(FILTRO_NENHUM);
+            if (chk.checked) sel.add(chk.value); else sel.delete(chk.value);
+            estado.selecionados = todos.every(v => sel.has(v)) ? new Set() : (sel.size ? sel : new Set([FILTRO_NENHUM]));
+            document.getElementById('chk-todas-col').checked = estado.selecionados.size === 0;
+            aplicarFiltroPedidos();
         }
 
         function toggleTodasFiltroCol(checked) {
-            document.querySelectorAll('.chk-filtro-item').forEach(chk => chk.checked = checked);
-            aplicarFiltroColuna();
+            estadoColunaAtual().selecionados = checked ? new Set() : new Set([FILTRO_NENHUM]);
+            renderizarListaFiltroCol();
+            aplicarFiltroPedidos();
         }
 
         function limparFiltroColuna() {
+            delete filtrosColuna.pedi[estadoFiltroAtual.colIndex];
             document.getElementById('input-filtro-col').value = '';
-            document.getElementById('chk-todas-col').checked = true;
-            document.querySelectorAll('.chk-filtro-item').forEach(chk => chk.checked = true);
-            aplicarFiltroColuna();
+            renderizarListaFiltroCol();
+            aplicarFiltroPedidos();
         }
 
+        // Busca do menu: filtra a lista e a tabela pelo texto
         function aplicarFiltroColuna() {
-            const { tipo, colIndex, tbodyId } = estadoFiltroAtual;
-            if (!tipo) return;
-
-            if (!filtrosColuna[tipo][colIndex]) {
-                filtrosColuna[tipo][colIndex] = { texto: '', selecionados: new Set() };
-            }
-            
-            filtrosColuna[tipo][colIndex].texto = document.getElementById('input-filtro-col').value.toLowerCase();
-            
-            const checkboxes = document.querySelectorAll('.chk-filtro-item');
-            const selecionados = new Set();
-            let todasMarcadas = true;
-            checkboxes.forEach(chk => {
-                if (chk.checked) selecionados.add(chk.value);
-                else todasMarcadas = false;
-            });
-            
-            document.getElementById('chk-todas-col').checked = todasMarcadas;
-            filtrosColuna[tipo][colIndex].selecionados = todasMarcadas ? new Set() : selecionados;
-            
-            // Adicionar icone visual no Header
-            const th = document.querySelector(`#${tipo === 'cota' ? 'view-cota' : 'view-pedi'} thead tr`).children[colIndex];
-            if (filtrosColuna[tipo][colIndex].texto || !todasMarcadas) {
-                if (!th.querySelector('.icone-filtro-ativo')) th.innerHTML += ' <i class="fa-solid fa-filter icone-filtro-ativo" style="color: #539bf5; margin-left: 5px;"></i>';
-            } else {
-                const icone = th.querySelector('.icone-filtro-ativo');
-                if (icone) icone.remove();
-            }
-
-            processarLinhasTabelaFiltro(tipo, tbodyId);
+            if (estadoFiltroAtual.tipo !== 'pedi') return;
+            estadoColunaAtual().texto = document.getElementById('input-filtro-col').value.trim().toLowerCase();
+            renderizarListaFiltroCol();
+            aplicarFiltroPedidos();
         }
 
-        function processarLinhasTabelaFiltro(tipo, tbodyId) {
-            const linhas = document.querySelectorAll(`#${tbodyId} tr`);
-            const filtros = filtrosColuna[tipo];
-            
-            linhas.forEach(tr => {
-                if (tr.children.length === 1) return;
-                let mostrar = true;
-                
-                for (let col in filtros) {
-                    const f = filtros[col];
-                    const val = tr.children[col].innerText.trim();
-                    const valLower = val.toLowerCase();
-                    
-                    if (f.texto && !valLower.includes(f.texto)) mostrar = false;
-                    if (f.selecionados.size > 0 && !f.selecionados.has(val)) mostrar = false;
-                }
-                
-                tr.style.display = mostrar ? '' : 'none';
+        function aplicarFiltroPedidos() {
+            for (const col in filtrosColuna.pedi) {
+                const f = filtrosColuna.pedi[col];
+                if (!f.texto && f.selecionados.size === 0) delete filtrosColuna.pedi[col];
+            }
+            document.querySelectorAll('#view-pedi thead th[data-col]').forEach(th => {
+                const icone = th.querySelector('.fa-filter');
+                if (icone) icone.style.color = filtrosColuna.pedi[th.dataset.col] ? '#539bf5' : '#768390';
             });
+            aplicarFiltroGlobal();
         }
-        
+
         // Fechar o menu filtro ao clicar fora
         window.addEventListener('DOMContentLoaded', () => {
             document.addEventListener('click', (e) => {
@@ -2031,10 +2039,7 @@
             
             aplicarFiltroGlobal();
 
-            filtrosColuna.cota = {};
-            filtrosColuna.pedi = {};
-            document.querySelectorAll("#view-cota thead th .icone-filtro-ativo").forEach(i => i.remove());
-            document.querySelectorAll("#view-pedi thead th .icone-filtro-ativo").forEach(i => i.remove());
+            // Os filtros das colunas de Pedidos continuam valendo quando a planilha muda (aplicarFiltroGlobal acima).
         });
 
         window.addEventListener('scroll', () => {
@@ -2243,6 +2248,7 @@
         });
 
         window.filteredPedidos = window.dadosBanco.pedidos.filter(p => {
+            if (!passaFiltrosPedi(p)) return false;   // filtros das colunas de Pedidos
             if (searchInput) {
                 return Object.values(p).some(val => String(val || '').toLowerCase().includes(searchInput));
             }
