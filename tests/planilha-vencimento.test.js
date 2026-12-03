@@ -1,28 +1,14 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const { createHash } = require('node:crypto');
 const { test } = require('node:test');
+const { abrirPlanilha, scriptsInline } = require('./planilha-tela');
 
-const html = fs.readFileSync(path.join(__dirname, '../public/planilha_vale.html'), 'utf8');
-const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
-    .filter((match) => !/\bsrc=/.test(match[1]));
-
+// A Planilha Vale filtra e ordena com a tabela comum (public/planilhas/tabela.js); as colunas e os atalhos
+// vêm da configuração que a página passa para PlanilhaTabela.criar.
 function page() {
-    const elements = Object.fromEntries([
-        'global-search', 'filtro-data-inicio', 'filtro-data-fim',
-        'filtro-ordem-vencimento', 'menu-filtro-periodo', 'view-cota', 'total-count'
-    ].map(id => [id, { value: '', style: {} }]));
-    const context = vm.createContext({
-        window: {},
-        document: { getElementById: id => elements[id], addEventListener() {} },
-        renderizarCotacoes() {}, renderizarPedidos() {},
-        passaFiltrosPedi: () => true   // filtro das colunas de Pedidos fica no outro <script>
-    });
-    const script = scripts.find(match => match[2].includes('function aplicarFiltroGlobal()'))[2];
-    vm.runInContext(script, context);
-    context.window.dadosBanco = {
+    const p = abrirPlanilha('planilha_vale.html', 'PlanilhaTabela.criar');
+    p.context.window.dadosBanco = {
         cotacoes: [
             { 'COTAÇÃO': '30', VENCIMENTO: '02/11/2026', VENDEDOR: 'ANA' },
             { 'COTAÇÃO': '20', VENCIMENTO: '09/10/2026', VENDEDOR: 'ANA' },
@@ -30,104 +16,101 @@ function page() {
             { 'COTAÇÃO': '40', VENCIMENTO: '-' },
             { 'COTAÇÃO': '50', VENCIMENTO: '31/02/2026' },
             { 'COTAÇÃO': '60' }
-        ], pedidos: [{ PEDIDO: '123' }]
+        ], pedidos: [{ PEDIDO: '123', 'Nº NOTA FISCAL': '456' }, { PEDIDO: '124', VENDEDOR: 'ana' }]
     };
-    const ids = () => Array.from(context.window.filteredCotacoes, row => row['COTAÇÃO']);
-    return { context, elements, ids };
+    const ids = () => Array.from(p.context.window.filteredCotacoes, row => row['COTAÇÃO']);
+    const venc = p.coluna('cota', 'Vencimento');
+    return { ...p, ids, venc };
 }
 
 test('scripts inline têm sintaxe válida', () => {
-    scripts.forEach(match => new vm.Script(match[2]));
+    const { html } = page();
+    scriptsInline(html).forEach(s => new vm.Script(s));
 });
 
-test('preserva menu, painel, robôs e coluna NF da versão boa 43b6c21', () => {
-    const source = html.replace(/\r\n/g, '\n').replace(/            <button id="btn-exportar-excel"[\s\S]*?<\/button>\n/, '')
-        .replace(/        <a id="aba-cotacoes-vendedores"[^\n]*<\/a>\n/, '');
-    // Hashes dos blocos originais em 43b6c21:public/planilha_vale.html.
-    const blocks = [
-        // be085d4 e seguintes: links de Minhas Cotações e Planilha Anmyna no menu.
-        // 917312d/aad96f3: botão Voltar do admin (id btn-voltar-planilha + script). O resto do bloco segue igual a 43b6c21
-        // fix(responsivo): class="nav-acoes" no grupo de botões do topo, para quebrar linha no celular
-        // feat(atualizar-excel): sai o hambúrguer; barra de ações (sub-navbar) com o registro da aba atual, "Atualizar Excel" e o modal
-        // feat(pedidos): "Registrar vendedor" só na aba Cotações; coluna Vendedor antes de Requisitante (tabela e pedido manual)
-        // feat(pedidos): filtro em cada coluna da tabela de Pedidos (filtra os dados, não as linhas desenhadas)
-        ['<body>', '    <div id="menu-filtro-periodo"', '7de4254c405f71f355df0c797de2fccf73af0b7c74c7ccc6febdabf8f170e829'],
-        // feat(atualizar-excel): botão e modal passam a se chamar "Sincronizar Excel"
-        // feat(atualizar-excel): botão liberado também para quem tem acesso à planilha (comentário)
-        // refactor(atualizar-excel): o comentário do botão aponta para lib/atualizar-excel.js
-        // 6f0f5b4: o campo do vendedor vira o seletor (div.vend-multi no lugar do input de texto)
-        // feat(pedidos): coluna Vendedor (seletor) antes de Requisitante no pedido manual
-        ['    <div id="modal-sync-nf"', '    <script src=', '52a5a3d8682dc3f9dc187b25ecbd6a9462e61ca1d07ebcecc6358484b860fb67'],
-        // b34566a: manterTipo. 86bfde6: sessionAtual sobe para o início da página. Sincronização, conferência e 61ab1b9 mudam o bloco.
-        // 6f0f5b4: seletor de vendedores (ligarSeletorVendedores, lerVendedores, definirVendedores, htmlSeletorVendedores)
-        // perf(planilhas): um pedido só ao abrir, mandando a versão que a tela já tem; "Atualizar" e erro zeram a versão
-        // feat(pedidos): pedido manual manda vendedor_pedido; tabela de pedidos com a coluna VENDEDOR
-        // feat(pedidos): filtro em cada coluna da tabela de Pedidos (filtra os dados, não as linhas desenhadas)
-        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '1062e9b161631b9eff6624816f8ecbe4b2eb0853912ab2e20d91bf51ecbc6173'],
-        // feat(atualizar-excel): textos "Sincronizando..." e "Resultado da sincronização"
-        // feat(atualizar-excel): "Atualizar Excel" aparece para admin ou maestro_planilha
-        // refactor(atualizar-excel): o modal fala com solicitar_atualizar_excel (o portal roda o Python), não com o serviço de NF
-        // feat(atualizar-excel): Esc fecha o modal, "Atualizar Excel" só para admin, e o fluxo prévia -> gravar do "Atualizar Excel" (solicitar_sincronizacao)
-        // perf(planilhas): resposta "sem mudança" (mesma versão) não redesenha a tabela nem zera os filtros
-        // feat(pedidos): renderPediRow com a coluna VENDEDOR e colspan 8 na tabela de pedidos
-        // feat(pedidos): filtro em cada coluna da tabela de Pedidos (filtra os dados, não as linhas desenhadas)
-        ['        window.pageCota = 0;', '    // Add logic for global search', '2303bcaa2b342575c17f85ebfdb67c4570171dd894860428857d33afa9b1063b']
-    ];
-    for (const [start, end, expected] of blocks) {
-        const from = source.indexOf(start);
-        const to = source.indexOf(end, from);
-        assert.ok(from >= 0 && to > from, `Bloco ausente: ${start}`);
-        assert.equal(createHash('sha256').update(source.slice(from, to)).digest('hex'), expected, start);
-    }
+test('preserva menu de ações, robôs, Excel e janelas da versão boa', () => {
+    const { html } = page();
+    const source = html.replace(/\r\n/g, '\n');
+    // Janelas de NF, cadastro automático, formulários, detalhes e edição: iguais a 43b6c21 e seguintes.
+    const from = source.indexOf('    <div id="modal-sync-nf"');
+    const to = source.indexOf('    <script src=', from);
+    assert.ok(from >= 0 && to > from, 'Bloco das janelas ausente');
+    assert.equal(createHash('sha256').update(source.slice(from, to)).digest('hex'), '52a5a3d8682dc3f9dc187b25ecbd6a9462e61ca1d07ebcecc6358484b860fb67');
+    // Ações do topo: registro da aba aberta, NF, Sincronizar Excel (escondido até ter acesso) e Atualizar.
+    for (const trecho of [
+        `data-aba="cota" onclick="abrirForm('cotacao')"`, `data-aba="pedi" onclick="abrirForm('pedido')" hidden`,
+        `data-aba="cota" onclick="abrirForm('vendedor')"`, 'onclick="abrirSyncNF()"',
+        'id="menu-atualizar-excel" class="txt" onclick="abrirAtualizarExcel()" hidden', 'onclick="carregarBancoDados()"',
+        'id="btn-voltar-planilha"', 'href="planilha_anmyna.html"', 'id="aviso-robos"', 'id="btn-exportar-excel"',
+        "socket.emit('solicitar_planilha_json', { origem: 'todas', tela: 'planilha_vale', versao: window.versaoBanco || null });",
+        'if (res.sem_mudanca || (res.versao && res.versao === window.versaoBanco)) return;',
+    ]) assert.ok(source.includes(trecho), `Falta: ${trecho}`);
+});
+
+test('abas mostram só o registro delas e Pedidos tem a coluna NF da planilha', () => {
+    const { cfg, visao, api, context } = page();
+    const botoes = [{ dataset: { aba: 'cota' }, hidden: false }, { dataset: { aba: 'pedi' }, hidden: true }];
+    context.document.querySelectorAll = () => botoes;
+    api.trocar('pedi');
+    assert.deepEqual(botoes.map(b => b.hidden), [true, false]);
+    assert.equal(context.abaPlanilha(), 'pedi');
+    assert.equal(cfg().visoes.map(v => v.id).join(','), 'cota,pedi');
+    const nf = visao('pedi').colunas.find(c => c.nome === 'NF');
+    assert.equal(nf.val(context.window.dadosBanco.pedidos[0]), '456');
+    assert.equal(nf.val(context.window.dadosBanco.pedidos[1]), '(sem NF)');
 });
 
 test('ordena todas as datas, deixa ausentes/inválidas no fim e mantém a origem', () => {
-    const { context, elements, ids } = page();
-    elements['filtro-ordem-vencimento'].value = '1';
-    context.aplicarFiltroPeriodo();
+    const { filtrar, ids, venc, context } = page();
+    filtrar('cota', { ordem: { col: venc, dir: 1 } });
     assert.deepEqual(ids(), ['20', '10', '30', '40', '50', '60']);
-    elements['filtro-ordem-vencimento'].value = '-1';
-    context.aplicarFiltroPeriodo();
-    assert.deepEqual(ids(), ['30', '10', '20', '40', '50', '60']);
-    context.aplicarFiltroGlobal(); // A atualização dos dados usa esta mesma função.
+    filtrar('cota', { ordem: { col: venc, dir: -1 } });
     assert.deepEqual(ids(), ['30', '10', '20', '40', '50', '60']);
     assert.equal(context.window.dadosBanco.cotacoes[0]['COTAÇÃO'], '30');
+    filtrar('pedi');
     assert.equal(context.window.filteredPedidos[0].PEDIDO, '123');
-    context.limparFiltroPeriodo();
+    filtrar('cota');   // sem ordem: a da planilha
     assert.deepEqual(ids(), ['30', '20', '10', '40', '50', '60']);
-    assert.equal(elements['filtro-ordem-vencimento'].value, '0');
 });
 
 test('combina ordenação com período, busca e vendedor', () => {
-    const { context, elements, ids } = page();
-    elements['filtro-ordem-vencimento'].value = '1';
-    elements['filtro-data-inicio'].value = '2026-10-09';
-    elements['filtro-data-fim'].value = '2026-10-16';
-    context.aplicarFiltroPeriodo();
+    const { filtrar, ids, venc, coluna } = page();
+    const periodo = { [venc]: { sel: new Set(), de: '2026-10-09', ate: '2026-10-16' } };
+    filtrar('cota', { filtros: periodo, ordem: { col: venc, dir: 1 } });
     assert.deepEqual(ids(), ['20', '10']);
-    elements['filtro-ordem-vencimento'].value = '-1';
-    context.aplicarFiltroPeriodo();
+    filtrar('cota', { filtros: periodo, ordem: { col: venc, dir: -1 } });
     assert.deepEqual(ids(), ['10', '20']);
-    elements['global-search'].value = 'ANA';
-    context.aplicarFiltroGlobal();
+    filtrar('cota', { filtros: periodo, ordem: { col: venc, dir: -1 } }, 'ANA');
     assert.deepEqual(ids(), ['20']);
-    elements['global-search'].value = '';
-    context.window.vendedoresUnicos = ['ANA', 'BIA'];
-    context.window.filtroVendedorAtivo.add('BIA');
-    context.aplicarFiltroGlobal();
+    const vend = coluna('cota', 'Vendedor');
+    filtrar('cota', { filtros: { ...periodo, [vend]: { sel: new Set(['BIA']) } }, ordem: { col: venc, dir: -1 } });
     assert.deepEqual(ids(), ['10']);
 });
 
-test('padrão preserva a ordenação existente com período e parser valida datas', () => {
-    const { context, elements, ids } = page();
-    elements['filtro-ordem-vencimento'].value = '0';
-    elements['filtro-data-inicio'].value = '2026-10-09';
-    elements['filtro-data-fim'].value = '2026-10-16';
-    context.aplicarFiltroPeriodo();
+test('padrão com período põe o menor número de cotação no topo e o parser valida datas', () => {
+    const { filtrar, ids, venc, context } = page();
+    filtrar('cota', { filtros: { [venc]: { sel: new Set(), de: '2026-10-09', ate: '2026-10-16' } } });
     assert.deepEqual(ids(), ['10', '20']);
     assert.equal(context.parseVencimento('31/02/2026'), null);
     assert.equal(context.parseVencimento('texto'), null);
     assert.equal(context.parseVencimento('10/16/2026'), context.parseVencimento('16/10/2026'));
     assert.notEqual(context.parseVencimento('29/02/2024'), null);
     assert.equal(context.parseVencimento('29/02/2026'), null);
+});
+
+test('atalhos contam sem vendedor, sem resposta e o filtro da coluna ignora a própria coluna', () => {
+    const { filtrar, ids, visao, coluna, context } = page();
+    context.window.dadosBanco.cotacoes[0].RESPOSTA = 'RESPONDIDA';
+    context.window.dadosBanco.cotacoes[1].RESPOSTA = 'NÃO RESPONDIDA';
+    filtrar('cota', { filtro: 'semvend' });
+    assert.deepEqual(ids(), ['40', '50', '60']);
+    filtrar('cota', { filtro: 'semresp' });
+    assert.deepEqual(ids(), ['20', '10', '40', '50', '60']);
+    const vend = coluna('cota', 'Vendedor');
+    const estado = { filtros: { [vend]: { sel: new Set(['ANA']) } } };
+    const { passaColunas } = context.window.PlanilhaTabela;
+    const v = visao('cota');
+    // a lista de valores do filtro de Vendedor considera as outras colunas, não o próprio filtro
+    assert.equal(context.window.dadosBanco.cotacoes.filter(r => passaColunas(v, estado, r, vend)).length, 6);
+    assert.equal(context.window.dadosBanco.cotacoes.filter(r => passaColunas(v, estado, r)).length, 2);
 });
