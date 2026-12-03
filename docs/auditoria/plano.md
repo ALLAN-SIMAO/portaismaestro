@@ -9,7 +9,7 @@ Grupo **Controle** no menu lateral do `dashboard2.html` (só admin), com duas te
 
 | Tema | Decisão |
 |---|---|
-| O que entra | Só ações que **mudam dado ou estado**. Clique, navegação e consulta ficam de fora. O e-mail vem sempre da sessão, nunca do payload. |
+| O que entra | Só ações que **mudam dado ou estado**, feitas por conta logada. Clique, navegação e consulta ficam de fora. O e-mail vem sempre da sessão, nunca do payload. Registros sem e-mail (robô/serviços) continuam no arquivo, mas não aparecem na tela nem ao vivo. |
 | Autenticação | Ações de usuário que não checavam login passaram a exigir `socket.autenticado`: apagar/editar linha, vendedor, cotação e pedido manual, extração da fila, remover da fila. |
 | Armazenamento | JSONL append-only, um arquivo por mês: `../auditoria/auditoria-AAAA-MM.jsonl` (fora da pasta servida). Retenção para sempre. A leitura só abre os meses do período. |
 | Status | Nasce `pendente` e fecha com `sucesso`/`erro` quando o robô responde (`audit_id` ou `clientId`). Sem resposta em 10 min, aparece como `sem_resposta`. |
@@ -31,7 +31,10 @@ Grupo **Controle** no menu lateral do `dashboard2.html` (só admin), com duas te
 | planilha | `pedido_manual` | `solicitar_registro_pedido_manual` | `resposta_registro_pedido_manual` |
 | planilha | `sincronizar_nf` | `solicitar_sync_nf` | `retorno_sync_nf` |
 | planilha | `gravar_nf_planilha` | `solicitar_nf_planilha` com `gravar: true` | `retorno_nf_planilha` |
-| portal | `responder_evento` | `POST /api/responder` (só `qtd_itens`, `tem_datasheet`, `tem_dav`; **sem preços**) | `tarefa_concluida` |
+| portal | `responder_evento` | `POST /api/responder`: `itens` (preço, prazo, NCM, origem, ICMS e datasheets de cada item), `anexos` (só nomes) e `vendedor`; limite de detalhes de 120 mil caracteres. As prints do robô são buscadas pelo evento (`solicitar_prints_evento`) ao abrir o detalhe | `tarefa_concluida` |
+| portal | `resolver_captcha` | `clique_no_captcha` (um registro por pessoa a cada 2 min) | imediato |
+| planilha_anmyna | `editar_linha` / `marcar_respondida` | eventos `_anmyna` de mesmo nome (com `antes`) | imediato |
+| emails | `email_status` / `email_categoria` / `email_lote` / `email_desfazer` | `emails_pedir` | resposta do serviço de e-mails |
 | portal | `cancelar_evento` | `remover_da_fila` | imediato |
 | portal | `robo_<modo>` | `comando_direto` (ligar/desligar, forçar troca, parada, extrair, verificar, mover anexos) | imediato |
 | portal | `extracao_fila` / `imprimir` | `iniciar_extracao_fila` / `solicitar_impressao` | imediato |

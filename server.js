@@ -565,6 +565,7 @@ const dashboardCotacoes = criarDashboardCotacoes({
 // Central de E-mails: o portal só valida a sessão (admin ou emails_access) e repassa ao serviço.
 const centralEmails = criarEmails({
     sessoes: cofreSessoes, io, obterServico: () => emails_socket_id,
+    registrar: (dados) => registrarAuditoria(dados), fechar: (id, dados) => fecharPelaResposta(id, dados),
     obterSocket: id => io.sockets.sockets.get(id)
 });
 // Faixa "Saúde dos serviços": quando cada serviço conectou e mandou a última mensagem (sem batimento extra).
@@ -610,6 +611,7 @@ let syncNfAuditId = null;
 
 // Só quem ainda é admin com sessão válida continua recebendo ao vivo (rebaixado, bloqueado ou expirado sai da sala)
 function emitirAuditoria(evento, dados) {
+    if (evento === 'auditoria_nova' && dados && !dados.email) return;   // robô/serviço sem login: fora da tela
     for (const id of [...(io.sockets.adapter.rooms.get('auditoria') || [])]) {
         const s = io.sockets.sockets.get(id);
         if (!s) continue;
@@ -893,6 +895,11 @@ io.on('connection', (socket) => {
         }
         const x = Math.round(Number(dados && dados.x)), y = Math.round(Number(dados && dados.y));
         if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > 5000 || y > 5000) return;
+        // Auditoria: um registro por pessoa a cada 2 min (resolver um captcha leva vários cliques)
+        if (socket.autenticado && Date.now() - (socket.ultimoCaptchaAuditado || 0) > 120000) {
+            socket.ultimoCaptchaAuditado = Date.now();
+            audit('portal', 'resolver_captcha', { portal: estado_global.portal_atual || null, status: 'sucesso' });
+        }
         // Repassa o clique do usuário diretamente para o robô local (só as coordenadas)
         if (bot_socket_id) {
             io.to(bot_socket_id).emit('executar_clique', { x, y });
@@ -1753,8 +1760,11 @@ io.on('connection', (socket) => {
             const chave = String(dados.chave || '').trim();
             const index = lista.findIndex(item => String(item['NÚMERO DA COTAÇÃO'] || item['N\u00daMERO DA COTA\u00c7\u00c3O'] || item['COTAÇÃO'] || '').trim() === chave);
             if (index !== -1) {
-                lista[index] = { ...lista[index], ...(dados.novos_dados || {}) };
+                const novos = dados.novos_dados && typeof dados.novos_dados === 'object' ? dados.novos_dados : {};
+                const antes = Object.fromEntries(Object.keys(novos).map(c => [c, lista[index][c] === undefined ? null : lista[index][c]]));
+                lista[index] = { ...lista[index], ...novos };
                 fs.writeFileSync(caminho, JSON.stringify(json, null, 2), 'utf-8');
+                audit('planilha_anmyna', 'editar_linha', { alvo: chave, detalhes: { aba, novos_dados: novos, antes }, status: 'sucesso' });
                 socket.emit('resposta_acao_linha_anmyna', { sucesso: true, mensagem: 'Registro atualizado com sucesso!' });
                 io.emit('planilha_anmyna_atualizada');
             } else {
@@ -1782,7 +1792,10 @@ io.on('connection', (socket) => {
             const index = lista.findIndex(item => String(item['NÚMERO DA COTAÇÃO'] || item['N\u00daMERO DA COTA\u00c7\u00c3O'] || item['COTAÇÃO'] || '').trim() === chave);
             if (index !== -1) {
                 const novoStatus = dados.respondido || 'SIM';
+                const anterior = lista[index]['RESPONDIDO'];
                 lista[index]['RESPONDIDO'] = novoStatus;
+                audit('planilha_anmyna', 'marcar_respondida', { alvo: chave,
+                    detalhes: { aba, novos_dados: { RESPONDIDO: novoStatus }, antes: { RESPONDIDO: anterior === undefined ? null : anterior } }, status: 'sucesso' });
                 fs.writeFileSync(caminho, JSON.stringify(json, null, 2), 'utf-8');
                 socket.emit('resposta_acao_linha_anmyna', { sucesso: true, mensagem: `Status atualizado para ${novoStatus}!` });
                 io.emit('planilha_anmyna_atualizada');
@@ -2249,11 +2262,22 @@ app.post('/api/responder', (req, res, next) => uploadResposta(req, res, err => {
         };
 
         // 2. Adiciona à fila real de trabalho do servidor
-        // Auditoria: só metadados, nunca preços/prazos/anexos
+        // Auditoria: o que a pessoa preencheu (item a item) e o nome dos anexos; o conteúdo dos arquivos não entra.
+        // As prints que o robô tira depois ficam em prints_respostas.json e a tela de auditoria as busca pelo evento.
+        const campo = v => v === undefined || v === null ? '' : String(v).slice(0, 60);
+        const nomes = lista => (lista || []).map(a => String(a.name || '').slice(0, 120));
         const reg = registrarAuditoria({
             email: autor, ip: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip,
-            area: 'portal', acao: 'responder_evento', portal: portal_origem, alvo: evento,
-            detalhes: { qtd_itens: precos.length, tem_datasheet: datasheets.length > 0 || datasheetsItemFlat.length > 0, tem_dav: davs.length > 0, datasheet_por_linha: datasheetPorLinha }
+            area: 'portal', acao: 'responder_evento', portal: portal_origem, alvo: evento, grande: true,
+            detalhes: {
+                qtd_itens: totalItensBase, vendedor: payload.vendedor,
+                tem_datasheet: datasheets.length > 0 || datasheetsItemFlat.length > 0, tem_dav: davs.length > 0, datasheet_por_linha: datasheetPorLinha,
+                itens: Array.from({ length: totalItensBase }, (_, i) => ({
+                    item: i + 1, preco: campo(precos[i]), prazo: campo(prazos[i]), ncm: campo(ncms[i]),
+                    origem: campo(origens[i]), icms: campo(icms[i]), datasheets: nomes(datasheets_por_item[i])
+                })),
+                anexos: { datasheets: nomes(datasheets), davs: nomes(davs), planilha_base: planilhaBase ? nomes([planilhaBase])[0] : null }
+            }
         });
         // Quando o utilizador envia a resposta novamente para o evento, limpa o alerta de erro anterior
         limparErroEvento(evento);

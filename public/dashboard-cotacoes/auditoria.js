@@ -13,10 +13,18 @@
     acesso_dashboard: 'Alterou acesso ao dashboard', acesso_planilha: 'Alterou acesso à planilha', acesso_portais: 'Alterou acesso aos portais', acesso_busca_outros: 'Alterou pesquisa de cotações de outros vendedores', acesso_cotabot: 'Alterou acesso ao Cotabot',
     vincular_vendedor: 'Vinculou vendedor ao usuário', salvar_config: 'Salvou configuração', definir_apelido: 'Definiu apelido',
     login: 'Entrou no portal', login_falha: 'Falha de login', cadastro: 'Cadastrou-se', troca_senha: 'Trocou a senha',
-    rodar_agora: 'Rodou agora (sincronização)'
+    rodar_agora: 'Rodou agora (sincronização)',
+    robo_extrair_pedidos: 'Iniciou extração de pedidos', robo_pesquisar_eventos: 'Pesquisou eventos', robo_iniciar_findes: 'Iniciou robô Findes',
+    robo_parar_findes: 'Parou robô Findes', robo_ligar_robo_antigo: 'Ligou o robô antigo', robo_desligar_robo_antigo: 'Desligou o robô antigo',
+    resolver_captcha: 'Resolveu captcha do robô', cotafrete_entrar: 'Entrou no Cotafrete', enviar_pdf: 'Enviou PDF ao financeiro',
+    atualizar_excel: 'Sincronizou o Excel', previa_excel: 'Prévia do Excel', alterar_setor: 'Alterou setor do usuário',
+    email_status: 'Mudou status de e-mail', email_categoria: 'Mudou categoria de e-mail',
+    email_lote: 'Mudou status de e-mails em lote', email_desfazer: 'Desfez ação em e-mails'
   };
-  const AREAS = { planilha: ['Planilha', ''], portal: ['Portais', 'green'], admin: ['Admin', 'amber'], conta: ['Conta', 'muted'] };
+  const AREAS = { planilha: ['Planilha', ''], planilha_anmyna: ['Planilha Anmyna', 'cyan'], portal: ['Portais', 'green'], admin: ['Admin', 'amber'],
+    conta: ['Conta', 'muted'], financeiro: ['Financeiro', 'cyan'], emails: ['E-mails', 'muted'] };
   const STATUS = { sucesso: ['Sucesso', 'green'], erro: ['Erro', 'red'], pendente: ['Aguardando robô', 'amber'], sem_resposta: ['Sem resposta', 'amber'] };
+  const ITENS_RESPOSTA = [['item', 'Item'], ['preco', 'Preço'], ['prazo', 'Prazo'], ['ncm', 'NCM'], ['origem', 'Origem'], ['icms', 'ICMS']];
   const PLANILHA = ['editar_linha', 'apagar_linha', 'marcar_respondida', 'atribuir_vendedor', 'cotacao_manual', 'pedido_manual', 'gravar_nf_planilha'];
   const POR_PAGINA = 12;
   const rotulo = a => ROTULOS[a] || a;
@@ -94,6 +102,8 @@
         st.registros = r.registros || []; st.apelidos = semProto(r.apelidos); st.em = r.consultado_em; st.fonte = 'ready'; st.page = 1;
         ctx.render();
       });
+      socket.on('retorno_prints_evento', r => { if (r) mostrarPrints(r.evento, r.prints); });
+      socket.on('prints_evento_atualizados', r => { if (r) mostrarPrints(r.evento, r.prints); });
       socket.on('admin_receber_usuarios', r => { if (r && r.sucesso && r.usuarios) { st.usuariosDb = semProto(r.usuarios); if (!st.editando) ctx.render(); } });
       socket.on('admin_apelido_definido', r => {
         st.editando = false;
@@ -215,20 +225,42 @@
       if (view === 'users') return usuarios(m);
       const dados = lista();
       return `${metricas(resumir(dados))}<div class="analysis-grid aud-grid">${porUsuario(m)}${atencao(m)}</div>${tabela(dados)}
-        <div class="data-note">${icon('info')}<span>O log guarda só ações que mudam algo. Abrir telas e consultar não entra. Preços enviados aos portais não são gravados.</span></div>`;
+        <div class="data-note">${icon('info')}<span>O log guarda só ações feitas por contas logadas que mudam algo. Abrir telas e consultar não entra. Ações automáticas do robô (sem login) ficam de fora.</span></div>`;
     }
     function abrir(id) {
       const r = st.registros.find(x => x.id === id); if (!r) return;
       const linha = (dt, dd, full) => `<div class="${full ? 'full' : ''}"><dt>${dt}</dt><dd>${dd}</dd></div>`;
       const d = r.detalhes || {}, lista = mudancas(d);
-      const resto = Object.entries(d).filter(([k]) => !['novos_dados', 'antes', 'depois', 'linha_apagada'].includes(k));
+      const resto = Object.entries(d).filter(([k]) => !['novos_dados', 'antes', 'depois', 'linha_apagada', 'itens', 'anexos'].includes(k));
+      const itens = Array.isArray(d.itens) ? d.itens : [];
+      const anexos = d.anexos && typeof d.anexos === 'object' ? d.anexos : null;
+      const nomesAnexos = [...(anexos ? [...(anexos.datasheets || []).map(n => ['Datasheet', n]), ...(anexos.davs || []).map(n => ['DAV', n]),
+        ...(anexos.planilha_base ? [['Planilha Base', anexos.planilha_base]] : [])] : []), ...itens.flatMap(i => (i.datasheets || []).map(n => [`Datasheet do item ${i.item}`, n]))];
+      const ehResposta = r.acao === 'responder_evento' && r.alvo;
       ctx.mountDialog(`<div class="drawer-shade" data-backdrop><section class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><header class="drawer-header"><div class="drawer-header-top"><span class="eyebrow">DETALHE DA AÇÃO</span><button class="icon-button" data-close-dialog aria-label="Fechar detalhes">${icon('close')}</button></div><h2 id="drawer-title">${esc(rotulo(r.acao))}</h2><p>${esc(nome(r.email))} · ${esc(timestamp(r.data_hora))}</p>${badge(r)}</header>
         <div class="drawer-body"><section class="drawer-section"><h3>Quem e quando</h3><dl class="detail-grid">${linha('Usuário', esc(nome(r.email)))}${linha('E-mail', esc(r.email || 'Sem login'))}${linha('Data e hora', esc(timestamp(r.data_hora)) + ' · horário de Brasília')}${linha('IP', esc(r.ip || 'Não registrado'))}${linha('Área', esc((AREAS[r.area] || [r.area])[0]))}${linha('Portal', esc(r.portal || '—'))}${linha('Alvo', esc(r.alvo || '—'), true)}</dl></section>
         ${lista.length ? `<section class="drawer-section"><h3>O que mudou</h3><dl class="detail-grid">${lista.map(c => linha(esc(c.campo), `${c.temAntes ? `<s class="red">${valor(c.antes)}</s> → ` : ''}<b class="green">${valor(c.depois)}</b>`, true)).join('')}</dl>${d.novos_dados && !d.antes ? '<div class="evidence-banner">O valor anterior ainda não é enviado pelo gerenciador. Aparece só o valor novo.</div>' : ''}</section>` : ''}
         ${d.linha_apagada ? `<section class="drawer-section"><h3>Linha apagada</h3><dl class="detail-grid">${Object.entries(d.linha_apagada).map(([k, v]) => linha(esc(k), `<s class="red">${valor(v)}</s>`)).join('')}</dl></section>` : ''}
+        ${itens.length ? `<section class="drawer-section"><h3>Dados preenchidos</h3><div class="table-scroll aud-itens" tabindex="0" role="region" aria-label="Itens preenchidos na resposta"><table class="quote-table"><thead><tr>${ITENS_RESPOSTA.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${itens.map(i => `<tr>${ITENS_RESPOSTA.map(([k]) => `<td class="${k === 'origem' ? '' : 'number'}">${valor(i[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
+        ${nomesAnexos.length ? `<section class="drawer-section"><h3>Anexos enviados</h3><dl class="detail-grid">${nomesAnexos.map(([t, n]) => linha(esc(t), esc(n), true)).join('')}</dl></section>` : ''}
+        ${ehResposta ? `<section class="drawer-section"><h3>Prints do robô</h3><div class="aud-prints" id="aud-prints" data-evento="${esc(r.alvo)}"><p class="muted">Buscando as prints da resposta…</p></div></section>` : ''}
         ${resto.length ? `<section class="drawer-section"><h3>Detalhes</h3><dl class="detail-grid">${resto.map(([k, v]) => linha(esc(k), valor(Array.isArray(v) ? v.join(', ') : v), true)).join('')}</dl></section>` : ''}
         ${r.erro ? `<section class="drawer-section"><h3>Erro</h3><div class="evidence-banner">${esc(r.erro)}</div></section>` : ''}</div>
         <footer class="drawer-bottom">${icon('lock')}Auditoria administrativa · somente consulta · ID ${esc(r.id)}</footer></section></div>`);
+      if (ehResposta) {
+        const socket = ctx.socket();
+        if (socket && socket.connected) socket.emit('solicitar_prints_evento', { evento: r.alvo });
+        else mostrarPrints(r.alvo, []);
+      }
+    }
+    // Prints que o robô tirou ao responder (as da última resposta enviada para o evento)
+    function mostrarPrints(evento, prints) {
+      const caixa = document.getElementById('aud-prints');
+      if (!caixa || caixa.dataset.evento !== String(evento)) return;
+      const imagens = (Array.isArray(prints) ? prints : []).filter(p => p && typeof p.imagem === 'string' && /^[A-Za-z0-9+/=]+$/.test(p.imagem));
+      caixa.innerHTML = imagens.length
+        ? `<p class="muted">Prints da última resposta enviada para este evento.</p>${imagens.map((p, i) => `<figure><a href="data:image/png;base64,${p.imagem}" target="_blank" rel="noopener"><img src="data:image/png;base64,${p.imagem}" alt="Print ${i + 1} da resposta do evento ${esc(evento)}" loading="lazy"></a><figcaption>${p.item ? 'Item ' + esc(p.item) : 'Print ' + (i + 1)}</figcaption></figure>`).join('')}`
+        : '<p class="muted">Nenhuma print guardada para este evento. O robô ainda não terminou ou não enviou prints.</p>';
     }
     async function exportar() {
       const dados = lista();

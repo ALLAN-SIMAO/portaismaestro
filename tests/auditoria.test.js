@@ -105,3 +105,12 @@ test('apelido: e-mail inválido é recusado e "__proto__" não polui', () => {
     assert.equal(aud.lerApelidos()['b@x.com'].length, 40);
     assert.equal(({}).polluted, undefined);
 });
+
+test('resposta de cotação (grande) guarda todos os itens sem virar resumo', () => {
+    const { aud } = montar('2026-12-03T14:00:00Z');
+    const itens = Array.from({ length: 60 }, (_, i) => ({ item: i + 1, preco: '1234,56', prazo: '10', ncm: '84713012', origem: '0', icms: '18', datasheets: [] }));
+    const normal = aud.registrar({ email: 'a@x.com', area: 'portal', acao: 'responder_evento', detalhes: { itens } });
+    const grande = aud.registrar({ email: 'a@x.com', area: 'portal', acao: 'responder_evento', detalhes: { itens }, grande: true });
+    assert.equal(normal.detalhes.truncado, true);
+    assert.equal(grande.detalhes.itens.length, 60);
+});

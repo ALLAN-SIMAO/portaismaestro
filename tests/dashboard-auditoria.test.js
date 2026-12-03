@@ -77,7 +77,17 @@ test('ao vivo só chega a quem ainda é admin; quem perdeu o acesso sai da sala'
   const sock = (id, sessionId) => ({ id, sessionId, emit: e => recebidos.push(id + ':' + e), leave: () => sala.delete(id) });
   const sockets = new Map([['sa', sock('sa', 'a')], ['sb', sock('sb', 'b')], ['sc', sock('sc', 'expirada')]]);
   const io = { sockets: { adapter: { rooms: new Map([['auditoria', sala]]) }, sockets } };
-  vm.runInNewContext(`${fn}; emitirAuditoria('auditoria_nova', {})`, { io, lerSessao, cofreSessoes: sessoes });
+  vm.runInNewContext(`${fn}; emitirAuditoria('auditoria_nova', { email: 'ana@x.com' }); emitirAuditoria('auditoria_nova', { email: null })`, { io, lerSessao, cofreSessoes: sessoes });
   assert.deepEqual(recebidos, ['sa:auditoria_nova']);
   assert.deepEqual([...sala], ['sa']);
+});
+
+test('ações sem login (robô) ficam fora da tela', () => {
+  const s = setup();
+  s.auditoria.registrar({ email: null, area: 'portal', acao: 'robo_extrair', status: 'sucesso' });
+  s.auditoria.registrar({ email: 'ana@x.com', area: 'conta', acao: 'login', status: 'sucesso' });
+  s.handlers.solicitar_dashboard_auditoria({ requestId: 'r', de: hoje, ate: hoje });
+  const r = s.messages.at(-1).d;
+  assert.equal(r.sucesso, true);
+  assert.deepEqual(r.registros.map(x => x.acao), ['login']);
 });
