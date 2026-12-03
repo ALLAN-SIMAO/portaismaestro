@@ -1014,59 +1014,35 @@
         }
     }
 
-    // ---------- quadro principal ----------
+    // ---------- quadro principal: quantas vencem hoje, os próximos dias e a agenda por dia ----------
     let primeira = true;
-    let visaoAberta = ler('minhas_cotacoes_visao') !== '0';
-    const COR = { red: 'var(--red)', amber: 'var(--amber)', blue: 'var(--blue)', '': '#5b6f88' };
+    const COR = { red: 'var(--hoje)', amber: 'var(--semana)', blue: 'var(--semana)', '': 'var(--adiante)' };
+    const corDia = d => (d < 0 ? 'var(--vencida)' : d === 0 ? 'var(--hoje)' : d <= 7 ? 'var(--semana)' : 'var(--adiante)');
+    const maiuscula = s => s.replace(/^./, x => x.toUpperCase());
+    const diaDaSemana = off => { const d = new Date(hoje0()); d.setDate(d.getDate() + off); return maiuscula(d.toLocaleDateString('pt-BR', { weekday: 'long' })); };
+    const quantas = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-    function cards(n) {
-        const def = [
-            ['hoje', 'Vencem hoje', n.hoje, `${n.hojePend} sem resposta`, 'var(--red)'],
-            ['amanha', 'Vencem amanhã', n.amanha, `${n.amanhaPend} sem resposta`, 'var(--amber)'],
-            ['semana', 'Próximos 7 dias', n.semana, 'de amanhã a 7 dias', 'var(--cyan)'],
-        ];
-        return `<div class="cards b-cards-num">${def.map(([k, rot, v, pe, cor], i) => `
-            <button type="button" class="card-num ${primeira ? 'entra' : ''} ${estado.status === k ? 'selecionado' : ''}" style="--i:${i + 1};--c:${cor}" data-acao="status" data-status="${k}" aria-pressed="${estado.status === k}">
-                <small>${rot}</small><strong data-contar="${v}">${primeira ? 0 : v}</strong><em>${pe}</em>
-            </button>`).join('')}</div>`;
+    function abertura(n) {
+        const titulo = n.hojePend
+            ? `${quantas(n.hojePend, 'cotação vence', 'cotações vencem')} hoje`
+            : (n.hoje ? 'Tudo o que vence hoje já foi respondido' : 'Nenhuma cotação vence hoje');
+        const data = maiuscula(new Date(hoje0()).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
+        return `<div class="dash-titulo ag-abertura ${primeira ? 'entra' : ''}"><div><div class="ag-data">${data}</div><h1>${titulo}</h1></div>
+                <div class="dash-estado"><button type="button" class="button" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">GERAR DAV</button><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button></div></div>`;
     }
 
-    function grafico() {
-        const rot = d => (d === 0 ? 'Hoje' : dataBr(d).slice(0, 5));
-        const porDia = Array.from({ length: 14 }, (_, d) => {
-            const doDia = estado.lista.filter(c => dias(c) === d);
-            return { d, pend: doDia.filter(c => !respondida(c)).length, resp: doDia.filter(respondida).length };
-        });
-        const max = Math.max(1, ...porDia.map(x => x.pend + x.resp));
-        return `<section class="panel">
-            <div class="panel-head"><div><h2>Vencimentos nos próximos 14 dias</h2><p>Clique num dia para ver só as cotações dele.</p></div>
-                <div class="legend" style="margin:0"><span><i class="swatch" style="background:var(--red)"></i>Hoje, pendente</span><span><i class="swatch amber"></i>Pendente</span><span><i class="swatch green"></i>Respondida</span></div></div>
-            <div class="b-chart"><div class="deadline-chart">${porDia.map(x => {
-                const tot = x.pend + x.resp, h = Math.round(tot / max * 100);
-                const sel = estado.prazo === 'dia' && estado.dia === x.d;
-                return `<button type="button" class="day-column ${x.d === 0 ? 'today' : ''} ${sel ? 'selecionado' : ''}" data-acao="dia" data-dia="${x.d}" aria-pressed="${sel}" title="${rot(x.d)}: ${x.pend} pendente(s), ${x.resp} respondida(s)">
-                    <span class="bar-value">${tot || ''}</span>
-                    <span class="column-stack" style="height:${primeira ? 0 : h}%" data-h="${h}">
-                        <i class="segment green" style="flex:${x.resp}"></i><i class="segment ${x.d === 0 ? 'red' : 'amber'}" style="flex:${x.pend}"></i>
-                    </span><span class="date-label">${rot(x.d)}</span></button>`;
-            }).join('')}</div></div>
-        </section>`;
+    // os 7 dias seguintes: dia da semana, data e quantas pendentes vencem; clicar mostra só aquele dia
+    function proximos() {
+        return `<div class="ag-proximos ${primeira ? 'entra' : ''}" style="--i:2" aria-label="Próximos dias">${Array.from({ length: 7 }, (_, i) => {
+            const d = i + 1, n = estado.lista.filter(c => dias(c) === d && !respondida(c)).length;
+            const sel = estado.prazo === 'dia' && estado.dia === d;
+            return `<button type="button" class="ag-prox ${n ? '' : 'vazio'}" style="--c:${corDia(d)}" data-acao="dia" data-dia="${d}" aria-pressed="${sel}">
+                <span class="ag-prox-sem">${d === 1 ? 'Amanhã' : diaDaSemana(d)}</span><span class="ag-prox-data">${dataBr(d)}</span>
+                <span class="ag-prox-qt">${n ? quantas(n, 'cotação', 'cotações') : 'nenhuma'}</span></button>`;
+        }).join('')}</div>`;
     }
 
-    function ritmo(n) {
-        const C = 2 * Math.PI * 62, p = n.respondidas / Math.max(1, n.todas);
-        const locais = Object.entries(contarPor(c => [localDe(c)])).sort((a, b) => b[1] - a[1]).slice(0, 5);
-        const maxL = Math.max(1, ...locais.map(l => l[1]));
-        return `<section class="panel">
-            <div class="panel-head"><div><h2>Seu ritmo</h2><p>Clique numa cidade para filtrar.</p></div></div>
-            <div class="b-ritmo">
-                <div class="anel"><svg viewBox="0 0 140 140"><circle class="fundo" cx="70" cy="70" r="62"/><circle class="valor" cx="70" cy="70" r="62" style="--total:${C};stroke-dasharray:${C};stroke-dashoffset:${C * (1 - p)}"/></svg>
-                    <div class="anel-centro"><strong>${Math.round(p * 100)}%</strong><span>respondidas</span></div></div>
-                <div class="barras">${locais.map(([l, q]) => `<button type="button" class="barra ${estado.locais.includes(l) ? 'selecionado' : ''}" data-acao="local" data-valor="${esc(l)}" aria-pressed="${estado.locais.includes(l)}"><span>${esc(l)}</span><span class="barra-trilho"><i style="--w:${q / maxL * 100}%"></i></span><b>${q}</b></button>`).join('')}</div>
-            </div>
-        </section>`;
-    }
-
+    // uma linha da agenda (o nome cartao ficou: os testes e o window.Tela usam)
     function cartao(c, i) {
         const p = prazo(c), its = itens(c), resp = respondida(c), { num, origem } = numero(c), k = id(c), novo = estado.novos.has(k);
         const qtd = its.length > 1 ? `${its.length} itens` : its[0].qtd;
@@ -1097,24 +1073,31 @@
                 </div>
             </div>`
             : '';
-        return `<article class="b-card ${resp ? 'feita' : ''} ${erroMsg ? 'com-erro' : ''} ${novo ? 'pc-novo' : ''} ${primeira ? 'entra' : ''}" style="--i:${Math.min(i, 10) + 6};--cor:${erroMsg ? 'var(--red)' : (resp ? 'var(--green)' : COR[p.cls])}" data-acao="abrir" data-id="${k}" tabindex="0" aria-label="Cotação ${esc(num)}: ${esc(its[0].nome)}">
-            <div class="b-num-linha">
-                <span class="b-num" title="${esc(c['COTAÇÃO'])}">${esc(num)}</span>
-                <button type="button" class="b-copiar-num" data-acao="copiar-num" data-id="${k}" title="Copiar número" aria-label="Copiar número ${esc(num)}">${icone('copiar')}</button>
-                ${novo ? '<span class="pc-selo-novo">NOVA</span>' : ''}
-                ${seloOutro(c)}
-                <label class="b-sel" data-acao="sel" title="Selecionar para exportar"><input class="pc-check" type="checkbox" data-sel="${k}" ${estado.selecionadas.has(k) ? 'checked' : ''} aria-label="Selecionar cotação ${esc(num)}"></label>
+        const quando = resp ? 'respondida' : (p.d === 0 ? p.sub : p.txt);
+        const origemTxt = origem ? esc(origem) : (c.ORIGEM_PLANILHA === 'anmyna' ? `ANMYNA${c.PORTAL ? ` · ${esc(c.PORTAL)}` : ''}` : '');
+        const meta = [
+            its[0].codigo ? `<span class="pc-cod">${esc(its[0].codigo)}</span>` : '',
+            marcasDe(c) ? `<span>${esc(marcasDe(c))}</span>` : '',
+            its.length > 1 ? `<span>+${its.length - 1} produto(s)</span>` : '',
+            origemTxt ? `<span class="b-origem">${origemTxt}</span>` : '',
+        ].filter(Boolean).join('');
+        return `<article class="b-card ${resp ? 'feita' : ''} ${erroMsg ? 'com-erro' : ''} ${novo ? 'pc-novo' : ''}" style="--cor:${erroMsg ? 'var(--red)' : (resp ? 'var(--feita)' : corDia(p.d))}" data-acao="abrir" data-id="${k}" tabindex="0" aria-label="Cotação ${esc(num)}: ${esc(its[0].nome)}">
+            <label class="b-sel" data-acao="sel" title="Selecionar para exportar"><input class="pc-check" type="checkbox" data-sel="${k}" ${estado.selecionadas.has(k) ? 'checked' : ''} aria-label="Selecionar cotação ${esc(num)}"></label>
+            <div class="ag-num">
+                <div class="b-num-linha"><span class="b-num" title="${esc(c['COTAÇÃO'])}">${esc(num)}</span>
+                    <button type="button" class="b-copiar-num" data-acao="copiar-num" data-id="${k}" title="Copiar número" aria-label="Copiar número ${esc(num)}">${icone('copiar')}</button></div>
+                <span class="ag-quando ${resp ? 'ok' : p.cls}">${esc(quando)}</span>
+                ${novo || seloOutro(c) ? `<div class="ag-selos">${novo ? '<span class="pc-selo-novo">NOVA</span>' : ''}${seloOutro(c)}</div>` : ''}
             </div>
-            ${origem ? `<div class="b-origem">${esc(origem)}</div>` : (c.ORIGEM_PLANILHA === 'anmyna' ? `<div class="b-origem" style="color: #a78bfa; font-weight: 600;">ANMYNA${c.PORTAL ? ` · ${esc(c.PORTAL)}` : ''}</div>` : '')}
-            ${blocoErroCard}
-            ${blocoDavCard}
-            <div class="b-prazo"><span class="pc-prazo ${resp ? '' : p.cls}">${icone(resp ? 'ok' : 'relogio')}<b>${resp ? 'Respondida' : p.txt}</b>${!resp && p.d === 0 ? ` · ${esc(p.sub)}` : ''}</span>
-                ${resp ? '' : `<div class="pc-urg ${p.cls}"><i style="--w:${Math.round(p.urg * 100)}%"></i></div>`}</div>
-            <div class="b-nome">${esc(its[0].nome)}</div>
-            <div class="b-chips"><span class="pc-qtd">${esc(qtd)}</span>${its[0].codigo ? `<span class="pc-cod">${esc(its[0].codigo)}</span>` : ''}${marcasDe(c) ? `<span class="tag">${esc(marcasDe(c))}</span>` : ''}${its.length > 1 ? `<span class="pc-mais" style="font-size:10px">+${its.length - 1} produto(s)</span>` : ''}</div>
-            ${blocoPrintsCard}
-            <div class="b-pe"><span class="lugar">${icone('local')}${esc(localDe(c))}</span>
-                <button type="button" class="button small" data-acao="copiar" data-id="${k}">${icone('copiar')}Copiar itens</button>
+            <div class="ag-prod">
+                <div class="b-nome">${esc(its[0].nome)}</div>
+                ${meta ? `<div class="ag-meta">${meta}</div>` : ''}
+                ${blocoErroCard}${blocoDavCard}${blocoPrintsCard}
+            </div>
+            <div class="ag-qtd">${esc(qtd)}</div>
+            <div class="ag-lugar" title="${esc(localDe(c))}">${esc(localDe(c))}</div>
+            <div class="ag-acoes">
+                <button type="button" class="ag-link" data-acao="copiar" data-id="${k}">Copiar itens</button>
                 <details class="pc-pop b-mais" id="menu-${k}" ${estado.pop === 'menu-' + k ? 'open' : ''}>
                     <summary class="icon-button" data-acao="menu" title="Exportar esta cotação" aria-label="Mais exportações">${icone('mais')}</summary>
                     <div class="pc-menu" role="menu"><small>Exportar só esta cotação</small>
@@ -1127,37 +1110,25 @@
     }
 
     function quadro(l) {
-        const cols = [
-            { titulo: 'Vence hoje', sub: 'responda primeiro', cor: 'var(--red)', cs: l.filter(c => dias(c) === 0) },
-            { titulo: 'Esta semana', sub: 'de amanhã a 7 dias', cor: 'var(--amber)', cs: l.filter(c => dias(c) >= 1 && dias(c) <= 7) },
-            { titulo: 'Mais adiante', sub: 'depois de 7 dias', cor: 'var(--blue)', cs: l.filter(c => dias(c) > 7) },
-            // só a cotação de outro vendedor achada pela busca exata pode estar vencida (a lista própria não traz vencidas)
-            { titulo: 'Vencidas', sub: 'de outro vendedor', cor: '#5b6f88', cs: l.filter(c => ehDeOutro(c) && dias(c) < 0) },
-        ].filter(col => col.cs.length);
-        if (!cols.length) {
+        if (!l.length) {
             return estado.lista.length
                 ? '<div class="b-vazio"><p>Nenhuma cotação com esses filtros.</p><button type="button" class="button" data-acao="limpar-filtros">Limpar filtros</button></div>'
                 : '<div class="b-vazio"><p>Nenhuma cotação em aberto atribuída a você.</p></div>';
         }
+        // um bloco por dia de vencimento, na ordem em que a lista já vem (prioridade ou data)
+        const grupos = new Map();
+        l.forEach(c => { const d = dias(c); if (!grupos.has(d)) grupos.set(d, []); grupos.get(d).push(c); });
         let i = 0;
-        return `<div class="b-board n${cols.length}" style="--n:${cols.length}">${cols.map((col, ci) => `
-            <section class="b-col ${primeira ? 'entra' : ''}" style="--i:${ci + 5};--cor:${col.cor}">
-                <header class="b-col-head"><span class="ponto"></span><h2>${col.titulo}</h2><p>${col.sub}</p><span class="counter">${col.cs.length}</span></header>
-                <div class="b-cards">${col.cs.map(c => cartao(c, i++)).join('')}</div>
-            </section>`).join('')}</div>`;
-    }
-
-    function contar(raiz) {
-        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            raiz.querySelectorAll('[data-contar]').forEach(el => (el.textContent = el.dataset.contar));
-            return;
-        }
-        raiz.querySelectorAll('[data-contar]').forEach(el => {
-            const alvo = Number(el.dataset.contar), ini = performance.now();
-            if (!(alvo > 0)) return;
-            const passo = t => { const p = Math.min(1, (t - ini) / 700); el.textContent = Math.round(alvo * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(passo); };
-            requestAnimationFrame(passo);
-        });
+        return `<div class="ag-agenda">${[...grupos].map(([d, cs], gi) => {
+            // só a cotação de outro vendedor achada pela busca exata pode estar vencida (a lista própria não traz vencidas)
+            const titulo = d < 0 ? 'Vencidas' : d === 999 ? 'Sem data' : d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d <= 6 ? diaDaSemana(d) : dataBr(d).slice(0, 5);
+            const sub = d < 0 ? 'de outro vendedor' : d === 999 ? 'vencimento não informado' : d === 0 ? 'responda primeiro'
+                : d === 1 ? dataBr(d) : d <= 6 ? `${dataBr(d).slice(0, 5)}, em ${d} dias` : `${diaDaSemana(d)}, em ${d} dias`;
+            return `<section class="ag-bloco ${primeira ? 'entra' : ''}" style="--i:${Math.min(gi, 6) + 4};--c:${d === 999 ? 'var(--adiante)' : corDia(d)}">
+                <header class="ag-quando-dia"><h2>${titulo}</h2><p>${sub}</p></header>
+                <div class="ag-linhas">${cs.map(c => cartao(c, i++)).join('')}</div>
+            </section>`;
+        }).join('')}</div>`;
     }
 
     function render(main) {
@@ -1169,21 +1140,15 @@
         const n = contagem(), l = filtradas();
         main.innerHTML = `
             ${painelCaptchaGlobal()}
-            <div class="dash-titulo ${primeira ? 'entra' : ''}"><div><div class="eyebrow">Área do vendedor</div><h1>Minhas cotações</h1>
-                <p>Comece por <b class="red">Vence hoje</b>. Clique num cartão para ver os produtos e exportar.</p></div>
-                <div class="dash-estado"><button type="button" class="button" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">GERAR DAV</button><button type="button" class="button" data-acao="atualizar" title="Buscar de novo na planilha">${icone('atualizar')}Atualizar</button></div></div>
-            ${cards(n)}
-            <details class="b-visao" id="b-visao" ${visaoAberta ? 'open' : ''}><summary>${icone('seta')}Visão geral</summary>
-                <div class="b-grid">${grafico()}${ritmo(n)}</div></details>
-            <section class="panel b-filtros ${primeira ? 'entra' : ''}" style="--i:4">${filtros()}</section>
+            ${abertura(n)}
+            ${proximos()}
+            <section class="panel b-filtros ${primeira ? 'entra' : ''}" style="--i:3">${filtros()}</section>
             <div class="b-barra">${estado.selecionadas.size
                 ? `<div class="pc-selbar">${estado.selecionadas.size} selecionada(s). O Exportar agora gera só essas. <button type="button" class="button text small" data-acao="limpar-sel">Limpar seleção</button></div>`
                 : `<small>${l.length} de ${estado.lista.length} cotações na fila</small>`}</div>
             ${quadro(l)}
             <div class="pc-atalhos"><span><kbd>/</kbd> buscar</span><span><kbd>←</kbd> <kbd>→</kbd> cotação anterior e próxima</span><span><kbd>Esc</kbd> fechar</span></div>`;
         if (primeira) {
-            contar(main);
-            requestAnimationFrame(() => requestAnimationFrame(() => main.querySelectorAll('.column-stack').forEach(el => (el.style.height = el.dataset.h + '%'))));
             primeira = false;
             setTimeout(() => document.body.classList.add('sem-anima'), 1200);
         }
@@ -1648,7 +1613,6 @@
     });
     document.addEventListener('toggle', e => {
         const d = e.target;
-        if (d.id === 'b-visao') { visaoAberta = d.open; gravar('minhas_cotacoes_visao', d.open ? '1' : '0'); return; }
         if (!d.classList || !d.classList.contains('pc-pop')) return;
         if (d.open) {
             estado.pop = d.id;
