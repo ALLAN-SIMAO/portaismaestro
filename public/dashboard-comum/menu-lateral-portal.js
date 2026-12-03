@@ -2,11 +2,13 @@
 // o tela.js (planilhas, portais, Cotabot, Estatísticas, tela principal). Monta navegação, perfil e Sair;
 // a tela só inclui este arquivo e o menu-lateral-portal.css. Quem não é do comercial não vê nada
 // diferente: o "Voltar" de cada tela só some quando o menu está ligado (body.mlp-on).
+// O admin também recebe o menu, com todas as telas (gestão, planilhas, portais, operação e administração);
+// nele o topo e o menu interno das telas de gestão somem (body.mlp-admin), porque tudo fica aqui.
 // A preferência de recolher é a mesma de Minhas cotações.
 (function () {
     if (document.querySelector('.mlp')) return;
     const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-    if (!ls('maestro_session') || ls('maestro_setor') !== 'comercial') return;
+    if (!ls('maestro_session') || (ls('maestro_setor') !== 'comercial' && ls('maestro_admin') !== 'true')) return;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const P = {
         cotacoes: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
@@ -33,6 +35,15 @@
         pessoas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/>',
         historico: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
         email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        // telas de administração (mesmas do menu da gestão)
+        sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+        nfs: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/>',
+        monitor: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+        servidor: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+        rodar: '<path d="m6 4 14 8-14 8z"/>',
+        conta: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        escudo: '<path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/>',
+        config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     };
     const ic = (n, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${P[n]}</svg>`;
 
@@ -56,16 +67,54 @@
     const itensPortais = lista => lista.filter(([v]) => v !== 'vale').map(([v, t]) => item(`${v}.html`, P['p_' + v] ? 'p_' + v : 'robo', t)).join('');
 
     const planilhas = [['planilha_vale.html', 'base', 'Planilha Vale'], ['planilha_anmyna.html', 'cotacoes', 'Planilha Anmyna']];
+    // admin: sincronização da planilha e NFs ficam no mesmo grupo
+    if (admin) planilhas.push(['sync.html', 'sync', 'Sincronização'], ['nfs.html', 'nfs', 'Notas fiscais (NFs)']);
     const numaPlanilha = planilhas.some(p => p[0] === aqui);
 
     // Estatísticas: a lista abre no menu; as visões são as mesmas do menu da própria tela (dashboard2.html?view=)
     const VISOES = [['overview', 'grade', 'Visão geral'], ['vendors', 'pessoas', 'Vendedores'], ['quotes', 'cotacoes', 'Cotações'], ['history', 'historico', 'Histórico']];
+    // admin: Auditoria e Usuários também são visões da dashboard2 (vão na seção Controle e admin)
+    const VISOES_ADMIN = [['audit', 'escudo', 'Auditoria'], ['users', 'pessoas', 'Usuários e apelidos']];
+    const TODAS_VISOES = admin ? VISOES.concat(VISOES_ADMIN) : VISOES;
     const naEstat = aqui === 'dashboard2.html';
-    const visaoUrl = () => { const v = new URLSearchParams(location.search).get('view'); return VISOES.some(x => x[0] === v) ? v : 'overview'; };
+    const visaoUrl = () => { const v = new URLSearchParams(location.search).get('view'); return TODAS_VISOES.some(x => x[0] === v) ? v : 'overview'; };
     const itemVisao = ([v, icone, texto]) => `<a class="mlp-item" href="dashboard2.html?view=${v}" data-mlp-view="${v}"${naEstat && visaoUrl() === v ? ' aria-current="page"' : ''} title="${esc(texto)}">${ic(icone)}<span>${esc(texto)}</span></a>`;
     const estatisticas = `<details class="mlp-grupo">
                 <summary class="mlp-item" title="Estatísticas">${ic('grafico')}<span>Estatísticas</span>${ic('seta', 'mlp-seta')}</summary>
                 <div class="mlp-sub">${VISOES.map(itemVisao).join('')}${podeEmails ? item('emails.html', 'email', 'E-mails') : ''}</div></details>`;
+
+    // Menu do admin: tudo o que antes ficava na tela de portais, na gaveta e no menu interno da gestão
+    const grupoPlanilhas = () => `<details class="mlp-grupo"${numaPlanilha ? ' open' : ''}>
+                <summary class="mlp-item" title="Planilhas">${ic('tabela')}<span>Planilhas</span>${ic('seta', 'mlp-seta')}</summary>
+                <div class="mlp-sub">${planilhas.map(p => item(p[0], p[1], p[2])).join('')}</div></details>`;
+    const grupoPortais = () => `<details class="mlp-grupo">
+                <summary class="mlp-item" title="Portais">${ic('robo')}<span>Portais</span>${ic('seta', 'mlp-seta')}</summary>
+                <div class="mlp-sub portais" id="mlp-portais">${itensPortais(portaisReserva)}</div></details>`;
+    const configAberta = aqui === 'dashboard.html' && new URLSearchParams(location.search).get('config') === '1';
+    const itemPag = (href, icone, texto, marcado) => `<a class="mlp-item" href="${href}"${marcado ? ' aria-current="page"' : ''} title="${esc(texto)}">${ic(icone)}<span>${esc(texto)}</span></a>`;
+    const navAdmin = () => `
+        <span class="mlp-tit">Gestão comercial</span><span class="mlp-sep"></span>
+        <nav class="mlp-links" aria-label="Gestão comercial">
+            ${vendedor ? item('minhas_cotacoes.html', 'cotacoes', 'Minhas cotações') : ''}
+            ${VISOES.map(itemVisao).join('')}
+            ${item('emails.html', 'email', 'E-mails')}
+            ${item('cotabot.html', 'busca', 'Cotabot')}
+        </nav>
+        <span class="mlp-tit">Planilhas e portais</span><span class="mlp-sep"></span>
+        <nav class="mlp-links" aria-label="Planilhas e portais">${grupoPlanilhas()}${grupoPortais()}</nav>
+        <span class="mlp-tit">Operação e robôs</span><span class="mlp-sep"></span>
+        <nav class="mlp-links" aria-label="Operação e robôs">
+            ${item('monitoramento.html', 'monitor', 'Monitoramento')}
+            ${item('atividade.html', 'grafico', 'Atividade')}
+            ${item('servidor.html', 'servidor', 'Servidor')}
+            ${item('sincronizar.html', 'rodar', 'Rodar agora')}
+        </nav>
+        <span class="mlp-tit">Controle e admin</span><span class="mlp-sep"></span>
+        <nav class="mlp-links" aria-label="Controle e administração">
+            ${itemPag('dashboard.html', 'conta', 'Contas e acessos', aqui === 'dashboard.html' && !configAberta)}
+            ${VISOES_ADMIN.map(itemVisao).join('')}
+            ${itemPag('dashboard.html?config=1', 'config', 'Configurações', configAberta)}
+        </nav>`;
 
     const nome = (vendedor || usuario || '').toUpperCase();
     const aside = document.createElement('aside');
@@ -73,7 +122,7 @@
     aside.setAttribute('aria-label', 'Menu');
     aside.innerHTML = `
         <div class="mlp-cab">
-            <a class="mlp-brand" href="${vendedor ? 'minhas_cotacoes.html' : 'index.html?portais=1'}"><span class="mlp-logo"><img src="img/logo-maestro-dashboard.png" alt=""></span><span>MAESTRO</span></a>
+            <a class="mlp-brand" href="${admin ? 'dashboard2.html' : (vendedor ? 'minhas_cotacoes.html' : 'index.html?portais=1')}"><span class="mlp-logo"><img src="img/logo-maestro-dashboard.png" alt=""></span><span>MAESTRO</span></a>
             <button type="button" class="mlp-recolher" title="Recolher menu" aria-label="Recolher menu">${ic('recolher')}</button>
         </div>
         <span class="mlp-tit">Ações</span><span class="mlp-sep"></span>
@@ -81,9 +130,8 @@
             <button type="button" class="mlp-item" data-mlp="dav" title="Abrir o Gerar DAV do Cotafrete numa janela">${ic('dav')}<span>Gerar DAV</span></button>
             <button type="button" class="mlp-item" data-mlp="atualizar" title="Buscar os dados desta tela de novo">${ic('atualizar')}<span>Atualizar</span></button>
         </div>
-        <span class="mlp-tit">Navegar</span><span class="mlp-sep"></span>
+        ${admin ? navAdmin() : `<span class="mlp-tit">Navegar</span><span class="mlp-sep"></span>
         <nav class="mlp-links">
-            ${admin ? item('index.html?portais=1', 'casa', 'Tela principal') : ''}
             ${vendedor ? item('minhas_cotacoes.html', 'cotacoes', 'Minhas cotações') : ''}
             ${podePlanilha ? `<details class="mlp-grupo"${numaPlanilha ? ' open' : ''}>
                 <summary class="mlp-item" title="Planilhas">${ic('tabela')}<span>Planilhas</span>${ic('seta', 'mlp-seta')}</summary>
@@ -93,7 +141,7 @@
                 <div class="mlp-sub portais" id="mlp-portais">${itensPortais(portaisReserva)}</div></details>` : ''}
             ${podeCotabot ? item('cotabot.html', 'busca', 'Cotabot') : ''}
             ${podeEstat ? estatisticas : (podeEmails ? item('emails.html', 'email', 'E-mails') : '')}
-        </nav>
+        </nav>`}
         <div class="mlp-rodape">
             <div class="mlp-perfil" title="${nome ? 'Usuário logado' : 'Sem usuário'}">
                 <span class="mlp-avatar" aria-hidden="true">${esc(nome.slice(0, 2) || '?')}</span>
@@ -103,9 +151,32 @@
         </div>`;
     document.body.prepend(aside);
     document.body.classList.add('mlp-on');
+    // admin: some o topo e o menu interno das telas de gestão (tudo está neste menu)
+    if (admin) document.body.classList.add('mlp-admin', 'mlp-sem-menu-tela');
     // grupo (Planilhas, Portais) da tela aberta já vem expandido
     const abrirGrupoAtual = () => aside.querySelectorAll('.mlp-grupo').forEach(d => { if (d.querySelector('[aria-current="page"]')) d.open = true; });
     abrirGrupoAtual();
+
+    // Ao trocar de tela o menu volta como estava: mesmos grupos abertos e mesma rolagem (só nesta aba)
+    const CHAVE_ESTADO = 'mlp_estado';
+    const grupoNome = d => (d.querySelector('summary') || {}).title || '';
+    try {
+        const salvo = JSON.parse(sessionStorage.getItem(CHAVE_ESTADO) || 'null');
+        if (salvo) {
+            aside.querySelectorAll('.mlp-grupo').forEach(d => { if ((salvo.abertos || []).includes(grupoNome(d))) d.open = true; });
+            aside.scrollTop = Number(salvo.rolagem) || 0;
+        }
+    } catch (e) {}
+    const guardarEstado = () => {
+        try {
+            sessionStorage.setItem(CHAVE_ESTADO, JSON.stringify({
+                rolagem: aside.scrollTop,
+                abertos: [...aside.querySelectorAll('.mlp-grupo')].filter(d => d.open).map(grupoNome),
+            }));
+        } catch (e) {}
+    };
+    aside.addEventListener('click', e => { if (e.target.closest('a[href]')) guardarEstado(); });
+    window.addEventListener('pagehide', guardarEstado);
 
     // Na tela de Estatísticas o menu da própria tela fica escondido (CSS); trocar de visão usa os botões dela,
     // sem recarregar. Se o botão não existir (ainda carregando), o link recarrega com ?view=.
@@ -126,7 +197,7 @@
         // links dentro da tela ("Ver equipe", "Ver todas") também mudam a visão
         document.addEventListener('click', e => {
             const b = e.target.closest && e.target.closest('#app [data-view]');
-            if (b && VISOES.some(x => x[0] === b.dataset.view)) marcarVisao(b.dataset.view);
+            if (b && TODAS_VISOES.some(x => x[0] === b.dataset.view)) marcarVisao(b.dataset.view);
         });
         if (!admin) document.body.classList.add('mlp-sem-menu-tela');
     }
