@@ -495,11 +495,11 @@
         </div>
     </nav>
 
-    <!-- Barra de ações: "Registro de Cotação" só na aba Cotações, "Registro de Pedido" só na aba Pedidos -->
+    <!-- Barra de ações: "Registro de Cotação" e "Registrar vendedor" só na aba Cotações, "Registro de Pedido" só na aba Pedidos -->
     <nav class="sub-navbar" aria-label="Ações">
         <button type="button" class="sub-nav-item" data-aba="cota" onclick="abrirForm('cotacao')"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Registrar cotação</button>
         <button type="button" class="sub-nav-item" data-aba="pedi" onclick="abrirForm('pedido')" hidden><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Registrar pedido</button>
-        <button type="button" class="sub-nav-item" onclick="abrirForm('vendedor')"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> Registrar vendedor</button>
+        <button type="button" class="sub-nav-item" data-aba="cota" onclick="abrirForm('vendedor')"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> Registrar vendedor</button>
         <span class="sub-nav-sep" aria-hidden="true"></span>
         <button type="button" class="sub-nav-item" onclick="abrirSyncNF()"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> NFs (HSE) e cadastro automático</button>
         <!-- Admin ou acesso à planilha: o portal recusa solicitar_atualizar_excel (lib/atualizar-excel.js) para os outros -->
@@ -596,10 +596,11 @@
                     <tr>
                         <th style="width: 20%;">Pedido</th>
                         <th style="width: 15%;"><i class="fa-solid fa-dollar-sign" style="margin-right:8px;"></i>Valor</th>
-                        <th style="width: 12%;"><i class="fa-regular fa-calendar" style="margin-right:8px;"></i>Entrega</th>
-                        <th style="width: 20%;"><i class="fa-regular fa-user" style="margin-right:8px;"></i>Requisitante</th>
-                        <th style="width: 15%;"><i class="fa-solid fa-location-dot" style="margin-right:8px;"></i>Cidade</th>
-                        <th style="width: 10%;"><i class="fa-solid fa-file-invoice" style="margin-right:8px;"></i>NF</th>
+                        <th style="width: 10%;"><i class="fa-regular fa-calendar" style="margin-right:8px;"></i>Entrega</th>
+                        <th style="width: 14%;"><i class="fa-solid fa-user-tag" style="margin-right:8px;"></i>Vendedor</th>
+                        <th style="width: 16%;"><i class="fa-regular fa-user" style="margin-right:8px;"></i>Requisitante</th>
+                        <th style="width: 12%;"><i class="fa-solid fa-location-dot" style="margin-right:8px;"></i>Cidade</th>
+                        <th style="width: 8%;"><i class="fa-solid fa-file-invoice" style="margin-right:8px;"></i>NF</th>
                         <th style="width: 8%; text-align: right;"><i class="fa-solid fa-gear" style="margin-right:8px;"></i>Ações</th>
                     </tr>
                 </thead>
@@ -823,6 +824,7 @@
                             <th>Produto</th>
                             <th>Entrega</th>
                             <th>RFQ</th>
+                            <th>Vendedor</th>
                             <th>Requisitante</th>
                             <th>Email Requisitante</th>
                             <th style="width: 30px;"></th>
@@ -1421,6 +1423,7 @@
                 <td style="padding: 4px;">${criarTextareaAutoResize('p-produto')}</td>
                 <td style="padding: 4px;">${criarTextareaAutoResize('p-entrega', 'DD/MM/AAAA')}</td>
                 <td style="padding: 4px;">${criarTextareaAutoResize('p-rfq')}</td>
+                <td style="padding: 4px;">${htmlSeletorVendedores('p-vendedor', 'form-input')}</td>
                 <td style="padding: 4px;">${criarTextareaAutoResize('p-requisitante')}</td>
                 <td style="padding: 4px;">${criarTextareaAutoResize('p-email')}</td>
                 <td style="padding: 4px; vertical-align: middle;">
@@ -1452,6 +1455,9 @@
                             email: tr.querySelector('.p-email').value.trim()
                         }],
                         evento: tr.querySelector('.p-rfq').value.trim(),
+                        // "vendedor" é o nome antigo do campo e o gerenciador grava em REQUISITANTE;
+                        // o vendedor de verdade vai em "vendedor_pedido" (coluna VENDEDOR).
+                        vendedor_pedido: lerVendedores(tr.querySelector('.p-vendedor')),
                         vendedor: tr.querySelector('.p-requisitante').value.trim()
                     });
                 }
@@ -1711,7 +1717,7 @@
             if (!silencioso) {
                 window.versaoBanco = null;   // a tabela vira "Carregando...": a resposta tem que redesenhar
                 document.getElementById('tbody-bd-cota').innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>`;
-                document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="7" style="padding: 20px; text-align: center; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>`;
+                document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="8" style="padding: 20px; text-align: center; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>`;
             }
             // manda a versão que já tem: se nada mudou, o servidor não manda a planilha inteira de novo
             socket.emit('solicitar_planilha_json', { origem: 'todas', tela: 'planilha_vale', versao: window.versaoBanco || null });
@@ -1925,6 +1931,13 @@
                     <td>
                         <div class="cell-content">
                             <div>
+                                <div class="cell-main-text">${escHtml(String(p['VENDEDOR'] || '-').toUpperCase())}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="cell-content">
+                            <div>
                                 <div class="cell-main-text">${escHtml(p['REQUISITANTE '] || p['REQUISITANTE'] || '-')}</div>
                             </div>
                         </div>
@@ -1986,7 +1999,7 @@
             if (!append) tbody.innerHTML = '';
             
             if (window.filteredPedidos.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" style="padding: 20px; text-align: center; color: #768390;">Nenhum registro encontrado.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="padding: 20px; text-align: center; color: #768390;">Nenhum registro encontrado.</td></tr>`;
                 return;
             }
             
@@ -2002,7 +2015,7 @@
             if (!res.sucesso) {
                 window.versaoBanco = null;
                 document.getElementById('tbody-bd-cota').innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #e5534b;">Erro: ${escHtml(res.erro)}</td></tr>`;
-                document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="7" style="padding: 20px; text-align: center; color: #e5534b;">Erro: ${escHtml(res.erro)}</td></tr>`;
+                document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="8" style="padding: 20px; text-align: center; color: #e5534b;">Erro: ${escHtml(res.erro)}</td></tr>`;
                 return;
             }
 

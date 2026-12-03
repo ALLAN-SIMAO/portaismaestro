@@ -48,22 +48,26 @@ test('preserva menu, painel, robôs e coluna NF da versão boa 43b6c21', () => {
         // 917312d/aad96f3: botão Voltar do admin (id btn-voltar-planilha + script). O resto do bloco segue igual a 43b6c21
         // fix(responsivo): class="nav-acoes" no grupo de botões do topo, para quebrar linha no celular
         // feat(atualizar-excel): sai o hambúrguer; barra de ações (sub-navbar) com o registro da aba atual, "Atualizar Excel" e o modal
-        ['<body>', '    <div id="menu-filtro-periodo"', '55f5d99ba914e62040bd049ef7af9e1fdf5cb604ca5ebb3ed596438887b6676b'],
+        // feat(pedidos): "Registrar vendedor" só na aba Cotações; coluna Vendedor antes de Requisitante (tabela e pedido manual)
+        ['<body>', '    <div id="menu-filtro-periodo"', '323d9ff04975a29d8c9cd4431b5ed2de6d56d7b72ffcc235a0821fa0479e6943'],
         // feat(atualizar-excel): botão e modal passam a se chamar "Sincronizar Excel"
         // feat(atualizar-excel): botão liberado também para quem tem acesso à planilha (comentário)
         // refactor(atualizar-excel): o comentário do botão aponta para lib/atualizar-excel.js
         // 6f0f5b4: o campo do vendedor vira o seletor (div.vend-multi no lugar do input de texto)
-        ['    <div id="modal-sync-nf"', '    <script src=', 'cc523831931eead5a8868d8fd2cc920208c70d39d48f635a55551d40b028549b'],
+        // feat(pedidos): coluna Vendedor (seletor) antes de Requisitante no pedido manual
+        ['    <div id="modal-sync-nf"', '    <script src=', '52a5a3d8682dc3f9dc187b25ecbd6a9462e61ca1d07ebcecc6358484b860fb67'],
         // b34566a: manterTipo. 86bfde6: sessionAtual sobe para o início da página. Sincronização, conferência e 61ab1b9 mudam o bloco.
         // 6f0f5b4: seletor de vendedores (ligarSeletorVendedores, lerVendedores, definirVendedores, htmlSeletorVendedores)
         // perf(planilhas): um pedido só ao abrir, mandando a versão que a tela já tem; "Atualizar" e erro zeram a versão
-        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', '726c8e943dccfd1835b64fd2123962a30a87ab087fe4d0b166c25c3d195a714a'],
+        // feat(pedidos): pedido manual manda vendedor_pedido; tabela de pedidos com a coluna VENDEDOR
+        ['        const socket = io({ auth: { sessionId', '        window.filteredCotacoes = [];', 'bf74e5bd0f16e3212c8484758f6be9aee9f57f4a61ad0800ef9d538ee47fbc10'],
         // feat(atualizar-excel): textos "Sincronizando..." e "Resultado da sincronização"
         // feat(atualizar-excel): "Atualizar Excel" aparece para admin ou maestro_planilha
         // refactor(atualizar-excel): o modal fala com solicitar_atualizar_excel (o portal roda o Python), não com o serviço de NF
         // feat(atualizar-excel): Esc fecha o modal, "Atualizar Excel" só para admin, e o fluxo prévia -> gravar do "Atualizar Excel" (solicitar_sincronizacao)
         // perf(planilhas): resposta "sem mudança" (mesma versão) não redesenha a tabela nem zera os filtros
-        ['        window.pageCota = 0;', '    // Add logic for global search', 'ad8e58d4b46daec01551b5dfd58eff9d109a2cbe4c72907a622c468da9157d4b']
+        // feat(pedidos): renderPediRow com a coluna VENDEDOR e colspan 8 na tabela de pedidos
+        ['        window.pageCota = 0;', '    // Add logic for global search', '269d5811a81af7e3cf1af9ec51bf72655e2c1bce7f9d0346b3dc229cec0e2113']
     ];
     for (const [start, end, expected] of blocks) {
         const from = source.indexOf(start);

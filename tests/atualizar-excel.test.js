@@ -48,14 +48,17 @@ function setup({ user = { admin: true }, respostas = {} } = {}) {
   return { ax, pedir, retorno, recebidos, auditados, fechados, chamadas, salas, invalidado: () => invalidado };
 }
 
-const esperar = () => new Promise(r => setTimeout(r, 20));
+// Espera a rodada terminar e o retorno chegar, sem prazo fixo: com a máquina ocupada 20 ms não bastavam.
+async function esperar(s) {
+  for (let i = 0; i < 300 && !(s.ax.rodando() === null && s.retorno()); i++) await new Promise(r => setTimeout(r, 10));
+}
 
 test('prévia roda cotações e depois pedidos sem --gravar, e só admins veem', async () => {
   const s = setup({ respostas: {
     'sync_cotacoes.py': { sucesso: true, gravou: false, mensagem: 'Cotações — faltam no Excel: 2' },
     'pedidos.py': { sucesso: true, gravou: false, mensagem: 'Pedidos — faltam no Excel: 1' } } });
   await s.pedir({ gravar: false, requestId: 'r1' });
-  await esperar();
+  await esperar(s);
   assert.deepEqual(s.chamadas.map(c => c.script), ['sync_cotacoes.py', 'pedidos.py']);
   assert.ok(s.chamadas.every(c => !c.args.includes('--gravar')));
   assert.equal(s.chamadas[0].cmd, 'C:\\Python38\\python.exe');
@@ -77,7 +80,7 @@ test('gravar avisa as telas para recarregar e erro de um lado não esconde o out
     'sync_cotacoes.py': { sucesso: true, gravou: true, mensagem: 'Cotações — Excel: +2' },
     'pedidos.py': { sucesso: false, erro: 'Portal mudou; recalcular.' } } });
   await s.pedir({ gravar: true });
-  await esperar();
+  await esperar(s);
   assert.ok(s.chamadas.every(c => c.args.includes('--gravar')));
   const r = s.retorno();
   assert.equal(r.sucesso, false);
@@ -101,7 +104,7 @@ test('quem tem acesso à planilha (sem ser admin) pode rodar', async () => {
   const s = setup({ user: { admin: false, planilha_access: true }, respostas: {
     'sync_cotacoes.py': { sucesso: true, mensagem: 'a' }, 'pedidos.py': { sucesso: true, mensagem: 'b' } } });
   await s.pedir({ gravar: false, requestId: 'p1' });
-  await esperar();
+  await esperar(s);
   assert.equal(s.retorno().sucesso, true);
   assert.equal(s.chamadas.length, 2);
 });
@@ -112,14 +115,14 @@ test('segundo clique com a primeira rodada no meio é recusado', async () => {
   await s.pedir({ gravar: false, requestId: 'r2' });
   assert.match(s.retorno().erro, /já está rodando/);
   await primeira;
-  await esperar();
+  await esperar(s);
   assert.equal(s.ax.rodando(), null);
 });
 
 test('python que não roda ou script sem resultado viram erro legível', async () => {
   const s = setup({ respostas: { 'sync_cotacoes.py': new Error('spawn ENOENT'), 'pedidos.py': 'Traceback...\nImportError: openpyxl\n' } });
   await s.pedir({ gravar: false });
-  await esperar();
+  await esperar(s);
   const r = s.retorno();
   assert.equal(r.sucesso, false);
   assert.match(r.erro, /Não consegui rodar o Python: spawn ENOENT/);
