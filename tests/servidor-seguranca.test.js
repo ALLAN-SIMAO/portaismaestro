@@ -24,8 +24,9 @@ async function portFree() {
 
 test('servidor real: eventos do robô, fila de extração, clientId e /api/responder', async t => {
   const port = await portFree(), secret = crypto.randomBytes(32).toString('hex'), sockets = [];
+  const dirAuditoria = fs.mkdtempSync(path.join(os.tmpdir(), 'aud-servidor-'));   // não suja o log real
   const child = spawn(process.env.NODE_DO_SERVIDOR || process.execPath, ['server.js'], { cwd: root,
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), ROBO_SECRET: secret, SYNC_NF_TOKEN: 'token-nf-de-teste', MASTER_SECRET: crypto.randomBytes(32).toString('hex') }, stdio: ['ignore', 'pipe', 'pipe'] });
+    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), ROBO_SECRET: secret, AUDITORIA_DIR: dirAuditoria, SYNC_NF_TOKEN: 'token-nf-de-teste', MASTER_SECRET: crypto.randomBytes(32).toString('hex') }, stdio: ['ignore', 'pipe', 'pipe'] });
   t.after(() => { sockets.forEach(s => s.disconnect()); child.kill(); });
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Servidor não iniciou.')), 10000);
@@ -115,6 +116,18 @@ test('servidor real: eventos do robô, fila de extração, clientId e /api/respo
   for (const [k, v] of Object.entries({ sessionId: usuario.sessionId, evento: '165061', precos: '["1","2"]', datasheet_por_linha: 'true', datasheet_item_indices: '[1]' })) form.append(k, v);
   form.append('datasheet_item', new Blob([Buffer.from('%PDF-1.4 item')]), marca);
   assert.equal((await fetch(`http://127.0.0.1:${port}/api/responder`, { method: 'POST', body: form })).status, 200);
+  // Planilha Base fica guardada com o registro da auditoria; só admin baixa
+  const comPlanilha = new FormData();
+  for (const [k, v] of Object.entries({ sessionId: usuario.sessionId, evento: '165062', precos: '["1"]' })) comPlanilha.append(k, v);
+  comPlanilha.append('planilha', new Blob([Buffer.from('PK planilha de teste')]), 'PLANILHA BASE.xlsx');
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/responder`, { method: 'POST', body: comPlanilha })).status, 200);
+  const guardadas = fs.readdirSync(path.join(dirAuditoria, 'arquivos'));
+  assert.equal(guardadas.length, 1);
+  assert.equal(fs.readFileSync(path.join(dirAuditoria, 'arquivos', guardadas[0]), 'utf8'), 'PK planilha de teste');
+  const baixar = (sessao, id) => fetch(`http://127.0.0.1:${port}/api/auditoria/planilha/${id}`, { headers: sessao ? { 'x-session-id': sessao } : {} });
+  const idGuardado = guardadas[0].replace(/\.xlsx$/, '');
+  assert.equal((await baixar(null, idGuardado)).status, 401);
+  assert.equal((await baixar(usuario.sessionId, idGuardado)).status, 403);   // vendedor não é admin
   await pausa(200);
   assert.deepEqual(restosNoTmp(), []);   // nenhum anexo fica no disco, aceito ou recusado
 });

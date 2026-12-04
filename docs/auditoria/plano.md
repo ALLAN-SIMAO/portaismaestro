@@ -31,7 +31,7 @@ Grupo **Controle** no menu lateral do `dashboard2.html` (só admin), com duas te
 | planilha | `pedido_manual` | `solicitar_registro_pedido_manual` | `resposta_registro_pedido_manual` |
 | planilha | `sincronizar_nf` | `solicitar_sync_nf` | `retorno_sync_nf` |
 | planilha | `gravar_nf_planilha` | `solicitar_nf_planilha` com `gravar: true` | `retorno_nf_planilha` |
-| portal | `responder_evento` | `POST /api/responder`: `itens` (preço, prazo, NCM, origem, ICMS e datasheets de cada item), `anexos` (só nomes) e `vendedor`; limite de detalhes de 120 mil caracteres. As prints do robô são buscadas pelo evento (`solicitar_prints_evento`) ao abrir o detalhe | `tarefa_concluida` |
+| portal | `responder_evento` | `POST /api/responder`: `itens` (preço, prazo, NCM, origem, ICMS e datasheets de cada item), `anexos` (só nomes) e `vendedor`. A Planilha Base enviada é guardada em `../auditoria/arquivos/<id>.xlsx` e o admin baixa pelo detalhe (`GET /api/auditoria/planilha/:id`, sessão em `x-session-id`); limite de detalhes de 120 mil caracteres. As prints do robô são buscadas pelo evento (`solicitar_prints_evento`) ao abrir o detalhe | `tarefa_concluida` |
 | portal | `resolver_captcha` | `clique_no_captcha` (um registro por pessoa a cada 2 min) | imediato |
 | planilha_anmyna | `editar_linha` / `marcar_respondida` | eventos `_anmyna` de mesmo nome (com `antes`) | imediato |
 | emails | `email_status` / `email_categoria` / `email_lote` / `email_desfazer` | `emails_pedir` | resposta do serviço de e-mails |

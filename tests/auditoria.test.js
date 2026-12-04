@@ -114,3 +114,13 @@ test('resposta de cotação (grande) guarda todos os itens sem virar resumo', ()
     assert.equal(normal.detalhes.truncado, true);
     assert.equal(grande.detalhes.itens.length, 60);
 });
+
+test('arquivo da ação: guarda por id, recusa id estranho e não acha o que não existe', () => {
+    const { dir, aud } = montar('2026-12-04T14:00:00Z');
+    assert.equal(aud.guardarArquivo('id-1', Buffer.from('xlsx')), true);
+    assert.equal(fs.readFileSync(aud.caminhoArquivo('id-1'), 'utf8'), 'xlsx');
+    assert.equal(aud.guardarArquivo('../fora', Buffer.from('x')), false);
+    assert.equal(aud.caminhoArquivo('../auditoria-2026-12'), null);
+    assert.equal(aud.caminhoArquivo('id-2'), null);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'arquivos')), ['id-1.xlsx']);
+});

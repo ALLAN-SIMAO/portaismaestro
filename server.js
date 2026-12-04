@@ -2279,6 +2279,11 @@ app.post('/api/responder', (req, res, next) => uploadResposta(req, res, err => {
                 anexos: { datasheets: nomes(datasheets), davs: nomes(davs), planilha_base: planilhaBase ? nomes([planilhaBase])[0] : null }
             }
         });
+        // A Planilha Base enviada fica guardada com o registro (só admin baixa, pela tela de auditoria)
+        if (reg && planilhaBase) {
+            try { auditoria.guardarArquivo(reg.id, Buffer.from(planilhaBase.data, 'base64')); }
+            catch (e) { console.error('Erro ao guardar a Planilha Base na auditoria:', e.message); }
+        }
         // Quando o utilizador envia a resposta novamente para o evento, limpa o alerta de erro anterior
         limparErroEvento(evento);
 
@@ -2498,6 +2503,18 @@ app.get('/api/cotabot/planilha/:id', (req, res) => {
     if (!arq) return res.status(404).json({ error: 'Planilha não encontrada.' });
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.download(arq.caminho, arq.nome);
+});
+
+// Planilha Base guardada com uma resposta (tela Auditoria). Só admin; sessão no cabeçalho x-session-id.
+app.get('/api/auditoria/planilha/:id', (req, res) => {
+    const sessionId = req.get('x-session-id');
+    const ficha = sessionId ? lerSessao(cofreSessoes, { sessionId }) : null;
+    if (!ficha) return res.status(401).json({ error: 'Sessão inválida ou expirada. Entre novamente.' });
+    if (ficha.admin !== true) return res.status(403).json({ error: 'Só administradores.' });
+    const caminho = auditoria.caminhoArquivo(String(req.params.id || ''));
+    if (!caminho) return res.status(404).json({ error: 'Planilha não guardada para esta ação.' });
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.download(caminho, 'planilha-base.xlsx');
 });
 
 app.get('/api/planilha-anmyna', (req, res) => {

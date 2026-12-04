@@ -242,7 +242,7 @@
         ${lista.length ? `<section class="drawer-section"><h3>O que mudou</h3><dl class="detail-grid">${lista.map(c => linha(esc(c.campo), `${c.temAntes ? `<s class="red">${valor(c.antes)}</s> → ` : ''}<b class="green">${valor(c.depois)}</b>`, true)).join('')}</dl>${d.novos_dados && !d.antes ? '<div class="evidence-banner">O valor anterior ainda não é enviado pelo gerenciador. Aparece só o valor novo.</div>' : ''}</section>` : ''}
         ${d.linha_apagada ? `<section class="drawer-section"><h3>Linha apagada</h3><dl class="detail-grid">${Object.entries(d.linha_apagada).map(([k, v]) => linha(esc(k), `<s class="red">${valor(v)}</s>`)).join('')}</dl></section>` : ''}
         ${itens.length ? `<section class="drawer-section"><h3>Dados preenchidos</h3><div class="table-scroll aud-itens" tabindex="0" role="region" aria-label="Itens preenchidos na resposta"><table class="quote-table"><thead><tr>${ITENS_RESPOSTA.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${itens.map(i => `<tr>${ITENS_RESPOSTA.map(([k]) => `<td class="${k === 'origem' ? '' : 'number'}">${valor(i[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
-        ${nomesAnexos.length ? `<section class="drawer-section"><h3>Anexos enviados</h3><dl class="detail-grid">${nomesAnexos.map(([t, n]) => linha(esc(t), esc(n), true)).join('')}</dl></section>` : ''}
+        ${nomesAnexos.length ? `<section class="drawer-section"><h3>Anexos enviados</h3><dl class="detail-grid">${nomesAnexos.map(([t, n]) => linha(esc(t), t === 'Planilha Base' ? `${esc(n)} <button class="button small" data-aud-baixar-planilha="${esc(r.id)}">${icon('download')}<span>Baixar</span></button>` : esc(n), true)).join('')}</dl></section>` : ''}
         ${ehResposta ? `<section class="drawer-section"><h3>Prints do robô</h3><div class="aud-prints" id="aud-prints" data-evento="${esc(r.alvo)}"><p class="muted">Buscando as prints da resposta…</p></div></section>` : ''}
         ${resto.length ? `<section class="drawer-section"><h3>Detalhes</h3><dl class="detail-grid">${resto.map(([k, v]) => linha(esc(k), valor(Array.isArray(v) ? v.join(', ') : v), true)).join('')}</dl></section>` : ''}
         ${r.erro ? `<section class="drawer-section"><h3>Erro</h3><div class="evidence-banner">${esc(r.erro)}</div></section>` : ''}</div>
@@ -252,6 +252,20 @@
         if (socket && socket.connected) socket.emit('solicitar_prints_evento', { evento: r.alvo });
         else mostrarPrints(r.alvo, []);
       }
+    }
+    // Planilha Base guardada com a resposta (GET /api/auditoria/planilha/:id, só admin)
+    async function baixarPlanilha(id, el) {
+      const r = st.registros.find(x => x.id === id);
+      const nomeArq = ((r && r.detalhes && r.detalhes.anexos && r.detalhes.anexos.planilha_base) || 'planilha-base.xlsx').replace(/[\\/:*?"<>|]+/g, '_');
+      if (el) el.disabled = true;
+      try {
+        const resp = await fetch('/api/auditoria/planilha/' + encodeURIComponent(id), { headers: { 'x-session-id': localStorage.getItem('maestro_session') || '' } });
+        if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || 'erro ' + resp.status);
+        const url = URL.createObjectURL(await resp.blob());
+        const a = document.createElement('a'); a.href = url; a.download = nomeArq;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) { ctx.toast('Não foi possível baixar a planilha: ' + e.message); }
+      finally { if (el) el.disabled = false; }
     }
     // Prints que o robô tirou ao responder (as da última resposta enviada para o evento)
     function mostrarPrints(evento, prints) {
@@ -283,6 +297,7 @@
     function clique(el) {
       const d = el.dataset;
       if (d.audAbrir) { abrir(d.audAbrir); return true; }
+      if (d.audBaixarPlanilha) { baixarPlanilha(d.audBaixarPlanilha, el); return true; }
       if (d.audSoUsuario) { st.f = { ...st.f, usuarios: [d.audSoUsuario] }; st.page = 1; ctx.irPara('audit'); return true; }
       if (d.audTirarUsuario) return mudarFiltro({ usuarios: st.f.usuarios.filter(e => e !== d.audTirarUsuario) });
       if (d.audLimpar) return mudarFiltro({ [d.audLimpar]: '' });
