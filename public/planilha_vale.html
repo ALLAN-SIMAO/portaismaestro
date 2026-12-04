@@ -1614,9 +1614,9 @@
                         if (acao === 'apagar') apagarLinha('pedidos', i);
                     },
                     colunas: [
-                        { nome: 'Pedido', larg: 110, val: r => campoPl(r, 'PEDIDO') || '(vazio)', cel: r => cel.num(campoPl(r, 'PEDIDO')) },
+                        { nome: 'Pedido', larg: 140, val: r => campoPl(r, 'PEDIDO') || '(vazio)', cel: r => cel.num(campoPl(r, 'PEDIDO')) },
                         { nome: 'Valor', larg: 130, val: r => valorTxtPl(r) || '(vazio)', ordem: r => { const n = valorPl(r); return Number.isFinite(n) ? n : null; }, cel: r => `<span class="c-qtd">${PlanilhaTabela.esc(valorTxtPl(r) || '-')}</span>` },
-                        { nome: 'Entrega', larg: 125, val: r => campoPl(r, 'DATA DE ENTREGA') || '(vazio)', ts: r => parseVencimento(r['DATA DE ENTREGA']), cel: r => cel.data(campoPl(r, 'DATA DE ENTREGA'), '', parseVencimento(r['DATA DE ENTREGA']), 'há') },
+                        { nome: 'Entrega', larg: 125, val: r => campoPl(r, 'DATA DE ENTREGA') || '(vazio)', ts: r => parseVencimento(r['DATA DE ENTREGA']), cel: r => cel.data(campoPl(r, 'DATA DE ENTREGA'), '', null) },   // só a data, sem "em N dias"
                         { nome: 'Vendedor', larg: 150, cls: 'col-b', val: r => vendedorPl(r) || 'SEM VENDEDOR', cel: r => cel.vend(vendedorPl(r)) },
                         { nome: 'Requisitante', cls: 'col-a', val: r => campoPl(r, 'REQUISITANTE ', 'REQUISITANTE') || '(vazio)', cel: r => cel.duas(campoPl(r, 'REQUISITANTE ', 'REQUISITANTE'), '', true) },
                         { nome: 'Cidade', larg: 170, cls: 'col-a', val: r => campoPl(r, 'CIDADE') || '(vazio)', cel: r => cel.duas(campoPl(r, 'CIDADE')) },

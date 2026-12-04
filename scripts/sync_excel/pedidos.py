@@ -33,7 +33,9 @@ def resumo(r: Dict[str, Any], gravar: bool) -> str:
     else:
         partes = ["faltam no Excel: %s pedido(s) e %s campo(s)" % (conta("novo", "excel"), conta("campo", "excel")),
                   "faltam no portal: %s pedido(s) e %s campo(s)" % (conta("novo", "portal"), conta("campo", "portal"))]
-    for chave, nome in (("conflitos", "conflito(s) para revisar no painel Sync"), ("ambiguas", "ambígua(s)")):
+    for chave, nome in (("conflitos", "conflito(s) para revisar no painel Sync"), ("ambiguas", "ambígua(s)"),
+                        ("pendentes", "pendente(s) (dado incompleto ou inválido)"),
+                        ("removidos", "apagado(s) de um lado, não recriado(s)")):
         if r.get(chave):
             partes.append("%s %s" % (len(r[chave]), nome))
     return "Pedidos — " + "; ".join(partes)

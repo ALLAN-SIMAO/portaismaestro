@@ -48,6 +48,12 @@ def test_previa_conta_os_dois_lados(tmp_path, capsys, monkeypatch):
     assert 'faltam no portal: 0 pedido(s) e 1 campo(s)' in r['mensagem'] and '1 conflito' in r['mensagem']
 
 
+def test_previa_conta_pendentes_e_removidos(tmp_path, capsys, monkeypatch):
+    pasta, _ = cotafrete_falso(tmp_path, {'acoes': [], 'pendentes': [{}, {}], 'removidos': [{}]}, monkeypatch)
+    _codigo, r = rodar(capsys, pasta)
+    assert '2 pendente(s)' in r['mensagem'] and '1 apagado(s)' in r['mensagem']
+
+
 def test_planilha_aberta_e_erro_ao_gravar(tmp_path, capsys, monkeypatch):
     pasta, SP = cotafrete_falso(tmp_path, {'adiado': True, 'aviso': 'aberta por ANA'}, monkeypatch)
     codigo, r = rodar(capsys, pasta, '--gravar')
