@@ -50,6 +50,9 @@ from apoio import ConflitoGravacao, GravacaoRecusada
 
 ABA = 'COTAÇÃO'
 CAMPOS = ('COTAÇÃO', 'VENCIMENTO', 'ITEM', 'QUANTIDADE', 'LOCALIDADE', 'VENDEDOR', 'MODELOS', 'MARCAS ', 'RESPOSTA')
+# Sem estas não há como casar Excel e portal. As outras são opcionais: coluna que a
+# planilha não tem fica só no portal (nem é escrita no Excel, nem apagada do JSON).
+OBRIGATORIAS = ('COTAÇÃO', 'ITEM')
 TAM_CHAVE_ITEM = 40
 PASTA_BACKUPS = 'backups_cotacoes'
 MANTER_BACKUPS = 20
@@ -140,8 +143,10 @@ def eh_cotacao(registro: Dict[str, Any]) -> bool:
 
 # -- comparação -----------------------------------------------------------------
 
-def comparar(linhas: List[Tuple[int, Dict[str, Any]]], portal: List[Any]) -> Dict[str, Any]:
-    """linhas: (nº da linha no Excel, campos); portal: lista do COTAÇÕES.json."""
+def comparar(linhas: List[Tuple[int, Dict[str, Any]]], portal: List[Any],
+             campos: Tuple[str, ...] = CAMPOS) -> Dict[str, Any]:
+    """linhas: (nº da linha no Excel, campos); portal: lista do COTAÇÕES.json;
+    campos: os que a planilha tem (os outros não são comparados)."""
     por_chave_excel: Dict[Tuple[str, str], List[int]] = defaultdict(list)
     por_chave_portal: Dict[Tuple[str, str], List[int]] = defaultdict(list)
     excel = dict(linhas)
@@ -178,7 +183,7 @@ def comparar(linhas: List[Tuple[int, Dict[str, Any]]], portal: List[Any]) -> Dic
     conflitos = []
     for n, i in sorted(pares):
         e, p = excel[n], portal[i]
-        for campo in CAMPOS:
+        for campo in campos:
             ve, vp = _campo(e, campo), _campo(p, campo)
             if vazio(ve) and not vazio(vp):
                 preencher_excel.setdefault(n, {})[campo] = vp
@@ -218,7 +223,7 @@ def ler_excel(original: bytes) -> Tuple[List[Tuple[int, Dict[str, Any]]], Dict[s
                 if nome in nomes:
                     raise GravacaoRecusada('Coluna repetida na aba %s: %s' % (ABA, nome.strip()))
                 nomes[nome] = idx
-        faltam = [c.strip() for c in CAMPOS if c not in nomes]
+        faltam = [c.strip() for c in OBRIGATORIAS if c not in nomes]
         if faltam:
             raise GravacaoRecusada('Faltam colunas na aba %s: %s' % (ABA, ', '.join(faltam)))
         colunas = {nome: get_column_letter(idx) for nome, idx in nomes.items()}
@@ -362,7 +367,8 @@ def preparar_excel(original: bytes, colunas: Dict[str, str], formulas: set,
     proxima = (max(com_valor) if com_valor else 1) + 1
     ultima = proxima + len(novas) - 1
     for numero, registro in enumerate(novas, proxima):
-        campos = {nome: _campo(registro, nome) for nome in CAMPOS if not vazio(_campo(registro, nome))}
+        campos = {nome: _campo(registro, nome) for nome in CAMPOS
+                  if nome in colunas and not vazio(_campo(registro, nome))}
         if numero in linhas:
             trocadas[numero] = aplicar(numero, campos, linhas[numero])
         else:
@@ -482,7 +488,7 @@ def sincronizar(planilha: str, caminho_cotacoes: str, pasta_dados: str, gravar: 
     linhas, colunas, formulas = ler_excel(original)
     progresso('Lendo as cotações do portal...')
     banco, original_portal = ler_portal(caminho_cotacoes)
-    plano = comparar(linhas, banco['COTAÇÃO'])
+    plano = comparar(linhas, banco['COTAÇÃO'], tuple(c for c in CAMPOS if c in colunas))
     por_linha = dict(linhas)
     portal = banco['COTAÇÃO']
     bloqueadas = []
@@ -501,6 +507,7 @@ def sincronizar(planilha: str, caminho_cotacoes: str, pasta_dados: str, gravar: 
         'campos_no_portal': sum(len(c) for c in plano['preencher_portal'].values()),
         'conflitos': len(plano['conflitos']), 'formulas': len(bloqueadas), 'ignoradas': len(plano['ignoradas']),
         'gravou_excel': False, 'gravou_portal': False, 'adiado_excel': None,
+        'colunas_sem_excel': [c.strip() for c in CAMPOS if c not in colunas],
         'listas': {
             'faltam_no_excel': [texto(_campo(portal[i], 'COTAÇÃO')) for i in plano['so_no_portal'][:MAX_LISTA]],
             'faltam_no_portal': [texto(_campo(por_linha[n], 'COTAÇÃO')) for n in plano['so_no_excel'][:MAX_LISTA]],
@@ -559,6 +566,8 @@ def resumo(r: Dict[str, Any], gravou: bool) -> str:
         partes.append('%s divergência(s) não mexida(s)' % r['conflitos'])
     if r['formulas']:
         partes.append('%s célula(s) com fórmula puladas' % r['formulas'])
+    if r.get('colunas_sem_excel'):
+        partes.append('só no portal (a planilha não tem a coluna): %s' % ', '.join(r['colunas_sem_excel']))
     return 'Cotações — ' + '; '.join(partes)
 
 

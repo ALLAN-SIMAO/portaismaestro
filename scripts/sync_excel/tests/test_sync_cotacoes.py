@@ -22,15 +22,15 @@ def cot(n, item='ITEM', resposta='', vendedor='ANA', venc='10/11/2026'):
 
 @pytest.fixture
 def cenario(tmp_path):
-    def montar(excel, portal):
+    def montar(excel, portal, cab=CAB):
         w = openpyxl.Workbook()
         p = w.active
         p.title = 'PEDIDOS'
         p.append(['PEDIDO'])
         s = w.create_sheet('COTAÇÃO')
-        s.append(CAB)
+        s.append(cab)
         for linha in excel:
-            s.append([linha.get(c) for c in CAB])
+            s.append([linha.get(c) for c in cab])
         xlsx = tmp_path / 'planilha.xlsx'
         w.save(xlsx)
         js = tmp_path / 'COTAÇÕES.json'
@@ -77,6 +77,38 @@ def test_completa_os_dois_lados_sem_sobrescrever(cenario):
     again = SC.sincronizar(xlsx, js, dados)
     assert (again['faltam_no_excel'], again['faltam_no_portal'], again['campos_no_excel'],
             again['campos_no_portal']) == (0, 0, 0, 0)
+
+
+def test_coluna_que_o_excel_nao_tem_fica_so_no_portal(cenario):
+    cab = [c for c in CAB if c not in ('VENDEDOR', 'MODELOS')]
+    excel = [{'COTAÇÃO': 1, 'ITEM': 'A', 'RESPOSTA': None},
+             {'COTAÇÃO': 3, 'ITEM': 'C', 'LOCALIDADE': 'MARIANA'}]
+    portal = [cot(1, 'A', resposta='RESPONDIDO', vendedor='ANA'), cot(2, 'B', vendedor='BIA')]
+    portal[1]['MODELOS'] = 'M2'
+    xlsx, js, dados = cenario(excel, portal, cab)
+    r = SC.sincronizar(xlsx, js, dados, gravar=True)
+    assert r['gravou_excel'] and r['gravou_portal']
+    assert r['colunas_sem_excel'] == ['VENDEDOR', 'MODELOS']
+    w = openpyxl.load_workbook(xlsx)
+    s = w['COTAÇÃO']
+    assert [c.value for c in s[1]] == cab                            # nenhuma coluna nova
+    linhas = [dict(zip(cab, v)) for v in s.iter_rows(min_row=2, values_only=True)]
+    assert linhas[0]['RESPOSTA'] == 'RESPONDIDO'
+    assert [l['COTAÇÃO'] for l in linhas] == [1, 3, 2]
+    assert s.max_column == len(cab)                                  # vendedor não vazou para outra coluna
+    banco = json.loads(open(js, encoding='utf-8').read())['COTAÇÃO']
+    assert banco[0]['VENDEDOR'] == 'ANA' and banco[1]['VENDEDOR'] == 'BIA'   # portal intacto
+    assert banco[1]['MODELOS'] == 'M2'
+    assert banco[2]['COTAÇÃO'] == '3' and banco[2]['LOCALIDADE'] == 'MARIANA'
+    again = SC.sincronizar(xlsx, js, dados)
+    assert (again['faltam_no_excel'], again['faltam_no_portal'], again['campos_no_excel'],
+            again['campos_no_portal'], again['conflitos']) == (0, 0, 0, 0, 0)
+
+
+def test_sem_coluna_cotacao_ou_item_recusa(cenario):
+    xlsx, js, dados = cenario([{'COTAÇÃO': 1}], [cot(1, 'A')], [c for c in CAB if c != 'ITEM'])
+    with pytest.raises(GravacaoRecusada, match='ITEM'):
+        SC.sincronizar(xlsx, js, dados)
 
 
 def test_data_americana_do_portal_nao_e_divergencia(cenario):

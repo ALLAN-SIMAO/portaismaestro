@@ -12,6 +12,9 @@ planilha (`planilha_access`), a mesma regra que abre a tela.
    - `scripts/sync_excel/sync_cotacoes.py`: aba COTAÇÃO ⇄ `COTAÇÕES.json`. Código
      deste repositório. Só completa: cotação que falta de um lado entra no outro e
      campo vazio recebe o do outro lado. Divergência nunca é sobrescrita.
+     Só `COTAÇÃO` e `ITEM` são colunas obrigatórias na planilha. Campo do JSON
+     que a planilha não tem (ex.: `VENDEDOR`) não é escrito no Excel nem
+     comparado, e continua como está no JSON. O resumo lista essas colunas.
    - `scripts/sync_excel/pedidos.py`: aba PEDIDOS ⇄ `PEDIDOS.json`. **Não tem
      cópia da regra**: importa o `cruzar_nf/sync_planilha_portal.py` instalado na
      pasta do serviço de NF (o mesmo que roda às 12:30, com a mesma foto).
