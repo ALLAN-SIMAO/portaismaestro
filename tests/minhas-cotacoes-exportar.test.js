@@ -1097,8 +1097,26 @@ test('Checkbox "Datasheet por linha" oculta o quadrado geral de Datasheet e exib
     Tela.alternarDatasheetPorLinha(k, true);
     const htmlMarcado = Tela.detalhe(cVale);
     assert.ok(!htmlMarcado.includes('id="drop-datasheet"'), 'Quando marcado, o quadrado geral do Datasheet deve sumir');
-    assert.ok(htmlMarcado.includes('id="drop-datasheet-item-0"'), 'Deve aparecer o quadrado de Datasheet no Item 1');
-    assert.ok(htmlMarcado.includes('id="drop-datasheet-item-1"'), 'Deve aparecer o quadrado de Datasheet no Item 2');
+    // 2a. Antes de salvar as informações, os quadrados por item ficam bloqueados
+    assert.ok(!htmlMarcado.includes('id="drop-datasheet-item-0"'), 'Sem salvar, o Datasheet do Item 1 não pode ser anexado');
+    assert.ok(htmlMarcado.includes('id="ds-item-bloqueado-0"'), 'Deve avisar que é preciso salvar antes');
+    assert.ok(htmlMarcado.includes('id="btn-salvar-itens-resp"'), 'Deve exibir o botão Salvar informações');
+    await Tela.receberArquivosResposta(k, 'datasheet-item', [{ name: 'cedo.pdf' }], 0);
+    assert.ok(!(Tela.dadosResposta(cVale).datasheetsPorItem[0] || []).length, 'Não aceita datasheet da linha antes de salvar');
+
+    // 2b. Salvar sem nenhum valor preenchido é recusado
+    assert.equal(Tela.salvarItensResposta(k), false, 'Sem valor/prazo não salva');
+    assert.ok(!Tela.detalhe(cVale).includes('id="drop-datasheet-item-0"'));
+
+    // 2c. Preenche e salva: aparece o quadrado de Datasheet em cada item e os campos travam
+    Tela.dadosResposta(cVale).itens[0].preco = '100,00';
+    Tela.dadosResposta(cVale).itens[0].prazo = '15';
+    assert.equal(Tela.salvarItensResposta(k), true);
+    const htmlSalvo = Tela.detalhe(cVale);
+    assert.ok(htmlSalvo.includes('id="drop-datasheet-item-0"'), 'Deve aparecer o quadrado de Datasheet no Item 1');
+    assert.ok(htmlSalvo.includes('id="drop-datasheet-item-1"'), 'Deve aparecer o quadrado de Datasheet no Item 2');
+    assert.ok(htmlSalvo.includes('readonly'), 'Depois de salvo os campos ficam travados');
+    assert.ok(htmlSalvo.includes('data-acao="editar-itens-resp"'), 'Deve permitir voltar a editar');
 
     // 3. Anexa datasheets diferentes para cada item
     await Tela.receberArquivosResposta(k, 'datasheet-item', [{ name: 'ds_bomba.pdf' }], 0);
@@ -1114,6 +1132,12 @@ test('Checkbox "Datasheet por linha" oculta o quadrado geral de Datasheet e exib
     const htmlComArquivos = Tela.detalhe(cVale);
     assert.ok(htmlComArquivos.includes('ds_bomba.pdf'), 'Deve listar o datasheet anexado no Item 1');
     assert.ok(htmlComArquivos.includes('ds_selo.pdf'), 'Deve listar o datasheet anexado no Item 2');
+
+    // 3b. Editar de novo bloqueia os quadrados, mas mantém os arquivos já anexados
+    Tela.editarItensResposta(k);
+    assert.ok(!Tela.detalhe(cVale).includes('id="drop-datasheet-item-0"'));
+    assert.equal(Tela.dadosResposta(cVale).datasheetsPorItem[0].length, 1);
+    Tela.salvarItensResposta(k);
 
     // 4. Se desmarcar a caixinha, volta ao funcionamento normal de antes
     Tela.alternarDatasheetPorLinha(k, false);

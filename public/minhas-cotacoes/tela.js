@@ -230,6 +230,7 @@
                 datasheets: [],
                 datasheetPorLinha: false,
                 datasheetsPorItem: {},
+                itensSalvos: false,   // "Datasheet por linha": o datasheet de cada item só entra depois de salvar os dados
                 itens: [],
                 enviando: false,
                 enviado: false,
@@ -254,6 +255,25 @@
                 icms: '',
             }));
         }
+        redesenhar();
+    }
+    // Datasheet por linha: primeiro preenche e salva os dados dos itens; só então cada linha recebe o seu datasheet.
+    function salvarItensResposta(k) {
+        const c = porId(k);
+        if (!c) return false;
+        const d = dadosResposta(c);
+        if (!d.itens.length) { toast('Arraste a Planilha Base primeiro para carregar os itens da resposta.'); return false; }
+        const temAlgumValor = d.itens.some(it => String(it.preco ?? '').trim() !== '' || String(it.prazo ?? '').trim() !== '');
+        if (!temAlgumValor) { toast('Preencha ao menos o Valor Unitário de Venda ou Prazo de um item antes de salvar.'); return false; }
+        d.itensSalvos = true;
+        redesenhar();
+        toast('Informações salvas. Agora anexe o Datasheet de cada item.');
+        return true;
+    }
+    function editarItensResposta(k) {
+        const c = porId(k);
+        if (!c) return;
+        dadosResposta(c).itensSalvos = false;
         redesenhar();
     }
     const lembrar = () => gravar(CHAVE, JSON.stringify(Object.fromEntries(LEMBRAR.map(k => [k, estado[k]]))));
@@ -503,11 +523,19 @@
                 </div>`).join('')}</div>`
             : '';
 
+        const salvos = Boolean(d.itensSalvos);
+        const travado = d.datasheetPorLinha && salvos ? ' readonly' : '';
+        const botaoSalvar = !d.datasheetPorLinha ? '' : (salvos
+            ? `<button type="button" class="button text small" data-acao="editar-itens-resp" data-id="${k}">Editar informações</button>`
+            : `<button type="button" class="button primary small" id="btn-salvar-itens-resp" data-acao="salvar-itens-resp" data-id="${k}">Salvar informações</button>`);
         const secaoItens = d.itens.length
             ? `<div class="pc-resp-itens-wrap" id="pc-resp-itens-preview">
                 <div class="pc-resp-itens-head">
                     <h4>Informações da Planilha Base <span class="nav-count">${d.itens.length} ${d.itens.length === 1 ? 'item' : 'itens'}</span></h4>
-                    <small>Confira os valores lidos da planilha ou edite qualquer campo abaixo antes de enviar.</small>
+                    <small>${d.datasheetPorLinha
+                        ? (salvos ? 'Informações salvas. Anexe o Datasheet de cada item e envie.' : 'Preencha e salve as informações dos itens para liberar o Datasheet de cada linha.')
+                        : 'Confira os valores lidos da planilha ou edite qualquer campo abaixo antes de enviar.'}</small>
+                    ${botaoSalvar}
                 </div>
                 <div class="pc-resp-itens-lista">
                     ${d.itens.map((it, idx) => {
@@ -522,26 +550,31 @@
                             <div class="pc-resp-campos-grid">
                                 <label class="pc-resp-campo">
                                     <span>Valor Unitário de Venda (R$)</span>
-                                    <input type="text" data-resp-campo="preco" data-id="${k}" data-idx="${idx}" value="${esc(it.preco)}" placeholder="0,00">
+                                    <input type="text" data-resp-campo="preco" data-id="${k}" data-idx="${idx}"${travado} value="${esc(it.preco)}" placeholder="0,00">
                                 </label>
                                 <label class="pc-resp-campo">
                                     <span>Prazo (Dias)</span>
-                                    <input type="text" inputmode="numeric" data-resp-campo="prazo" data-id="${k}" data-idx="${idx}" value="${esc(it.prazo)}" placeholder="Ex: 15">
+                                    <input type="text" inputmode="numeric" data-resp-campo="prazo" data-id="${k}" data-idx="${idx}"${travado} value="${esc(it.prazo)}" placeholder="Ex: 15">
                                 </label>
                                 <label class="pc-resp-campo">
                                     <span>NCM</span>
-                                    <input type="text" data-resp-campo="ncm" data-id="${k}" data-idx="${idx}" value="${esc(it.ncm || '')}" placeholder="Ex: 8413.70.90">
+                                    <input type="text" data-resp-campo="ncm" data-id="${k}" data-idx="${idx}"${travado} value="${esc(it.ncm || '')}" placeholder="Ex: 8413.70.90">
                                 </label>
                                 <label class="pc-resp-campo">
                                     <span>Origem</span>
-                                    <input type="text" data-resp-campo="origem" data-id="${k}" data-idx="${idx}" value="${esc(it.origem)}" placeholder="Ex: 0 ou Nacional">
+                                    <input type="text" data-resp-campo="origem" data-id="${k}" data-idx="${idx}"${travado} value="${esc(it.origem)}" placeholder="Ex: 0 ou Nacional">
                                 </label>
                                 <label class="pc-resp-campo">
                                     <span>ICMS (%)</span>
-                                    <input type="text" data-resp-campo="icms" data-id="${k}" data-idx="${idx}" value="${esc(it.icms)}" placeholder="Ex: 18">
+                                    <input type="text" data-resp-campo="icms" data-id="${k}" data-idx="${idx}"${travado} value="${esc(it.icms)}" placeholder="Ex: 18">
                                 </label>
                             </div>
-                            ${d.datasheetPorLinha ? `
+                            ${d.datasheetPorLinha && !salvos ? `
+                                <div class="pc-resp-item-ds pc-resp-item-ds-bloqueado" id="ds-item-bloqueado-${idx}">
+                                    <small>${icone('upload')} Salve as informações dos itens para anexar o Datasheet (Item ${idx + 1}).</small>
+                                </div>
+                            ` : ''}
+                            ${d.datasheetPorLinha && salvos ? `
                                 <div class="pc-resp-item-ds">
                                     <label class="pc-dropzone pc-dropzone-item ${dsItem.length ? 'preenchido' : ''}" id="drop-datasheet-item-${idx}" data-drop-tipo="datasheet-item" data-item-idx="${idx}" data-id="${k}">
                                         <input type="file" id="input-resp-datasheet-item-${idx}" data-resp-file="datasheet-item" data-item-idx="${idx}" data-id="${k}" accept=".pdf" multiple hidden>
@@ -1427,6 +1460,7 @@
                 const lido = await lerPlanilhaBaseResposta(arq, c);
                 d.itens = Array.isArray(lido && lido.itens) ? lido.itens : [];
                 d.planilhaArquivo = arq;
+                d.itensSalvos = false;
                 d.carregandoPlanilha = false;
                 d.enviado = false;
                 redesenhar();
@@ -1444,6 +1478,7 @@
             arquivos.forEach(f => d.datasheets.push(f));
             redesenhar();
         } else if (tipo === 'datasheet-item') {
+            if (!d.itensSalvos) { toast('Salve as informações dos itens antes de anexar o Datasheet de cada linha.'); return; }
             const idxNum = Number(itemIdx);
             if (!Number.isNaN(idxNum) && idxNum >= 0) {
                 if (!d.datasheetsPorItem) d.datasheetsPorItem = {};
@@ -1464,6 +1499,10 @@
         const temAlgumValor = d.itens.some(it => String(it.preco ?? '').trim() !== '' || String(it.prazo ?? '').trim() !== '');
         if (!temAlgumValor) {
             toast('Preencha ao menos o Valor Unitário de Venda ou Prazo de um item antes de enviar.');
+            return;
+        }
+        if (d.datasheetPorLinha && !d.itensSalvos) {
+            toast('Salve as informações dos itens (e anexe o Datasheet de cada linha) antes de enviar.');
             return;
         }
         const gerarDav = Boolean(d.gerarDavPlanilha);
@@ -1540,6 +1579,7 @@
             d.planilhaArquivo = null;
             d.planilhaErro = '';
             d.itens = [];
+            d.itensSalvos = false;
             redesenhar();
         },
         'remover-arq-resp': (el, c) => {
@@ -1558,6 +1598,8 @@
             redesenhar();
         },
         'enviar-resp-portal': (el, c) => enviarRespostaDoModal(c),
+        'salvar-itens-resp': (el, c) => salvarItensResposta(id(c)),
+        'editar-itens-resp': (el, c) => editarItensResposta(id(c)),
         'abrir-print': (el, c) => {
             const idx = Number(el.dataset.idx || 0);
             abrirVisualizadorPrint(c, idx);
@@ -1586,7 +1628,7 @@
         'exp-word': () => exportarLista('word'),
     };
     // ações sobre uma cotação que sumiu numa recarga do socket não fazem nada
-    const PRECISA_COTACAO = ['word', 'base', 'copiar', 'copiar-num', 'confirmar-resp', 'limpar-planilha-resp', 'remover-arq-resp', 'remover-arq-resp-item', 'enviar-resp-portal', 'abrir-print'];
+    const PRECISA_COTACAO = ['word', 'base', 'copiar', 'copiar-num', 'confirmar-resp', 'limpar-planilha-resp', 'remover-arq-resp', 'remover-arq-resp-item', 'enviar-resp-portal', 'salvar-itens-resp', 'editar-itens-resp', 'abrir-print'];
 
     document.addEventListener('click', e => {
         if (e.target && e.target.id === 'imagem-captcha-vendedor') {
@@ -1728,5 +1770,5 @@
     if (topo) { topo.innerHTML = nav(); carregarPortais(); }
     redesenhar();
 
-    window.Tela = { estado, davDe, bannerDav, receberStatusDav, filtradas, contagem, itens, numero, portalRobo, printsDe, erroDe, formatarErroCurto, bannerErroResposta, receberErroResposta, limparErroResposta, abrirVisualizadorPrint, fecharVisualizadorPrint, abrirPrintEmNovaAba, dadosResposta, alternarDatasheetPorLinha, receberArquivosResposta, enviarRespostaDoModal, receberPrintsEvento, receberCaptcha, fecharCaptcha, painelCaptchaGlobal, cartao, detalhe, dias, alvoExportacao, exportarLista, receber, receberOutros, falhou, conexao, toast, abrir, id };
+    window.Tela = { estado, davDe, bannerDav, receberStatusDav, filtradas, contagem, itens, numero, portalRobo, printsDe, erroDe, formatarErroCurto, bannerErroResposta, receberErroResposta, limparErroResposta, abrirVisualizadorPrint, fecharVisualizadorPrint, abrirPrintEmNovaAba, dadosResposta, alternarDatasheetPorLinha, salvarItensResposta, editarItensResposta, receberArquivosResposta, enviarRespostaDoModal, receberPrintsEvento, receberCaptcha, fecharCaptcha, painelCaptchaGlobal, cartao, detalhe, dias, alvoExportacao, exportarLista, receber, receberOutros, falhou, conexao, toast, abrir, id };
 })();
