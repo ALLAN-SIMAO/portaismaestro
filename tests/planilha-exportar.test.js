@@ -5,36 +5,31 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 const XLSX = require('./vendor/xlsx-0.20.3.mini.min.js');
 const ExcelJS = require('../public/vendor/exceljs-4.4.0.min.js');
+const { abrirPlanilha } = require('./planilha-tela');
 
+// Exporta o que a tabela da Planilha Vale mostra (window.filteredCotacoes / filteredPedidos), na aba aberta.
 function page() {
-    const elements = Object.fromEntries([
-        'view-cota', 'global-search', 'total-count', 'filtro-data-inicio',
-        'filtro-data-fim', 'filtro-ordem-vencimento', 'menu-filtro-periodo', 'btn-exportar-excel'
-    ].map(id => [id, { style: {}, value: '' }]));
     const downloads = [];
     const alerts = [];
     let blob;
-    const context = vm.createContext({
-        window: {}, console,
+    const botao = { style: {}, disabled: false };
+    const p = abrirPlanilha('planilha_vale.html', 'PlanilhaTabela.criar', {
         document: {
-            getElementById: id => elements[id], addEventListener() {}, body: { appendChild() {} },
+            body: { appendChild() {} },
             createElement() { return { remove() {}, click() {
                 downloads.push({ filename: this.download, buffer: blob.buffer, workbook: XLSX.read(blob.buffer, { type: 'buffer' }) });
             } }; }
         },
-        alert: message => alerts.push(message),
-        renderizarCotacoes() {}, renderizarPedidos() {},
-        passaFiltrosPedi: () => true,   // filtro das colunas de Pedidos fica no outro <script>
-        setTimeout, clearTimeout, setImmediate,
-        Blob: class { constructor(parts) { this.buffer = Buffer.from(parts[0]); } },
-        URL: { createObjectURL(value) { blob = value; return 'blob:test'; }, revokeObjectURL() {} }
+        globais: {
+            alert: message => alerts.push(message),
+            Blob: class { constructor(parts) { this.buffer = Buffer.from(parts[0]); } },
+            URL: { createObjectURL(value) { blob = value; return 'blob:test'; }, revokeObjectURL() {} }
+        },
+        antes(context) { context.document.getElementById('btn-exportar-excel'); Object.assign(context.document.getElementById('btn-exportar-excel'), botao); }
     });
+    const { context } = p;
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/vendor/exceljs-4.4.0.min.js'), 'utf8'), context);
     context.ExcelJS = context.window.ExcelJS;
-    const html = fs.readFileSync(path.join(__dirname, '../public/planilha_vale.html'), 'utf8');
-    const filterScript = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
-        .find(match => match[1].includes('function aplicarFiltroGlobal()'))[1];
-    vm.runInContext(filterScript, context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/planilha-exportar.js'), 'utf8'), context);
     context.window.dadosBanco = {
         cotacoes: [
@@ -45,42 +40,38 @@ function page() {
         ], pedidos: [{ PEDIDO: '000123', 'Nº NOTA FISCAL': '000456', VALOR: 123.45 }]
     };
     const rows = () => XLSX.utils.sheet_to_json(downloads.at(-1).workbook.Sheets['Cotações']);
-    return { context, elements, downloads, alerts, rows };
+    return { ...p, downloads, alerts, rows };
 }
 
 test('exporta XLSX real com período, vendedor e ambos juntos, mantendo a ordenação', async () => {
-    const { context, elements, rows, downloads } = page();
-    elements['filtro-ordem-vencimento'].value = '-1';
-    elements['filtro-data-inicio'].value = '2026-10-09';
-    elements['filtro-data-fim'].value = '2026-10-16';
-    context.aplicarFiltroPeriodo();
+    const { context, filtrar, coluna, rows, downloads } = page();
+    const venc = coluna('cota', 'Vencimento'), vend = coluna('cota', 'Vendedor');
+    const periodo = { sel: new Set(), de: '2026-10-09', ate: '2026-10-16' };
+    filtrar('cota', { filtros: { [venc]: periodo }, ordem: { col: venc, dir: -1 } });
     await context.exportarPlanilhaFiltrada();
     assert.deepEqual(rows().map(r => r['COTAÇÃO']), ['001', '003', '002']);
     assert.equal(Buffer.from(downloads[0].buffer.subarray(0, 2)).toString(), 'PK');
     assert.match(downloads[0].filename, /^maestro_cotacoes_\d{4}-\d{2}-\d{2}\.xlsx$/);
-    context.window.vendedoresUnicos = ['ANA', 'BIA'];
-    context.window.filtroVendedorAtivo.add('ANA');
-    context.aplicarFiltroGlobal();
+    filtrar('cota', { filtros: { [venc]: periodo, [vend]: { sel: new Set(['ANA']) } }, ordem: { col: venc, dir: -1 } });
     await context.exportarPlanilhaFiltrada();
     assert.deepEqual(rows().map(r => r['COTAÇÃO']), ['001', '002']);
-    context.limparFiltroPeriodo();
+    filtrar('cota', { filtros: { [vend]: { sel: new Set(['ANA']) } } });   // sem período e sem ordem
     await context.exportarPlanilhaFiltrada();
     assert.deepEqual(rows().map(r => r['COTAÇÃO']), ['001', '002', '004']);
-    elements['global-search'].value = '001';
-    context.aplicarFiltroGlobal();
+    filtrar('cota', {}, '001');
     await context.exportarPlanilhaFiltrada();
     assert.equal(rows().length, 1);
     assert.equal(rows()[0].ITEM, 'Descrição com acentuação\ne quebra de linha');
 });
 
 test('exporta todos os resultados além dos 50 da página e preserva textos como texto', async () => {
-    const { context, downloads, rows } = page();
+    const { context, filtrar, downloads, rows } = page();
     context.window.dadosBanco.cotacoes = Array.from({ length: 120 }, (_, i) => ({
         'COTAÇÃO': String(i).padStart(6, '0'),
         ITEM: i === 0 ? '=HYPERLINK("https://example.com")' : 'material',
         VALOR: i, ...(i === 119 ? { OBSERVAÇÃO: '@SUM(1,2)' } : {})
     }));
-    context.aplicarFiltroGlobal();
+    filtrar('cota');
     await context.exportarPlanilhaFiltrada();
     assert.equal(rows().length, 120);
     assert.equal(rows()[0]['COTAÇÃO'], '000000');
@@ -93,9 +84,10 @@ test('exporta todos os resultados além dos 50 da página e preserva textos como
 });
 
 test('aba Pedidos exporta pedidos com NF e números sem incluir cotações', async () => {
-    const { context, elements, downloads } = page();
-    context.aplicarFiltroGlobal();
-    elements['view-cota'].style.display = 'none';
+    const { context, filtrar, api, downloads } = page();
+    filtrar('cota');
+    api.trocar('pedi');
+    filtrar('pedi');
     await context.exportarPlanilhaFiltrada();
     const download = downloads[0];
     assert.deepEqual(download.workbook.SheetNames, ['Pedidos']);
@@ -107,11 +99,11 @@ test('aba Pedidos exporta pedidos com NF e números sem incluir cotações', asy
 });
 
 test('lista vazia ou biblioteca indisponível não gera arquivo e informa o usuário', async () => {
-    const { context, downloads, alerts } = page();
+    const { context, filtrar, downloads, alerts } = page();
     await context.exportarPlanilhaFiltrada();
     assert.equal(downloads.length, 0);
     assert.match(alerts[0], /Nenhum registro/);
-    context.aplicarFiltroGlobal();
+    filtrar('cota');
     context.ExcelJS = undefined;
     context.console = { error() {} };
     await context.exportarPlanilhaFiltrada();
@@ -121,8 +113,8 @@ test('lista vazia ou biblioteca indisponível não gera arquivo e informa o usu�
 });
 
 test('organiza e formata cabeçalhos, mantendo nomes variantes e campos extras', async () => {
-    const { context, downloads, elements } = page();
-    elements['view-cota'].style.display = 'none';
+    const { context, api, downloads } = page();
+    api.trocar('pedi');
     context.window.filteredPedidos = [{
         'EMAIL REQUSITAN': 'exemplo@example.com', 'VALOR ': 1500.50, 'REQUISITANTE ': 'ANA',
         PEDIDO: '000123', CIDADE: 'Vitória ES', FRETE: 'EXW', PRODUTO: 'Descrição\nem duas linhas',

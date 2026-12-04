@@ -159,24 +159,28 @@ test('gerenciador.py: possui guardas explícitas recusando qualquer origem anmyn
     assert.ok(gerenciadorPy.includes('A planilha ANMYNA não trabalha com pedidos'), 'Mensagem de recusa de pedidos anmyna deve existir');
 });
 
-test('planilha_anmyna.html: ordenacao decrescente prioriza as ultimas cotacoes registradas', () => {
-    // 1. Verifica seletores na interface
-    assert.ok(anmynaHtml.includes('id="filtro-ordenacao"'), 'Toolbar deve ter select filtro-ordenacao');
-    assert.ok(anmynaHtml.includes('value="registro-desc"'), 'Deve conter opcao registro-desc');
-    assert.ok(anmynaHtml.includes('Últimas Registradas (Decrescente)'), 'Opcao de ultimas registradas deve estar clara');
+test('planilha_anmyna.html: por padrão as ultimas cotacoes registradas vem primeiro', () => {
+    // A tabela (public/planilhas/tabela.js) inverte a ordem da planilha quando a aba pede ordemRegistro;
+    // o botão "Mais recentes primeiro" alterna, e ordenar por uma coluna (Vencimento, Cotação...) tem prioridade.
+    assert.ok(anmynaHtml.includes('id="pv-ordem"'), 'Toolbar deve ter o botão de ordem de registro');
+    assert.ok(anmynaHtml.includes('Mais recentes primeiro'), 'O botão diz a ordem atual');
+    assert.ok(anmynaHtml.includes('ordemRegistro: true'), 'As abas da Anmyna usam a ordem de registro');
 
-    // 2. Simula algoritmo de ordenação com base em índice de registro
-    const listaMock = [
-        { numero: 'COT-ANTIGA-1', data_venc: '30/12/2026', indice: 0 },
-        { numero: 'COT-ANTIGA-2', data_venc: '15/11/2026', indice: 1 },
-        { numero: 'COT-RECEM-REGISTRADA', data_venc: '05/11/2026', indice: 2 } // Vencimento anterior, mas registrada por último
-    ];
-
-    // Ordenação decrescente por registro (últimas registradas primeiro)
-    const ordenadasRegistroDesc = [...listaMock].sort((a, b) => (b.indice ?? 0) - (a.indice ?? 0));
-    assert.equal(ordenadasRegistroDesc[0].numero, 'COT-RECEM-REGISTRADA', 'A cotação recém registrada deve aparecer no topo em ordem decrescente');
-
-    // Se fosse por vencimento puro decrescente, COT-ANTIGA-1 ficaria no topo incorretamente
-    const ordenadasVencimentoPuro = [...listaMock].sort((a, b) => new Date(b.data_venc).getTime() - new Date(a.data_venc).getTime());
-    assert.notEqual(ordenadasVencimentoPuro[0].numero, 'COT-RECEM-REGISTRADA', 'Vencimento puro não atende à ordem de registro');
+    const { abrirPlanilha } = require('./planilha-tela');
+    const p = abrirPlanilha('planilha_anmyna.html', 'function processarDadosRecebidos');
+    p.context.processarDadosRecebidos({
+        'COTAÇÕES 2026': [
+            { 'NÚMERO DA COTAÇÃO': 'JANEIRO' },   // cabeçalho de mês: não é cotação
+            { 'NÚMERO DA COTAÇÃO': 'COT-ANTIGA-1', 'DATA DE VENCIMENTO': '12/30/2026', CLIENTE: 'A' },
+            { 'NÚMERO DA COTAÇÃO': 'COT-ANTIGA-2', 'DATA DE VENCIMENTO': '11/15/2026', CLIENTE: 'B' },
+            { 'NÚMERO DA COTAÇÃO': 'COT-RECEM-REGISTRADA', 'DATA DE VENCIMENTO': '11/05/2026', CLIENTE: 'C' }
+        ]
+    });
+    const numeros = estado => p.filtrar('COTAÇÕES 2026', estado).map(r => r.numero).join(',');
+    assert.equal(numeros({}), 'COT-RECEM-REGISTRADA,COT-ANTIGA-2,COT-ANTIGA-1');
+    assert.equal(vm.runInContext('registrosFiltrados[0].numero', p.context), 'COT-RECEM-REGISTRADA', 'editar e marcar usam o índice da lista da tela');
+    assert.equal(numeros({ recentes: false }), 'COT-ANTIGA-1,COT-ANTIGA-2,COT-RECEM-REGISTRADA');
+    const venc = p.coluna('COTAÇÕES 2026', 'Vencimento');
+    assert.equal(numeros({ ordem: { col: venc, dir: -1 } }), 'COT-ANTIGA-1,COT-ANTIGA-2,COT-RECEM-REGISTRADA');
+    assert.equal(vm.runInContext('abaAtiva', p.context), 'COTAÇÕES 2026', 'a aba aberta vale para registrar e editar');
 });

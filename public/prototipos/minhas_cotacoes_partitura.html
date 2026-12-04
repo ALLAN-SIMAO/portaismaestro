@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo | Minhas cotações: agenda</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root {
+    --noite: #15121c;
+    --noite-2: #1b1724;
+    --linha: #2b2535;
+    --marfim: #efe9df;
+    --cinza: #9b92a8;
+    --apagado: #6d6579;
+    --hoje: #f0715a;
+    --semana: #d6a84e;
+    --adiante: #8fa3d9;
+    --feita: #7fbf9a;
+    --serif: 'Young Serif', Georgia, serif;
+    --sans: 'Schibsted Grotesk', 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--noite); color: var(--marfim); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--semana); outline-offset: 3px; border-radius: 4px; }
+
+/* menu lateral (só para dar contexto; é o mesmo menu de hoje, recolorido) */
+.lado { border-right: 1px solid var(--linha); padding: 22px 14px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 2px; font-size: 15px; padding: 0 8px 22px; }
+.marca i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--marfim); display: inline-block; }
+.lado small { color: var(--apagado); font-size: 12px; padding: 14px 8px 6px; }
+.lado a { color: var(--cinza); text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; }
+.lado a:hover { color: var(--marfim); background: var(--noite-2); }
+.lado a.atual { color: var(--marfim); background: var(--noite-2); }
+.perfil { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid var(--linha); font-size: 13px; }
+.perfil span { width: 32px; height: 32px; border-radius: 50%; background: var(--noite-2); display: grid; place-items: center; font-size: 11.5px; font-weight: 700; }
+.perfil em { display: block; font-style: normal; font-size: 11.5px; color: var(--feita); }
+
+main { padding: 44px 56px 80px; max-width: 1240px; }
+
+/* abertura: a frase diz o que importa hoje */
+.data { color: var(--cinza); font-size: 13px; }
+h1 { font-family: var(--serif); font-weight: 400; font-size: 46px; line-height: 1.12; letter-spacing: -.5px; margin: 10px 0 0; }
+h1 span { display: block; }
+h1 .n-hoje { color: var(--hoje); }
+h1 .n-semana { color: var(--semana); }
+.resumo { color: var(--cinza); margin: 14px 0 0; font-size: 14px; }
+.resumo b { color: var(--marfim); font-weight: 600; }
+
+/* pauta: os próximos 14 dias numa linha, uma bolinha por cotação */
+.pauta { margin: 40px 0 34px; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); position: relative; }
+.pauta::before { content: ""; position: absolute; left: 0; right: 0; bottom: 30px; height: 1px; background: var(--linha); }
+.dia { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 2px; position: relative; border-radius: 8px; }
+.dia .pontos { display: flex; flex-direction: column-reverse; gap: 4px; min-height: 64px; justify-content: flex-start; padding-bottom: 10px; }
+.dia .pontos i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); }
+.dia .pontos i.feita { background: transparent; box-shadow: inset 0 0 0 2px var(--feita); }
+.dia b { font-size: 12px; font-weight: 600; color: var(--cinza); font-variant-numeric: tabular-nums; }
+.dia.hoje b { color: var(--hoje); }
+.dia:hover b, .dia[aria-pressed="true"] b { color: var(--marfim); }
+.dia[aria-pressed="true"]::after { content: ""; position: absolute; bottom: -6px; width: 18px; height: 2px; background: var(--marfim); border-radius: 2px; }
+.dia.fds b { color: var(--apagado); }
+
+/* busca e filtros: linha só com sublinhado, sem caixas */
+.ferramentas { display: flex; align-items: center; gap: 26px; padding-bottom: 14px; border-bottom: 1px solid var(--linha); flex-wrap: wrap; }
+.busca { flex: 1 1 300px; display: flex; align-items: center; gap: 10px; color: var(--cinza); }
+.busca input { flex: 1; background: transparent; border: 0; outline: 0; font-size: 15px; color: var(--marfim); padding: 6px 0; }
+.busca input::placeholder { color: var(--apagado); }
+.busca svg { width: 18px; height: 18px; flex: none; }
+.filtro { color: var(--cinza); font-size: 13.5px; display: inline-flex; gap: 6px; align-items: center; }
+.filtro:hover { color: var(--marfim); }
+.filtro::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.exportar { background: var(--semana); color: #1a140a; font-weight: 600; font-size: 13.5px; padding: 9px 16px; border-radius: 99px; }
+.exportar:hover { background: #e2b65c; }
+.exportar small { font-weight: 500; opacity: .7; margin-left: 4px; }
+
+/* agenda: dia à esquerda, cotações à direita, separadas só por linhas finas */
+.bloco { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 28px; padding: 26px 0 8px; border-bottom: 1px solid var(--linha); }
+.quando { position: sticky; top: 20px; align-self: start; }
+.quando h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.1; margin: 0; color: var(--c); }
+.quando p { margin: 4px 0 0; color: var(--cinza); font-size: 12.5px; }
+.linhas { border-left: 2px solid var(--c); }
+.cot { display: grid; grid-template-columns: 140px minmax(0, 1fr) 84px 150px 132px; gap: 20px; align-items: baseline; padding: 14px 0 14px 20px; border-top: 1px solid var(--linha); cursor: pointer; position: relative; }
+.cot:first-child { border-top: 0; padding-top: 2px; }
+.cot:hover { background: linear-gradient(90deg, var(--noite-2), transparent 90%); }
+.cot .num { font-size: 17px; font-weight: 700; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
+.cot .prod b { display: block; font-weight: 500; font-size: 14.5px; line-height: 1.4; }
+.cot .prod small { color: var(--cinza); font-size: 12.5px; }
+.cot .qtd { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--marfim); }
+.cot .lugar { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cot .acoes { display: flex; gap: 14px; justify-content: flex-end; opacity: 0; transition: opacity .12s; }
+.cot:hover .acoes, .cot:focus-within .acoes { opacity: 1; }
+.cot .acoes button { font-size: 12.5px; color: var(--cinza); }
+.cot .acoes button:hover { color: var(--marfim); text-decoration: underline; text-underline-offset: 3px; }
+.cot .hora { display: block; font-size: 12px; font-weight: 600; color: var(--hoje); margin-top: 2px; }
+.cot.feita .num, .cot.feita .prod b { color: var(--apagado); }
+.cot.feita .num::after { content: "respondida"; display: block; font-size: 11.5px; font-weight: 600; color: var(--feita); letter-spacing: 0; }
+
+.atalhos { margin-top: 30px; color: var(--apagado); font-size: 12px; display: flex; gap: 20px; }
+.atalhos kbd { font-family: inherit; border: 1px solid var(--linha); border-radius: 4px; padding: 0 5px; color: var(--cinza); }
+
+@media (max-width: 1100px) {
+    .cot { grid-template-columns: 120px minmax(0, 1fr) 70px; }
+    .cot .lugar, .cot .acoes { display: none; }
+}
+@media (max-width: 800px) {
+    body { grid-template-columns: 1fr; }
+    .lado { display: none; }
+    main { padding: 28px 18px 60px; }
+    h1 { font-size: 34px; }
+    .bloco { grid-template-columns: 1fr; gap: 12px; }
+    .quando { position: static; }
+    .pauta .dia .pontos i { width: 8px; height: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<aside class="lado">
+    <div class="marca"><i></i>MAESTRO</div>
+    <small>Ações</small>
+    <a href="#">Gerar DAV</a>
+    <a href="#">Atualizar</a>
+    <small>Navegar</small>
+    <a href="#" class="atual">Minhas cotações</a>
+    <a href="#">Planilhas</a>
+    <a href="#">Portais</a>
+    <a href="#">Cotabot</a>
+    <a href="#">Estatísticas</a>
+    <div class="perfil"><span>MI</span><div>MICHELI<em>ao vivo</em></div></div>
+</aside>
+
+<main>
+    <div class="data" id="data"></div>
+    <h1 id="frase"></h1>
+    <p class="resumo" id="resumo"></p>
+
+    <div class="pauta" id="pauta" aria-label="Vencimentos nos próximos 14 dias"></div>
+
+    <div class="ferramentas">
+        <label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Buscar cotação, produto, código, marca ou cidade"></label>
+        <button type="button" class="filtro">Localidade</button>
+        <button type="button" class="filtro">Marca</button>
+        <button type="button" class="filtro">Prioridade</button>
+        <button type="button" class="exportar">Exportar <small id="nexp"></small></button>
+    </div>
+
+    <div id="agenda"></div>
+    <div class="atalhos"><span><kbd>/</kbd> buscar</span><span><kbd>←</kbd> <kbd>→</kbd> cotação anterior e próxima</span><span><kbd>Esc</kbd> fechar</span></div>
+</main>
+
+<script>
+const COT = [
+    { n: '171-438226', nome: 'SUPORTE P CAMERA', extra: 'AXIS · +1 produto', qtd: '2 itens', loc: 'Anchieta - ES', d: 0, hora: 'até 11h' },
+    { n: '22789700', nome: 'Drone multirotor Quadricoptero c/camera 1080p; Fabr: DJI//MATRICE 400', qtd: '1 UND', loc: 'Mariana - MG', d: 2 },
+    { n: '22801154', nome: 'Cabo de rede CAT6 caixa 305m', extra: 'Furukawa', qtd: '4 CX', loc: 'Itabira - MG', d: 2, feita: true },
+    { n: '22794723', nome: 'Bateria recarregavel; Fabr: DJI/TB100', qtd: '3 UND', loc: 'Mariana - MG', d: 5 },
+    { n: '237-2025', nome: 'KIT DIDATICO LEGO SPIKE PRIME SET 45678', qtd: '2', loc: 'Sem localidade', d: 10 },
+    { n: '171-529226', nome: 'Sensor Multigás SNIFFER 4D NANO 2+', extra: 'Soarability', qtd: '1 UND', loc: 'Anchieta - ES', d: 30 },
+];
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+const dia = d => { const x = new Date(hoje); x.setDate(x.getDate() + d); return x; };
+const fmt = (x, o) => x.toLocaleDateString('pt-BR', o);
+const cor = d => d === 0 ? 'var(--hoje)' : d <= 7 ? 'var(--semana)' : 'var(--adiante)';
+
+document.getElementById('data').textContent = fmt(hoje, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+const pend = COT.filter(c => !c.feita);
+const nHoje = pend.filter(c => c.d === 0).length, nSem = pend.filter(c => c.d >= 1 && c.d <= 7).length;
+const plural = (n, um, varios) => n === 1 ? um : varios;
+document.getElementById('frase').innerHTML = nHoje
+    ? `<span class="n-hoje">${nHoje} ${plural(nHoje, 'cotação vence', 'cotações vencem')} hoje.</span> <span class="n-semana">${nSem} até o fim da semana.</span>`
+    : `Nada vence hoje. <span class="n-semana">${nSem} até o fim da semana.</span>`;
+const feitas = COT.filter(c => c.feita).length;
+document.getElementById('resumo').innerHTML = `<b>${COT.length}</b> na sua fila, <b>${feitas}</b> já ${plural(feitas, 'respondida', 'respondidas')}.`;
+document.getElementById('nexp').textContent = pend.length;
+
+// pauta de 14 dias
+document.getElementById('pauta').innerHTML = Array.from({ length: 14 }, (_, d) => {
+    const x = dia(d), doDia = COT.filter(c => c.d === d), fds = [0, 6].includes(x.getDay());
+    const rot = d === 0 ? 'Hoje' : fmt(x, { day: '2-digit', month: '2-digit' });
+    return `<button type="button" class="dia ${d === 0 ? 'hoje' : ''} ${fds ? 'fds' : ''}" aria-pressed="false" title="${rot}: ${doDia.length} cotação(ões)">
+        <span class="pontos">${doDia.map(c => `<i class="${c.feita ? 'feita' : ''}" style="--c:${cor(d)}"></i>`).join('')}</span><b>${rot}</b></button>`;
+}).join('');
+document.getElementById('pauta').addEventListener('click', e => {
+    const b = e.target.closest('.dia'); if (!b) return;
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    document.querySelectorAll('.dia').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    b.setAttribute('aria-pressed', String(on));
+});
+
+// agenda por dia
+const dias = [...new Set(COT.map(c => c.d))].sort((a, b) => a - b);
+document.getElementById('agenda').innerHTML = dias.map(d => {
+    const x = dia(d), semana = fmt(x, { weekday: 'long' }).replace(/-feira$/, '').replace(/^./, c => c.toUpperCase());
+    const titulo = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d <= 6 ? semana : fmt(x, { day: '2-digit', month: '2-digit' });
+    const sub = d === 0 ? 'responda primeiro' : d <= 6 ? `${fmt(x, { day: '2-digit', month: '2-digit' })}, em ${d} dias` : `${semana}, em ${d} dias`;
+    return `<section class="bloco" style="--c:${cor(d)}">
+        <div class="quando"><h2>${titulo}</h2><p>${sub}</p></div>
+        <div class="linhas">${COT.filter(c => c.d === d).map(c => `
+            <article class="cot ${c.feita ? 'feita' : ''}" tabindex="0" aria-label="Cotação ${esc(c.n)}">
+                <div class="num">${esc(c.n)}${c.hora && !c.feita ? `<span class="hora">${esc(c.hora)}</span>` : ''}</div>
+                <div class="prod"><b>${esc(c.nome)}</b>${c.extra ? `<small>${esc(c.extra)}</small>` : ''}</div>
+                <div class="qtd">${esc(c.qtd)}</div>
+                <div class="lugar">${esc(c.loc)}</div>
+                <div class="acoes"><button type="button">Copiar itens</button><button type="button">Exportar</button></div>
+            </article>`).join('')}</div>
+    </section>`;
+}).join('');
+</script>
+</body>
+</html>

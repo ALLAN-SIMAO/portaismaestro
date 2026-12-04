@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo | Minhas cotações: 3 direções</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; font-size: 13px; -webkit-font-smoothing: antialiased; }
+button { font: inherit; cursor: pointer; }
+.num { font-family: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif; font-weight: 600; }
+
+/* barra de troca entre as direções (só do protótipo) */
+.troca { position: sticky; top: 0; z-index: 10; display: flex; gap: 6px; align-items: center; padding: 10px 24px; background: #0a0f16; border-bottom: 1px solid #222d3b; color: #b8c5d4; }
+.troca span { margin-right: 8px; font-size: 12px; }
+.troca button { border: 1px solid #2c3a4d; background: #141c27; color: #d6e0ec; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; }
+.troca button[aria-pressed="true"] { background: #2f6fd0; border-color: #3d7fe0; color: #fff; }
+.troca small { margin-left: auto; color: #6c7d92; font-size: 11.5px; }
+.tela { display: none; min-height: calc(100vh - 51px); padding: 28px 32px 48px; }
+.tela.ativa { display: block; }
+.miolo { max-width: 1280px; margin: 0 auto; }
+
+/* ===================== A: claro e limpo ===================== */
+#a { background: #f3f5f8; color: #172033; }
+#a h1 { font-size: 30px; font-weight: 600; letter-spacing: -.4px; margin: 0; }
+#a .sub { color: #5b6b80; margin: 6px 0 22px; font-size: 13.5px; }
+#a .sub b { color: #c43c3c; }
+#a .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+#a .kpi { background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 1px 2px #10182810, 0 6px 16px #1018280a; text-align: left; border: 0; display: flex; align-items: center; gap: 16px; }
+#a .kpi .num { font-size: 40px; line-height: 1; color: #b7c0cc; min-width: 44px; }
+#a .kpi.tem .num { color: var(--c); }
+#a .kpi b { display: block; font-size: 13.5px; font-weight: 600; }
+#a .kpi em { font-style: normal; color: #6b7a8e; font-size: 12px; }
+#a .busca { display: flex; gap: 10px; margin-bottom: 24px; }
+#a .busca input { flex: 1; height: 44px; border: 1px solid #dde3ea; border-radius: 11px; padding: 0 14px; font: inherit; font-size: 14px; background: #fff; }
+#a .busca button { height: 44px; border: 1px solid #dde3ea; background: #fff; border-radius: 11px; padding: 0 16px; color: #33425a; font-weight: 500; }
+#a .busca .pri { background: #2f6fd0; border-color: #2f6fd0; color: #fff; }
+#a .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+#a .col-h { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 12px; }
+#a .col-h h2 { margin: 0; font-size: 15px; font-weight: 600; }
+#a .col-h p { margin: 0; color: #7a889a; font-size: 12px; flex: 1; }
+#a .col-h .cont { background: var(--c); color: #fff; border-radius: 99px; font-size: 11.5px; font-weight: 600; padding: 1px 9px; }
+#a .cards { display: flex; flex-direction: column; gap: 12px; }
+#a .card { background: #fff; border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 1px 2px #10182810, 0 6px 16px #1018280a; transition: box-shadow .15s; }
+#a .card:hover { box-shadow: 0 1px 2px #10182814, 0 10px 24px #10182814; }
+#a .card .topo { display: flex; justify-content: space-between; align-items: center; }
+#a .card .numc { font-size: 22px; color: #0f1a2c; }
+#a .prazo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 11%, #fff); border-radius: 99px; padding: 3px 10px; }
+#a .prazo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+#a .nome { font-size: 14px; font-weight: 500; margin: 10px 0 10px; line-height: 1.45; }
+#a .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+#a .chip { font-size: 11.5px; background: #eef2f6; color: #3d4c61; border-radius: 6px; padding: 2px 8px; }
+#a .pe { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef1f5; color: #6b7a8e; font-size: 12px; }
+#a .pe button { border: 0; background: none; color: #2f6fd0; font-weight: 500; font-size: 12px; }
+#a .feita { opacity: .55; }
+
+/* ===================== B: lista compacta ===================== */
+#b { background: #0d131b; color: #e6edf5; }
+#b h1 { font-size: 26px; font-weight: 600; margin: 0; }
+#b .topo { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+#b .resumo { display: flex; gap: 22px; color: #8fa0b5; font-size: 12.5px; }
+#b .resumo b { font-family: 'IBM Plex Sans Condensed', sans-serif; font-size: 22px; color: var(--c); margin-right: 6px; vertical-align: -2px; }
+#b .resumo .zero b { color: #46566b; }
+#b .busca { display: flex; gap: 8px; margin-bottom: 18px; }
+#b .busca input { flex: 1; height: 40px; background: #151e2a; border: 1px solid #233041; border-radius: 9px; color: #e6edf5; padding: 0 12px; font: inherit; }
+#b .busca button { height: 40px; background: #151e2a; border: 1px solid #233041; color: #c9d5e3; border-radius: 9px; padding: 0 14px; }
+#b .busca .pri { background: #2f6fd0; border-color: #3d7fe0; color: #fff; }
+#b .lista { background: #121a25; border: 1px solid #1f2b3a; border-radius: 12px; overflow: hidden; }
+#b .grupo { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #0f1620; border-top: 1px solid #1f2b3a; font-size: 12px; color: #8fa0b5; }
+#b .grupo:first-child { border-top: 0; }
+#b .grupo b { color: var(--c); font-weight: 600; font-size: 12.5px; }
+#b .grupo i { font-style: normal; margin-left: auto; font-family: 'IBM Plex Sans Condensed', sans-serif; font-size: 14px; color: var(--c); }
+#b .linha { display: grid; grid-template-columns: 20px 24px 130px minmax(0, 1fr) 90px 150px 110px 96px; gap: 14px; align-items: center; padding: 11px 16px; border-top: 1px solid #1a2431; cursor: pointer; }
+#b .linha:hover { background: #172131; }
+#b .linha input { accent-color: #6aa7e8; }
+#b .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--c); justify-self: center; }
+#b .numl { font-size: 17px; color: #fff; }
+#b .prod { overflow: hidden; }
+#b .prod b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#b .prod small { color: #6c7d92; font-size: 11.5px; }
+#b .qtd { font-family: 'IBM Plex Sans Condensed', sans-serif; font-weight: 600; color: #cfdbe8; }
+#b .loc { color: #8fa0b5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#b .pz { color: var(--c); font-weight: 600; font-size: 12px; }
+#b .acao { border: 1px solid #2c3b4f; background: transparent; color: #c9d5e3; border-radius: 7px; padding: 5px 10px; font-size: 11.5px; opacity: 0; }
+#b .linha:hover .acao { opacity: 1; }
+#b .feita { opacity: .5; }
+#b .cab { display: grid; grid-template-columns: 20px 24px 130px minmax(0, 1fr) 90px 150px 110px 96px; gap: 14px; padding: 0 16px 8px; color: #6c7d92; font-size: 11.5px; }
+
+/* ===================== C: escuro mais colorido ===================== */
+#c { background: radial-gradient(1200px 500px at 10% -10%, #1b2a44 0%, transparent 60%), #0e1420; color: #eef3fa; }
+#c h1 { font-size: 34px; font-weight: 700; letter-spacing: -.6px; margin: 0; }
+#c .sub { color: #9db0c8; margin: 6px 0 24px; font-size: 13.5px; }
+#c .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+#c .kpi { border-radius: 18px; padding: 20px 22px; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, #121a28), #121a28 70%); text-align: left; color: inherit; }
+#c .kpi .num { font-size: 48px; line-height: 1; display: block; color: var(--c); }
+#c .kpi.zero { filter: saturate(.25); opacity: .75; }
+#c .kpi b { display: block; margin-top: 8px; font-size: 13.5px; font-weight: 600; }
+#c .kpi em { font-style: normal; font-size: 12px; color: #9db0c8; }
+#c .busca { display: flex; gap: 10px; margin-bottom: 24px; }
+#c .busca input { flex: 1; height: 48px; border-radius: 14px; border: 1px solid #2a3a55; background: #141d2d; color: #eef3fa; padding: 0 16px; font: inherit; font-size: 14px; }
+#c .busca button { height: 48px; border-radius: 14px; border: 1px solid #2a3a55; background: #141d2d; color: #d4e0f0; padding: 0 16px; }
+#c .busca .pri { background: linear-gradient(180deg, #4a8cf0, #2f6fd0); border: 0; color: #fff; font-weight: 600; }
+#c .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+#c .col-h { display: flex; align-items: center; gap: 10px; margin: 0 4px 14px; }
+#c .col-h h2 { margin: 0; font-size: 16px; font-weight: 700; }
+#c .col-h p { margin: 0; color: #8597ae; font-size: 12px; flex: 1; }
+#c .col-h .cont { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); font-weight: 700; font-size: 12.5px; }
+#c .cards { display: flex; flex-direction: column; gap: 14px; }
+#c .card { border-radius: 18px; padding: 18px 18px 14px; background: linear-gradient(170deg, color-mix(in srgb, var(--c) 16%, #141c2b), #141c2b 65%); border: 1px solid color-mix(in srgb, var(--c) 28%, #223047); }
+#c .card:hover { border-color: color-mix(in srgb, var(--c) 60%, #223047); }
+#c .numc { font-size: 26px; color: #fff; }
+#c .prazo { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; color: #0e1420; background: var(--c); border-radius: 7px; padding: 2px 9px; }
+#c .nome { font-size: 14.5px; font-weight: 500; margin: 12px 0 12px; line-height: 1.45; }
+#c .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+#c .chip { font-size: 11.5px; background: #ffffff10; color: #d4e0f0; border-radius: 8px; padding: 3px 9px; }
+#c .pe { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: #8fa2bb; font-size: 12px; }
+#c .pe button { border: 0; background: #ffffff12; color: #eef3fa; border-radius: 9px; padding: 6px 12px; font-size: 12px; }
+#c .feita { filter: grayscale(.8); opacity: .55; }
+
+@media (max-width: 900px) {
+  #a .board, #c .board, #a .kpis, #c .kpis { grid-template-columns: 1fr; }
+  #b .linha, #b .cab { grid-template-columns: 20px 24px 100px minmax(0, 1fr) 80px; }
+  #b .linha > :nth-child(n+6), #b .cab > :nth-child(n+6) { display: none; }
+  .tela { padding: 20px 16px 40px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+:focus-visible { outline: 2px solid #6aa7e8; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<nav class="troca" aria-label="Trocar direção">
+  <span>Direção:</span>
+  <button type="button" data-t="a" aria-pressed="true">1 · Claro e limpo</button>
+  <button type="button" data-t="b" aria-pressed="false">2 · Lista compacta</button>
+  <button type="button" data-t="c" aria-pressed="false">3 · Escuro mais colorido</button>
+  <small>Teclas 1, 2 e 3 trocam. Dados de exemplo.</small>
+</nav>
+<section class="tela ativa" id="a"></section>
+<section class="tela" id="b"></section>
+<section class="tela" id="c"></section>
+
+<script>
+const COT = [
+  { n: '171-438226', nome: 'SUPORTE P CAMERA', qtd: '2 itens', marca: 'AXIS', mais: 1, loc: 'ANCHIETA - ES', d: 0, txt: 'Hoje, até 11h' },
+  { n: '22789700', nome: 'Drone multirotor Quadricoptero c/camera 1080p ; Fabr: DJI//MATRICE 400', qtd: '1 UND', loc: 'Mariana-MG', d: 2, txt: 'Em 2 dias' },
+  { n: '22794723', nome: 'Bateria recarregavel; Fabr: DJI/TB100', qtd: '3 UND', loc: 'Mariana-MG', d: 5, txt: 'Em 5 dias' },
+  { n: '22801154', nome: 'Cabo de rede CAT6 caixa 305m', qtd: '4 CX', marca: 'Furukawa', loc: 'Itabira - MG', d: 5, txt: 'Em 5 dias', feita: true },
+  { n: '237-2025', nome: 'KIT DIDATICO LEGO SPIKE PRIME SET 45678', qtd: '2', loc: 'Sem localidade', d: 10, txt: 'Em 10 dias' },
+  { n: '171-529226', nome: 'Sensor Multigás SNIFFER 4D NANO 2+', qtd: '1 UND', marca: 'Soarability', loc: 'Anchieta - ES', d: 30, txt: 'Em 30 dias' },
+];
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const grupos = cores => [
+  { t: 'Vence hoje', s: 'responda primeiro', c: cores[0], l: COT.filter(x => x.d === 0) },
+  { t: 'Esta semana', s: 'de amanhã a 7 dias', c: cores[1], l: COT.filter(x => x.d >= 1 && x.d <= 7) },
+  { t: 'Mais adiante', s: 'depois de 7 dias', c: cores[2], l: COT.filter(x => x.d > 7) },
+];
+const kpis = [['Vencem hoje', 1, '1 sem resposta'], ['Vencem amanhã', 0, 'nenhuma'], ['Próximos 7 dias', 3, 'de amanhã a 7 dias']];
+const chips = x => `<span class="chip">${esc(x.qtd)}</span>${x.marca ? `<span class="chip">${esc(x.marca)}</span>` : ''}${x.mais ? `<span class="chip">+${x.mais} produto</span>` : ''}`;
+
+function cartoes(id, cores, comCab) {
+  const g = grupos(cores);
+  return `<div class="board">${g.map(col => `<div style="--c:${col.c}">
+      <div class="col-h"><h2>${col.t}</h2><p>${col.s}</p><span class="cont">${col.l.length}</span></div>
+      <div class="cards">${col.l.map(x => `<article class="card ${x.feita ? 'feita' : ''}" ${x.feita ? 'style="--c:#2e9e6e"' : ''} tabindex="0">
+          <div class="topo"><span class="num numc">${esc(x.n)}</span></div>
+          <span class="prazo">${x.feita ? 'Respondida' : esc(x.txt)}</span>
+          <div class="nome">${esc(x.nome)}</div>
+          <div class="chips">${chips(x)}</div>
+          <div class="pe"><span>${esc(x.loc)}</span><button type="button">Copiar itens</button></div>
+        </article>`).join('')}</div></div>`).join('')}</div>`;
+}
+
+// 1: claro
+document.getElementById('a').innerHTML = `<div class="miolo">
+  <h1>Minhas cotações</h1><p class="sub">Comece por <b>Vence hoje</b>. Clique num cartão para ver os produtos e exportar.</p>
+  <div class="kpis">${kpis.map(([r, v, p], i) => `<button type="button" class="kpi ${v ? 'tem' : ''}" style="--c:${['#d64545', '#c98a12', '#2f6fd0'][i]}"><span class="num">${v}</span><span><b>${r}</b><em>${p}</em></span></button>`).join('')}</div>
+  <div class="busca"><input placeholder="Buscar cotação, produto, código, marca ou cidade"><button type="button">Vencimento</button><button type="button">Localidade</button><button type="button">Marca</button><button type="button" class="pri">Exportar</button></div>
+  ${cartoes('a', ['#d64545', '#c98a12', '#2f6fd0'])}</div>`;
+
+// 2: lista
+const gb = grupos(['#f27b7b', '#e9b85c', '#6ea8f5']);
+document.getElementById('b').innerHTML = `<div class="miolo">
+  <div class="topo"><h1>Minhas cotações</h1><div class="resumo">${kpis.map(([r, v], i) => `<span class="${v ? '' : 'zero'}" style="--c:${['#f27b7b', '#e9b85c', '#6ea8f5'][i]}"><b>${v}</b>${r.toLowerCase()}</span>`).join('')}</div></div>
+  <div class="busca"><input placeholder="Buscar cotação, produto, código, marca ou cidade"><button type="button">Vencimento</button><button type="button">Localidade</button><button type="button">Marca</button><button type="button" class="pri">Exportar</button></div>
+  <div class="cab"><span></span><span></span><span>Cotação</span><span>Produto</span><span>Qtd</span><span>Local</span><span>Prazo</span><span></span></div>
+  <div class="lista">${gb.map(g => `<div class="grupo" style="--c:${g.c}"><b>${g.t}</b>${g.s}<i>${g.l.length}</i></div>${g.l.map(x => `
+    <div class="linha ${x.feita ? 'feita' : ''}" style="--c:${x.feita ? '#4fcf9c' : g.c}" tabindex="0">
+      <input type="checkbox" aria-label="Selecionar ${esc(x.n)}"><span class="ponto"></span><span class="num numl">${esc(x.n)}</span>
+      <span class="prod"><b>${esc(x.nome)}</b><small>${x.marca ? esc(x.marca) : ''}${x.mais ? ` · +${x.mais} produto` : ''}</small></span>
+      <span class="qtd">${esc(x.qtd)}</span><span class="loc">${esc(x.loc)}</span><span class="pz">${x.feita ? 'Respondida' : esc(x.txt)}</span>
+      <button type="button" class="acao">Copiar itens</button>
+    </div>`).join('')}`).join('')}</div></div>`;
+
+// 3: escuro colorido
+document.getElementById('c').innerHTML = `<div class="miolo">
+  <h1>Minhas cotações</h1><p class="sub">Comece por Vence hoje. Clique num cartão para ver os produtos e exportar.</p>
+  <div class="kpis">${kpis.map(([r, v, p], i) => `<button type="button" class="kpi ${v ? '' : 'zero'}" style="--c:${['#ff8a8a', '#f5c35e', '#78b0ff'][i]}"><span class="num">${v}</span><b>${r}</b><em>${p}</em></button>`).join('')}</div>
+  <div class="busca"><input placeholder="Buscar cotação, produto, código, marca ou cidade"><button type="button">Vencimento</button><button type="button">Localidade</button><button type="button">Marca</button><button type="button" class="pri">Exportar</button></div>
+  ${cartoes('c', ['#ff8a8a', '#f5c35e', '#78b0ff'])}</div>`;
+
+function trocar(t) {
+  document.querySelectorAll('.tela').forEach(s => s.classList.toggle('ativa', s.id === t));
+  document.querySelectorAll('.troca button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+}
+document.querySelector('.troca').addEventListener('click', e => { const b = e.target.closest('button'); if (b) trocar(b.dataset.t); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const t = { 1: 'a', 2: 'b', 3: 'c' }[e.key]; if (t) trocar(t); });
+</script>
+</body>
+</html>

@@ -464,198 +464,62 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-comum/menu-lateral-portal.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="planilhas/visual.css">
 </head>
 
 <body>
 
-    <!-- Top Navbar -->
-    <nav class="top-navbar">
-        
-        <div class="nav-tabs">
-            <button class="tab-btn active" id="tab-cota" onclick="mudarTabBanco('cota')"><i class="fa-solid fa-file-lines"></i> Cotações</button>
-            <button class="tab-btn" id="tab-pedi" onclick="mudarTabBanco('pedi')"><i class="fa-solid fa-cart-shopping"></i> Pedidos</button>
+    <div id="pv">
+      <main class="pv-miolo">
+        <div class="pv-topo">
+            <div><small>Planilha dos estagiários, sincronizada com o portal</small><h1>Planilha Vale</h1></div>
+            <div class="pv-acoes">
+                <!-- sem o menu lateral (quem não é do comercial), estes dois levam para as outras telas -->
+                <span class="nav-acoes">
+                    <a id="btn-voltar-planilha" href="minhas_cotacoes.html" class="tab-btn">Minhas cotações</a>
+                    <a href="planilha_anmyna.html" class="tab-btn">Planilha Anmyna</a>
+                </span>
+                <!-- "Registrar cotação" e "Registrar vendedor" só na aba Cotações, "Registrar pedido" só na aba Pedidos -->
+                <button type="button" class="txt" data-aba="cota" onclick="abrirForm('cotacao')">Registrar cotação</button>
+                <button type="button" class="txt" data-aba="pedi" onclick="abrirForm('pedido')" hidden>Registrar pedido</button>
+                <button type="button" class="txt" data-aba="cota" onclick="abrirForm('vendedor')">Registrar vendedor</button>
+                <button type="button" class="txt" onclick="abrirSyncNF()">NFs (HSE) e cadastro automático</button>
+                <!-- Admin ou acesso à planilha: o portal recusa solicitar_atualizar_excel (lib/atualizar-excel.js) para os outros -->
+                <button type="button" id="menu-atualizar-excel" class="txt" onclick="abrirAtualizarExcel()" hidden>Sincronizar Excel</button>
+                <button type="button" class="pri" onclick="carregarBancoDados()">Atualizar dados</button>
+            </div>
         </div>
+        <script>
+            // Admin não usa Minhas Cotações: o link leva para a tela principal (portais).
+            // ?portais=1 impede o index.html de mandar admin vinculado a vendedor para Minhas Cotações.
+            if (localStorage.getItem('maestro_admin') === 'true') {
+                const btnVoltar = document.getElementById('btn-voltar-planilha');
+                btnVoltar.href = 'index.html?portais=1';
+                btnVoltar.textContent = 'Tela principal';
+            }
+        </script>
 
-        <div class="nav-acoes" style="margin-left: auto; display: flex; align-items: center; gap: 10px;">
-            <a id="btn-voltar-planilha" href="minhas_cotacoes.html" class="tab-btn" style="text-decoration: none; color: #94a3b8; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
-                <i class="fa-solid fa-arrow-left"></i> Minhas Cotações
-            </a>
-            <script>
-                // Admin não usa Minhas Cotações: o botão leva para a tela principal (portais).
-                // ?portais=1 impede o index.html de mandar admin vinculado a vendedor para Minhas Cotações.
-                if (localStorage.getItem('maestro_admin') === 'true') {
-                    const btnVoltar = document.getElementById('btn-voltar-planilha');
-                    btnVoltar.href = 'index.html?portais=1';
-                    btnVoltar.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Tela principal';
-                }
-            </script>
-            <a href="planilha_anmyna.html" class="tab-btn" style="text-decoration: none; color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); display: flex; align-items: center; gap: 8px;">
-                <i class="fa-solid fa-table-list"></i> Planilha Anmyna
-            </a>
-        </div>
-    </nav>
-
-    <!-- Barra de ações: "Registro de Cotação" e "Registrar vendedor" só na aba Cotações, "Registro de Pedido" só na aba Pedidos -->
-    <nav class="sub-navbar" aria-label="Ações">
-        <button type="button" class="sub-nav-item" data-aba="cota" onclick="abrirForm('cotacao')"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Registrar cotação</button>
-        <button type="button" class="sub-nav-item" data-aba="pedi" onclick="abrirForm('pedido')" hidden><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Registrar pedido</button>
-        <button type="button" class="sub-nav-item" data-aba="cota" onclick="abrirForm('vendedor')"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> Registrar vendedor</button>
-        <span class="sub-nav-sep" aria-hidden="true"></span>
-        <button type="button" class="sub-nav-item" onclick="abrirSyncNF()"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> NFs (HSE) e cadastro automático</button>
-        <!-- Admin ou acesso à planilha: o portal recusa solicitar_atualizar_excel (lib/atualizar-excel.js) para os outros -->
-        <button type="button" id="menu-atualizar-excel" class="sub-nav-item" onclick="abrirAtualizarExcel()" hidden><i class="fa-solid fa-file-excel" aria-hidden="true" style="color: #57ab5a;"></i> Sincronizar Excel</button>
-        <button type="button" class="sub-nav-item destaque sub-nav-direita" onclick="carregarBancoDados()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Atualizar dados</button>
-    </nav>
-
-    <!-- Main Content -->
-    <div class="page-content">
-        
-        <!-- Header -->
+        <div class="pv-abas" role="tablist" id="pv-abas"></div>
         <!-- Avisos dos robôs (cadastro automático e NF): aparece só quando há problema -->
-        <div id="aviso-robos" onclick="abrirSyncNF()" title="Ver detalhes" style="display: none; cursor: pointer; background: rgba(229,83,75,0.12); border: 1px solid #e5534b; color: #f47067; border-radius: 8px; padding: 10px 14px; margin-bottom: 15px; font-size: 0.85rem;"></div>
-        <div class="page-header">
-            <div class="header-left">
-                <div class="header-icon">
-                    <i class="fa-solid fa-file-lines"></i>
-                </div>
-                <div class="header-text">
-                    <h1 id="page-title">Cotações</h1>
-                    <p id="page-subtitle">Controle de cotações por fornecedor, com filtros e ações rápidas.</p>
-                </div>
-            </div>
+        <div id="aviso-robos" role="alert" onclick="abrirSyncNF()" title="Ver detalhes"></div>
+        <div class="pv-rapidos" id="pv-rapidos"></div>
+
+        <div class="pv-ferr">
+            <label class="pv-busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pv-q" type="search" autocomplete="off" aria-label="Buscar"><kbd>/</kbd></label>
+            <button type="button" class="f seta" id="pv-btn-colunas" aria-haspopup="dialog">Colunas</button>
+            <button type="button" class="f" id="btn-exportar-excel" onclick="exportarPlanilhaFiltrada()" title="Baixar todos os registros da aba atual que passaram pelos filtros">Exportar Excel</button>
         </div>
 
-        <!-- Search & Toolbar -->
-        <div class="toolbar">
-            <div class="search-box">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="global-search" placeholder="Buscar por cotação, vendedor ou localidade..." onkeyup="aplicarFiltroGlobal()">
-            </div>
-            
-            <button class="btn-filter" onclick="document.getElementById('dropdown-vis').style.display = document.getElementById('dropdown-vis').style.display === 'flex' ? 'none' : 'flex';">
-                <i class="fa-solid fa-eye"></i> Visualização <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem;"></i>
-            </button>
-            <button id="btn-exportar-excel" class="btn-filter" onclick="exportarPlanilhaFiltrada()" title="Baixar todos os registros da aba atual que passaram pelos filtros">
-                <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar Excel
-            </button>
-            <div class="total-records">Total de registros: <span id="total-count">0</span></div>
-            
-            <!-- Botão Dropdown Opções -->
-
-            <div id="dropdown-vis" style="display: none; position: absolute; right: 40px; top: 220px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; flex-direction: column; min-width: 220px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 9999999; padding: 10px;">
-                <h4 style="color: #cdd9e5; margin: 0 0 10px 0; padding-bottom: 5px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem;">Colunas (Cotações)</h4>
-                <label style="color: #adbac7; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; cursor: pointer;">
-                    <input type="checkbox" checked onchange="toggleColuna(0, this.checked)"> Cotação
-                </label>
-                <label style="color: #adbac7; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; cursor: pointer;">
-                    <input type="checkbox" checked onchange="toggleColuna(1, this.checked)"> Vencimento
-                </label>
-                <label style="color: #adbac7; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; cursor: pointer;">
-                    <input type="checkbox" checked onchange="toggleColuna(2, this.checked)"> Vendedor
-                </label>
-                <label style="color: #adbac7; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; cursor: pointer;">
-                    <input type="checkbox" checked onchange="toggleColuna(3, this.checked)"> Localidade
-                </label>
-                <label style="color: #adbac7; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; cursor: pointer;">
-                    <input type="checkbox" checked onchange="toggleColuna(4, this.checked)"> Resposta
-                </label>
-                <label style="color: #adbac7; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; cursor: pointer;">
-                    <input type="checkbox" onchange="toggleColuna(5, this.checked)"> Itens
-                </label>
-                <label style="color: #768390; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; cursor: not-allowed;" title="Ações são obrigatórias">
-                    <input type="checkbox" checked disabled> Ações
-                </label>
-            </div>
-
-        </div>
-
-        <!-- Cotações Table -->
-        <div id="view-cota">
-            <table class="modern-table">
-                <thead>
-                    <tr>
-                        <th style="width: 20%;">Cotação</th>
-                        <th style="width: 15%; cursor: pointer;" onclick="abrirFiltroPeriodo(event)" title="Clique para filtrar por período de vencimento"><i class="fa-regular fa-calendar" style="margin-right:8px;"></i>Vencimento <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th style="width: 20%; cursor: pointer;" onclick="abrirFiltroVendedor(event)" title="Clique para filtrar por Vendedor"><i class="fa-regular fa-user" style="margin-right:8px;"></i>Vendedor <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th style="width: 20%;"><i class="fa-solid fa-location-dot" style="margin-right:8px;"></i>Localidade</th>
-                        <th style="width: 15%;"><i class="fa-regular fa-comment-dots" style="margin-right:8px;"></i>Resposta</th>
-                          <th style="width: 15%;"><i class="fa-solid fa-box" style="margin-right:8px;"></i>Itens</th>
-                          <th style="width: 10%; text-align: right;"><i class="fa-solid fa-gear" style="margin-right:8px;"></i>Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="tbody-bd-cota">
-                    <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 40px;"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Pedidos Table -->
-        <div id="view-pedi" style="display: none;">
-            <table class="modern-table">
-                <thead>
-                    <tr>
-                        <th class="col-header-filter" data-col="0" onclick="abrirFiltroColuna(event, 0)" title="Clique para filtrar" style="cursor: pointer; width: 20%;">Pedido <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th class="col-header-filter" data-col="1" onclick="abrirFiltroColuna(event, 1)" title="Clique para filtrar" style="cursor: pointer; width: 15%;"><i class="fa-solid fa-dollar-sign" style="margin-right:8px;"></i>Valor <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th class="col-header-filter" data-col="2" onclick="abrirFiltroColuna(event, 2)" title="Clique para filtrar" style="cursor: pointer; width: 10%;"><i class="fa-regular fa-calendar" style="margin-right:8px;"></i>Entrega <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th class="col-header-filter" data-col="3" onclick="abrirFiltroColuna(event, 3)" title="Clique para filtrar" style="cursor: pointer; width: 14%;"><i class="fa-solid fa-user-tag" style="margin-right:8px;"></i>Vendedor <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th class="col-header-filter" data-col="4" onclick="abrirFiltroColuna(event, 4)" title="Clique para filtrar" style="cursor: pointer; width: 16%;"><i class="fa-regular fa-user" style="margin-right:8px;"></i>Requisitante <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th class="col-header-filter" data-col="5" onclick="abrirFiltroColuna(event, 5)" title="Clique para filtrar" style="cursor: pointer; width: 12%;"><i class="fa-solid fa-location-dot" style="margin-right:8px;"></i>Cidade <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th class="col-header-filter" data-col="6" onclick="abrirFiltroColuna(event, 6)" title="Clique para filtrar" style="cursor: pointer; width: 8%;"><i class="fa-solid fa-file-invoice" style="margin-right:8px;"></i>NF <i class="fa-solid fa-filter" style="margin-left:5px; font-size: 0.8em; color: #768390;"></i></th>
-                        <th style="width: 8%; text-align: right;"><i class="fa-solid fa-gear" style="margin-right:8px;"></i>Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="tbody-bd-pedi">
-                </tbody>
-            </table>
-        </div>
-        
-    </div>
-
-    <div id="menu-filtro-coluna" style="display: none; position: absolute; background: #373e47; border: 1px solid #444c56; border-radius: 6px; padding: 10px; width: 220px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); z-index: 100001; font-family: 'Inter', sans-serif;">
-        <input type="text" id="input-filtro-col" placeholder="Buscar..." oninput="aplicarFiltroColuna()" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; font-size: 0.8rem; margin-bottom: 10px;">
-        <div style="margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
-            <label style="font-size: 0.8rem; color: #adbac7; display: flex; gap: 5px; align-items: center;"><input type="checkbox" id="chk-todas-col" onchange="toggleTodasFiltroCol(this.checked)"> (Selecionar Tudo)</label>
-            <button onclick="limparFiltroColuna()" style="background: transparent; border: none; color: #e5534b; cursor: pointer; font-size: 0.75rem;"><i class="fa-solid fa-eraser"></i> Limpar</button>
-        </div>
-        <div id="lista-filtro-col" style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #444c56; padding-top: 5px;">
-            <!-- Checkboxes preenchidos via JS -->
-        </div>
-        <button onclick="document.getElementById('menu-filtro-coluna').style.display='none'" style="width: 100%; background: #539bf5; color: #2d333b; border: none; padding: 6px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-weight: bold; font-size: 0.8rem;">OK</button>
-    </div>
-    
-    <div id="menu-filtro-periodo" style="display: none; position: absolute; background: #373e47; border: 1px solid #444c56; border-radius: 6px; padding: 15px; width: 250px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); z-index: 100001; font-family: 'Inter', sans-serif;">
-        <h4 style="color: #cdd9e5; margin: 0 0 10px 0; font-size: 0.9rem;">Filtrar e ordenar Vencimento</h4>
-        <label for="filtro-ordem-vencimento" style="display: block; font-size: 0.8rem; color: #768390; margin-bottom: 5px;">Ordenação:</label>
-        <select id="filtro-ordem-vencimento" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; font-size: 0.85rem; margin-bottom: 10px;">
-            <option value="0">Padrão</option>
-            <option value="1">Crescente (mais antigas primeiro)</option>
-            <option value="-1">Decrescente (mais recentes primeiro)</option>
-        </select>
-        <label style="display: block; font-size: 0.8rem; color: #768390; margin-bottom: 5px;">Data Inicial:</label>
-        <input type="date" id="filtro-data-inicio" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; font-size: 0.85rem; margin-bottom: 10px;">
-        
-        <label style="display: block; font-size: 0.8rem; color: #768390; margin-bottom: 5px;">Data Final:</label>
-        <input type="date" id="filtro-data-fim" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; font-size: 0.85rem; margin-bottom: 15px;">
-        
-        <div style="display: flex; gap: 10px;">
-            <button onclick="limparFiltroPeriodo()" style="flex: 1; background: transparent; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">Limpar</button>
-            <button onclick="aplicarFiltroPeriodo()" style="flex: 1; background: #539bf5; color: #2d333b; border: none; padding: 6px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.8rem;">Aplicar</button>
-        </div>
-    </div>
-
-    
-
-    <div id="menu-filtro-vendedor" style="display: none; position: absolute; background: #373e47; border: 1px solid #444c56; border-radius: 6px; padding: 10px; width: 220px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); z-index: 100001; font-family: 'Inter', sans-serif;">
-        <h4 style="color: #cdd9e5; margin: 0 0 10px 0; font-size: 0.9rem;">Filtrar Vendedor</h4>
-        <input type="text" id="input-busca-vendedor" placeholder="Buscar vendedor..." onkeyup="filtrarListaVendedores()" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #adbac7; padding: 6px; border-radius: 4px; font-size: 0.8rem; margin-bottom: 10px;">
-        <div style="margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
-            <label style="font-size: 0.8rem; color: #adbac7; display: flex; gap: 5px; align-items: center;"><input type="checkbox" id="chk-todos-vendedores" onchange="toggleTodosVendedores(this.checked)"> (Selecionar Tudo)</label>
-            <button onclick="limparFiltroVendedor()" style="background: transparent; border: none; color: #e5534b; cursor: pointer; font-size: 0.75rem;"><i class="fa-solid fa-eraser"></i> Limpar</button>
-        </div>
-        <div id="lista-filtro-vendedor" style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #444c56; padding-top: 5px;">
-            <!-- Checkboxes preenchidos via JS -->
-        </div>
-        <button onclick="aplicarFiltroVendedor()" style="width: 100%; background: #539bf5; color: #2d333b; border: none; padding: 6px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-weight: bold; font-size: 0.8rem;">OK</button>
+        <div class="pv-ativos" id="pv-ativos"></div>
+        <table class="pv-tab">
+            <thead><tr id="pv-cab"></tr></thead>
+            <tbody id="pv-linhas"></tbody>
+        </table>
+        <div class="pv-mais" id="pv-mais"></div>
+      </main>
+      <div class="pv-flut" id="pv-fc" hidden aria-label="Filtrar coluna"></div>
+      <div class="pv-flut" id="pv-colunas" hidden aria-label="Colunas visíveis"></div>
     </div>
 
     <!-- Modal: Sincronizar Excel (planilha dos estagiários ⇄ portal, cotações e pedidos) -->
@@ -848,7 +712,9 @@
         </div>
     </div>
 
+    <script src="planilhas/tabela.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script src="dashboard-comum/captcha-global.js"></script>
     <script src="vendedores-cadastrados.js"></script>
 <script>
 
@@ -899,21 +765,6 @@
         }
 
         
-        function toggleColuna(colIndex, isVisible) {
-            const tableContainer = document.getElementById('view-cota');
-            const className = 'hide-col-' + colIndex;
-            if (isVisible) {
-                tableContainer.classList.remove(className);
-            } else {
-                tableContainer.classList.add(className);
-            }
-        }
-        
-        window.addEventListener('DOMContentLoaded', () => {
-            toggleColuna(5, false); // Index 5 is Itens
-        });
-
-
         function abrirForm(tipo) {
             document.getElementById('form-cotacao').style.display = 'none';
             document.getElementById('form-vendedor').style.display = 'none';
@@ -1166,9 +1017,8 @@
         }
         function mostrarAvisosDosRobos(avisos) {
             const el = document.getElementById('aviso-robos');
-            el.style.display = avisos.length ? 'block' : 'none';
-            el.innerHTML = avisos.map(a => `<div><i class="fa-solid fa-triangle-exclamation"></i> ${escHtml(a)}</div>`).join('') +
-                '<div style="font-size:0.75rem; color:#adbac7; margin-top:4px;">Clique para ver os detalhes.</div>';
+            el.style.display = avisos.length ? 'flex' : 'none';
+            el.innerHTML = avisos.length ? `<i aria-hidden="true"></i><span>${avisos.map(escHtml).join('<br>')} <u>Ver detalhes</u></span>` : '';
         }
         socket.on('retorno_sync_nf_estado', (res) => {
             mostrarAvisosDosRobos(avisosDosRobos(res));
@@ -1563,169 +1413,12 @@
     
 
         // --- LOGICA BANCO DE DADOS VISUALIZADOR ---
-        function mudarTabBanco(tab) {
-            document.querySelectorAll('.sub-nav-item[data-aba]').forEach(b => { b.hidden = b.dataset.aba !== tab; });
-            if (tab === 'cota') {
-                document.getElementById('view-cota').style.display = 'block';
-                document.getElementById('view-pedi').style.display = 'none';
-                document.getElementById('tab-cota').classList.add('active');
-                document.getElementById('tab-pedi').classList.remove('active');
-                document.getElementById('page-title').innerText = 'Cotações';
-                document.getElementById('page-subtitle').innerText = 'Controle de cotações por fornecedor, com filtros e ações rápidas.';
-                if (window.filteredCotacoes) document.getElementById('total-count').innerText = window.filteredCotacoes.length;
-            } else {
-                document.getElementById('view-cota').style.display = 'none';
-                document.getElementById('view-pedi').style.display = 'block';
-                document.getElementById('tab-pedi').classList.add('active');
-                document.getElementById('tab-cota').classList.remove('active');
-                document.getElementById('page-title').innerText = 'Pedidos';
-                document.getElementById('page-subtitle').innerText = 'Controle de pedidos e requisições, com filtros e ações rápidas.';
-                if (window.filteredPedidos) document.getElementById('total-count').innerText = window.filteredPedidos.length;
-            }
-        }
-
-        // --- LOGICA FILTROS TIPO EXCEL ---
-        let filtrosColuna = { cota: {}, pedi: {} };
-        let estadoFiltroAtual = { tipo: null, colIndex: null, unicos: [] };
-        const MAX_OPCOES_FILTRO = 300;   // milhares de pedidos: a lista mostra as primeiras, a busca acha o resto
-        const FILTRO_NENHUM = '\u0000';  // "Selecionar Tudo" desmarcado: nenhum valor passa
-
-        // Filtro por coluna da tabela de Pedidos. Filtra os dados (window.dadosBanco.pedidos), não as
-        // linhas desenhadas, para valer também para o que a rolagem ainda não mostrou.
-        // Mesma ordem e mesmo texto das colunas de renderPediRow.
-        const COLUNAS_PEDI = [
-            p => p['PEDIDO'],
-            p => p['VALOR ']?.toLocaleString('pt-BR') || p['VALOR'],
-            p => p['DATA DE ENTREGA'],
-            p => String(p['VENDEDOR'] || '').toUpperCase(),
-            p => p['REQUISITANTE '] || p['REQUISITANTE'],
-            p => p['CIDADE'],
-            p => nfDoPedido(p),
-        ];
-
-        function textoColunaPedi(p, col) {
-            return String(COLUNAS_PEDI[col](p) ?? '').trim() || '(vazio)';
-        }
-
-        // exceto: a coluna cujo menu está aberto não filtra a própria lista (como no Excel)
-        function passaFiltrosPedi(p, exceto = -1) {
-            for (const col in filtrosColuna.pedi) {
-                if (Number(col) === exceto) continue;
-                const f = filtrosColuna.pedi[col];
-                const val = textoColunaPedi(p, Number(col));
-                if (f.texto && !val.toLowerCase().includes(f.texto)) return false;
-                if (f.selecionados.size > 0 && !f.selecionados.has(val)) return false;
-            }
-            return true;
-        }
-
-        function passaBuscaGlobal(item) {
-            const busca = document.getElementById('global-search').value.toLowerCase();
-            return !busca || Object.values(item).some(val => String(val || '').toLowerCase().includes(busca));
-        }
-
-        function abrirFiltroColuna(e, col) {
-            e.stopPropagation();
-            estadoFiltroAtual = { tipo: 'pedi', colIndex: col, unicos: [] };
-            const unicos = new Set();
-            window.dadosBanco.pedidos.forEach(p => {
-                if (passaBuscaGlobal(p) && passaFiltrosPedi(p, col)) unicos.add(textoColunaPedi(p, col));
-            });
-            estadoFiltroAtual.unicos = Array.from(unicos).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
-            const estado = filtrosColuna.pedi[col];
-            document.getElementById('input-filtro-col').value = estado ? estado.texto : '';
-            renderizarListaFiltroCol();
-
-            const rect = e.currentTarget.getBoundingClientRect();
-            const menu = document.getElementById('menu-filtro-coluna');
-            menu.style.display = 'block';
-            menu.style.top = (rect.bottom + window.scrollY) + 'px';
-            menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + window.scrollX + 'px';
-            document.getElementById('input-filtro-col').focus();
-        }
-
-        function renderizarListaFiltroCol() {
-            const { colIndex, unicos } = estadoFiltroAtual;
-            const estado = filtrosColuna.pedi[colIndex] || { texto: '', selecionados: new Set() };
-            const termo = document.getElementById('input-filtro-col').value.toLowerCase();
-            const visiveis = unicos.filter(v => !termo || v.toLowerCase().includes(termo));
-            const marcado = v => estado.selecionados.size === 0 || estado.selecionados.has(v);
-            let html = visiveis.slice(0, MAX_OPCOES_FILTRO).map(v =>
-                `<label style="display:flex; gap:5px; font-size:0.8rem; color:#adbac7; word-break: break-all; cursor:pointer;"><input type="checkbox" value="${escHtml(v)}" class="chk-filtro-item" ${marcado(v) ? 'checked' : ''} onchange="marcarFiltroColuna(this)"> ${escHtml(v)}</label>`).join('');
-            if (visiveis.length > MAX_OPCOES_FILTRO) {
-                html += `<div style="font-size:0.75rem; color:#768390; padding:4px 0;">+ ${visiveis.length - MAX_OPCOES_FILTRO} valores. Digite para achar.</div>`;
-            }
-            if (!visiveis.length) html = '<div style="font-size:0.75rem; color:#768390; padding:4px 0;">Nada encontrado.</div>';
-            document.getElementById('lista-filtro-col').innerHTML = html;
-            document.getElementById('chk-todas-col').checked = unicos.every(marcado);
-        }
-
-        function estadoColunaAtual() {
-            const col = estadoFiltroAtual.colIndex;
-            if (!filtrosColuna.pedi[col]) filtrosColuna.pedi[col] = { texto: '', selecionados: new Set() };
-            return filtrosColuna.pedi[col];
-        }
-
-        function marcarFiltroColuna(chk) {
-            const estado = estadoColunaAtual();
-            const todos = estadoFiltroAtual.unicos;
-            // vazio = todos marcados; ao desmarcar o primeiro, vira a lista de todos menos ele
-            const sel = estado.selecionados.size === 0 ? new Set(todos) : new Set(estado.selecionados);
-            sel.delete(FILTRO_NENHUM);
-            if (chk.checked) sel.add(chk.value); else sel.delete(chk.value);
-            estado.selecionados = todos.every(v => sel.has(v)) ? new Set() : (sel.size ? sel : new Set([FILTRO_NENHUM]));
-            document.getElementById('chk-todas-col').checked = estado.selecionados.size === 0;
-            aplicarFiltroPedidos();
-        }
-
-        function toggleTodasFiltroCol(checked) {
-            estadoColunaAtual().selecionados = checked ? new Set() : new Set([FILTRO_NENHUM]);
-            renderizarListaFiltroCol();
-            aplicarFiltroPedidos();
-        }
-
-        function limparFiltroColuna() {
-            delete filtrosColuna.pedi[estadoFiltroAtual.colIndex];
-            document.getElementById('input-filtro-col').value = '';
-            renderizarListaFiltroCol();
-            aplicarFiltroPedidos();
-        }
-
-        // Busca do menu: filtra a lista e a tabela pelo texto
-        function aplicarFiltroColuna() {
-            if (estadoFiltroAtual.tipo !== 'pedi') return;
-            estadoColunaAtual().texto = document.getElementById('input-filtro-col').value.trim().toLowerCase();
-            renderizarListaFiltroCol();
-            aplicarFiltroPedidos();
-        }
-
-        function aplicarFiltroPedidos() {
-            for (const col in filtrosColuna.pedi) {
-                const f = filtrosColuna.pedi[col];
-                if (!f.texto && f.selecionados.size === 0) delete filtrosColuna.pedi[col];
-            }
-            document.querySelectorAll('#view-pedi thead th[data-col]').forEach(th => {
-                const icone = th.querySelector('.fa-filter');
-                if (icone) icone.style.color = filtrosColuna.pedi[th.dataset.col] ? '#539bf5' : '#768390';
-            });
-            aplicarFiltroGlobal();
-        }
-
-        // Fechar o menu filtro ao clicar fora
-        window.addEventListener('DOMContentLoaded', () => {
-            document.addEventListener('click', (e) => {
-                const menu = document.getElementById('menu-filtro-coluna');
-                if (menu && menu.style.display === 'block' && !e.target.closest('#menu-filtro-coluna') && !e.target.closest('.col-header-filter')) {
-                    menu.style.display = 'none';
-                }
-            });
-        });
+        function mudarTabBanco(tab) { tabela.trocar(tab); }
 
         function carregarBancoDados(silencioso = false) {
             if (!silencioso) {
                 window.versaoBanco = null;   // a tabela vira "Carregando...": a resposta tem que redesenhar
-                document.getElementById('tbody-bd-cota').innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>`;
-                document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="8" style="padding: 20px; text-align: center; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</td></tr>`;
+                tabela.carregando();
             }
             // manda a versão que já tem: se nada mudou, o servidor não manda a planilha inteira de novo
             socket.emit('solicitar_planilha_json', { origem: 'todas', tela: 'planilha_vale', versao: window.versaoBanco || null });
@@ -1841,189 +1534,110 @@
         }
 
         
+        // ---------- TABELA: o que cada aba mostra ----------
+        // A tabela (planilhas/tabela.js) cuida da busca, dos atalhos, do filtro e da ordem de cada coluna,
+        // da rolagem e do detalhe embaixo da linha. window.filteredCotacoes / filteredPedidos seguem
+        // o que está na tela, na mesma ordem: editar, apagar e exportar usam o índice dessas listas.
         window.filteredCotacoes = [];
         window.filteredPedidos = [];
-        
-        window.pageCota = 0;
-        window.pagePedi = 0;
-        const PAGE_SIZE = 50;
 
-        function renderCotaRow(c, index) {
-            return `
-                  <tr class="${index === 0 ? 'row-accent' : ''}" onclick="abrirModalDetalhes('cotacoes', ${index})" style="cursor: pointer;">
-                    <td>
-                        <div class="cell-content">
-                            <div class="doc-icon"><i class="fa-solid fa-file-lines"></i></div>
-                            <div>
-                                <div class="cell-main-text"><a href="#"  style="color: inherit; text-decoration: none;">${escHtml(c['COTAÇÃO'] || '-')}</a></div>
-                                <div class="cell-sub-text">${escHtml(c['LOCALIDADE'] || 'Não informada')}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <span class="blue-pill">${escHtml(c['VENCIMENTO'] || '-')}</span>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text">${escHtml(String(c['VENDEDOR'] || '-').toUpperCase())}</div>
-                                <div class="cell-sub-text">${c['VENDEDOR'] ? 'Atribuído' : 'Não informado'}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text">${escHtml(c['LOCALIDADE'] || '-')}</div>
-                                <div class="cell-sub-text">Brasil</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text" style="display: flex; align-items: center; gap: 8px;">
-                                    <div class="status-dot ${!c['RESPOSTA'] || (c['RESPOSTA']||'').toUpperCase().includes('NÃO') ? 'red' : 'green'}"></div>
-                                    ${escHtml(c['RESPOSTA'] || '-')}
-                                </div>
-                                
-                            </div>
-                        </div>
-                    </td>
-                      <td>
-                          <div class="cell-content">
-                              <div>
-                                  <div class="cell-main-text" style="max-width: 250px; font-size: 0.75rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; color: #adbac7;" title="${escHtml(c['ITEM'] || c['ITENS'] || '-')}">${escHtml(c['ITEM'] || c['ITENS'] || '-').replace(/\n/g, '<br>')}</div>
-                              </div>
-                          </div>
-                      </td>
-                      <td style="text-align: right;">
-                        <div class="row-actions-wrapper" style="position: relative; display: inline-block;">
-                            <button class="action-btn" onclick="toggleRowActions(event, 'actions-cotacoes-${index}')" title="Mais opções"><i class="fa-solid fa-ellipsis-vertical"></i></button>
-                            <div id="actions-cotacoes-${index}" class="row-actions-menu" style="display: none; position: absolute; right: 0; top: 100%; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px; flex-direction: column; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.5); min-width: 120px;">
-                                <button onclick="editarLinha('cotacoes', ${index}); event.stopPropagation(); toggleRowActions(event, 'actions-cotacoes-${index}');" style="background:transparent; border:none; color:var(--text-main); text-align:left; padding:8px 12px; width: 100%; cursor: pointer; font-size: 0.85rem; border-radius: 4px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'"><i class="fa-solid fa-pen" style="margin-right:8px; width:15px;"></i> Editar</button>
-                                <button onclick="apagarLinha('cotacoes', ${index}); event.stopPropagation(); toggleRowActions(event, 'actions-cotacoes-${index}');" style="background:transparent; border:none; color:#f87171; text-align:left; padding:8px 12px; width: 100%; cursor: pointer; font-size: 0.85rem; border-radius: 4px;" onmouseover="this.style.background='rgba(255,0,0,0.1)'" onmouseout="this.style.background='transparent'"><i class="fa-solid fa-trash" style="margin-right:8px; width:15px;"></i> Apagar</button>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-            `;
+        // dd/mm/aaaa (ou mm/dd/aaaa quando o segundo número passa de 12) -> timestamp, ou null
+        function parseVencimento(valor) {
+            const match = String(valor || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (!match) return null;
+            const p1 = Number(match[1]);
+            const p2 = Number(match[2]);
+            const year = Number(match[3]);
+            const day = p2 > 12 ? p2 : p1;
+            const month = p2 > 12 ? p1 : p2;
+            const date = new Date(year, month - 1, day);
+            if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+            return date.getTime();
         }
 
-        function renderPediRow(p, index) {
-            return `
-                  <tr class="${index === 0 ? 'row-accent' : ''}" onclick="abrirModalDetalhes('pedidos', ${index})" style="cursor: pointer;">
-                    <td>
-                        <div class="cell-content">
-                            <div class="doc-icon"><i class="fa-solid fa-cart-shopping"></i></div>
-                            <div>
-                                <div class="cell-main-text"><a href="#"  style="color: inherit; text-decoration: none;">${escHtml(p['PEDIDO'] || '-')}</a></div>
-                                <div class="cell-sub-text">${escHtml(p['CIDADE'] || 'Não informada')}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <span class="blue-pill">R$ ${escHtml(p['VALOR ']?.toLocaleString('pt-BR') || p['VALOR'] || '-')}</span>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text">${escHtml(p['DATA DE ENTREGA'] || '-')}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text">${escHtml(String(p['VENDEDOR'] || '-').toUpperCase())}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text">${escHtml(p['REQUISITANTE '] || p['REQUISITANTE'] || '-')}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text">${escHtml(p['CIDADE'] || '-')}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="cell-content">
-                            <div>
-                                <div class="cell-main-text">${escHtml(nfDoPedido(p) || '-')}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td style="text-align: right;">
-                        <div class="row-actions-wrapper" style="position: relative; display: inline-block;">
-                            <button class="action-btn" onclick="toggleRowActions(event, 'actions-pedidos-${index}')" title="Mais opções"><i class="fa-solid fa-ellipsis-vertical"></i></button>
-                            <div id="actions-pedidos-${index}" class="row-actions-menu" style="display: none; position: absolute; right: 0; top: 100%; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px; flex-direction: column; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.5); min-width: 120px;">
-                                <button onclick="editarLinha('pedidos', ${index}); event.stopPropagation(); toggleRowActions(event, 'actions-pedidos-${index}');" style="background:transparent; border:none; color:var(--text-main); text-align:left; padding:8px 12px; width: 100%; cursor: pointer; font-size: 0.85rem; border-radius: 4px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'"><i class="fa-solid fa-pen" style="margin-right:8px; width:15px;"></i> Editar</button>
-                                <button onclick="apagarLinha('pedidos', ${index}); event.stopPropagation(); toggleRowActions(event, 'actions-pedidos-${index}');" style="background:transparent; border:none; color:#f87171; text-align:left; padding:8px 12px; width: 100%; cursor: pointer; font-size: 0.85rem; border-radius: 4px;" onmouseover="this.style.background='rgba(255,0,0,0.1)'" onmouseout="this.style.background='transparent'"><i class="fa-solid fa-trash" style="margin-right:8px; width:15px;"></i> Apagar</button>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-            `;
-        }
+        const { cel } = PlanilhaTabela;
+        const campoPl = (r, ...ks) => { for (const k of ks) { const v = r[k]; if (v !== null && v !== undefined && String(v).trim() !== '') return String(v).trim(); } return ''; };
+        const vendedorPl = r => campoPl(r, 'VENDEDOR').toUpperCase();
+        const semanaPl = ts => { const d = PlanilhaTabela.diasDe(ts); return d !== null && d >= 0 && d <= 7; };
+        // resposta: vazia ou "NÃO..." conta como sem resposta (a bolinha antiga ficava vermelha nos dois)
+        const respostaPl = r => campoPl(r, 'RESPOSTA');
+        const semRespostaPl = r => { const t = respostaPl(r).toUpperCase(); return !t || t.includes('NÃO') || t.includes('NAO'); };
+        const corRespostaPl = r => !respostaPl(r) ? 'var(--apagado)' : semRespostaPl(r) ? 'var(--hoje)' : 'var(--feita)';
+        // "Cidade - UF (EXW)": o frete vai para a segunda linha
+        const localPl = r => { const t = campoPl(r, 'LOCALIDADE'); const m = /^(.*?)\s*\((\w+)\)$/.exec(t); return m ? [m[1], `frete ${m[2]}`] : [t, '']; };
+        const valorPl = r => { const v = r['VALOR '] ?? r['VALOR']; return typeof v === 'number' ? v : Number(String(v ?? '').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')); };
+        const valorTxtPl = r => { const v = r['VALOR '] ?? r['VALOR']; if (v === null || v === undefined || String(v).trim() === '') return ''; return typeof v === 'number' ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : String(v).trim(); };
+        const nfPl = r => String(nfDoPedido(r) || '').trim();
 
-        function renderizarCotacoes(append = false) {
-            const tbody = document.getElementById('tbody-bd-cota');
-            const start = append ? window.pageCota * PAGE_SIZE : 0;
-            const end = (window.pageCota + 1) * PAGE_SIZE;
-            const slice = window.filteredCotacoes.slice(start, end);
-            
-            if (!append) tbody.innerHTML = '';
-            
-            if (window.filteredCotacoes.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #768390;">Nenhum registro encontrado.</td></tr>`;
-                return;
-            }
-            
-            const html = slice.map((c, i) => renderCotaRow(c, start + i)).join('');
-            if (append) {
-                tbody.insertAdjacentHTML('beforeend', html);
-            } else {
-                tbody.innerHTML = html;
-            }
-        }
-
-        function renderizarPedidos(append = false) {
-            const tbody = document.getElementById('tbody-bd-pedi');
-            const start = append ? window.pagePedi * PAGE_SIZE : 0;
-            const end = (window.pagePedi + 1) * PAGE_SIZE;
-            const slice = window.filteredPedidos.slice(start, end);
-            
-            if (!append) tbody.innerHTML = '';
-            
-            if (window.filteredPedidos.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" style="padding: 20px; text-align: center; color: #768390;">Nenhum registro encontrado.</td></tr>`;
-                return;
-            }
-            
-            const html = slice.map((p, i) => renderPediRow(p, start + i)).join('');
-            if (append) {
-                tbody.insertAdjacentHTML('beforeend', html);
-            } else {
-                tbody.innerHTML = html;
-            }
-        }
+        const tabela = PlanilhaTabela.criar({
+            nome: 'vale',
+            inicial: 'cota',
+            aoFiltrar: (aba, lista) => { if (aba === 'cota') window.filteredCotacoes = lista; else window.filteredPedidos = lista; },
+            aoMudarAba: aba => document.querySelectorAll('#pv .pv-acoes [data-aba]').forEach(b => { b.hidden = b.dataset.aba !== aba; }),
+            visoes: [
+                {
+                    id: 'cota', nome: 'Cotações', registros: () => window.dadosBanco.cotacoes,
+                    busca: 'Buscar cotação, item, código, vendedor ou localidade',
+                    chave: r => String(r['COTAÇÃO'] ?? ''), titulo: r => `Cotação ${r['COTAÇÃO'] || ''}`, json: r => r,
+                    // filtro de vencimento sem ordem escolhida: menor número de cotação no topo (como antes)
+                    ordemComPeriodo: r => parseInt(String(r['COTAÇÃO'] || '').replace(/\D/g, '')) || 0,
+                    acoes: [['copiar', 'Copiar item'], ['editar', 'Editar'], ['apagar', 'Apagar', true]],
+                    aoAcao: (acao, r, i, botao) => {
+                        if (acao === 'copiar') PlanilhaTabela.copiar(campoPl(r, 'ITEM', 'ITENS'), botao);
+                        if (acao === 'editar') editarLinha('cotacoes', i);
+                        if (acao === 'apagar') apagarLinha('cotacoes', i);
+                    },
+                    colunas: [
+                        { nome: 'Cotação', larg: 100, val: r => campoPl(r, 'COTAÇÃO') || '(vazio)', cel: r => cel.num(campoPl(r, 'COTAÇÃO')) },
+                        { nome: 'Item', val: r => campoPl(r, 'ITEM', 'ITENS') || '(vazio)', cel: r => cel.texto(campoPl(r, 'ITEM', 'ITENS')) },
+                        { nome: 'Qtd', larg: 110, cls: 'col-b', val: r => campoPl(r, 'QUANTIDADE', 'QTD') || '(vazio)', cel: r => cel.forte(campoPl(r, 'QUANTIDADE', 'QTD')) },
+                        { nome: 'Localidade', larg: 170, cls: 'col-a', val: r => localPl(r)[0] || '(vazio)', cel: r => cel.duas(...localPl(r)) },
+                        { nome: 'Vencimento', larg: 125, val: r => campoPl(r, 'VENCIMENTO') || '(vazio)', ts: r => parseVencimento(r['VENCIMENTO']), cel: r => cel.data(campoPl(r, 'VENCIMENTO'), '', parseVencimento(r['VENCIMENTO'])) },
+                        { nome: 'Vendedor', larg: 150, cls: 'col-b', val: r => vendedorPl(r) || 'SEM VENDEDOR', cel: r => cel.vend(vendedorPl(r)) },
+                        { nome: 'Resposta', larg: 135, cls: 'col-a', val: r => respostaPl(r) || '(sem resposta)', cel: r => cel.status(respostaPl(r) || 'Sem resposta', corRespostaPl(r)) },
+                    ],
+                    rapidos: [
+                        ['todas', 'Todas', 'var(--cinza)', () => true],
+                        ['semvend', 'Sem vendedor', 'var(--semana)', r => !vendedorPl(r)],
+                        ['semresp', 'Sem resposta', 'var(--hoje)', semRespostaPl],
+                        ['semana', 'Vencem nesta semana', 'var(--adiante)', r => semanaPl(parseVencimento(r['VENCIMENTO']))],
+                    ],
+                },
+                {
+                    id: 'pedi', nome: 'Pedidos', registros: () => window.dadosBanco.pedidos,
+                    busca: 'Buscar pedido, vendedor, requisitante, cidade ou NF',
+                    chave: r => String(r['PEDIDO'] ?? ''), titulo: r => `Pedido ${r['PEDIDO'] || ''}`, json: r => r,
+                    acoes: [['copiar', 'Copiar número'], ['editar', 'Editar'], ['apagar', 'Apagar', true]],
+                    aoAcao: (acao, r, i, botao) => {
+                        if (acao === 'copiar') PlanilhaTabela.copiar(campoPl(r, 'PEDIDO'), botao);
+                        if (acao === 'editar') editarLinha('pedidos', i);
+                        if (acao === 'apagar') apagarLinha('pedidos', i);
+                    },
+                    colunas: [
+                        { nome: 'Pedido', larg: 110, val: r => campoPl(r, 'PEDIDO') || '(vazio)', cel: r => cel.num(campoPl(r, 'PEDIDO')) },
+                        { nome: 'Valor', larg: 130, val: r => valorTxtPl(r) || '(vazio)', ordem: r => { const n = valorPl(r); return Number.isFinite(n) ? n : null; }, cel: r => `<span class="c-qtd">${PlanilhaTabela.esc(valorTxtPl(r) || '-')}</span>` },
+                        { nome: 'Entrega', larg: 125, val: r => campoPl(r, 'DATA DE ENTREGA') || '(vazio)', ts: r => parseVencimento(r['DATA DE ENTREGA']), cel: r => cel.data(campoPl(r, 'DATA DE ENTREGA'), '', parseVencimento(r['DATA DE ENTREGA']), 'há') },
+                        { nome: 'Vendedor', larg: 150, cls: 'col-b', val: r => vendedorPl(r) || 'SEM VENDEDOR', cel: r => cel.vend(vendedorPl(r)) },
+                        { nome: 'Requisitante', cls: 'col-a', val: r => campoPl(r, 'REQUISITANTE ', 'REQUISITANTE') || '(vazio)', cel: r => cel.duas(campoPl(r, 'REQUISITANTE ', 'REQUISITANTE'), '', true) },
+                        { nome: 'Cidade', larg: 170, cls: 'col-a', val: r => campoPl(r, 'CIDADE') || '(vazio)', cel: r => cel.duas(campoPl(r, 'CIDADE')) },
+                        { nome: 'NF', larg: 130, val: r => nfPl(r) || '(sem NF)', cel: r => nfPl(r) ? cel.status(`NF ${nfPl(r)}`, 'var(--feita)') : cel.status('Sem NF', 'var(--semana)') },
+                    ],
+                    rapidos: [
+                        ['todas', 'Todos', 'var(--cinza)', () => true],
+                        ['semnf', 'Sem NF', 'var(--semana)', r => !nfPl(r)],
+                        ['semvend', 'Sem vendedor', 'var(--hoje)', r => !vendedorPl(r)],
+                        ['semana', 'Entregam nesta semana', 'var(--adiante)', r => semanaPl(parseVencimento(r['DATA DE ENTREGA']))],
+                    ],
+                },
+            ],
+        });
+        window.abaPlanilha = () => tabela.aba();   // o Exportar Excel (planilha-exportar.js) usa
+        function aplicarFiltroGlobal() { tabela.atualizar(); }
 
         socket.on('retorno_planilha_json', (res) => {
             if (!res.sucesso) {
                 window.versaoBanco = null;
-                document.getElementById('tbody-bd-cota').innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #e5534b;">Erro: ${escHtml(res.erro)}</td></tr>`;
-                document.getElementById('tbody-bd-pedi').innerHTML = `<tr><td colspan="8" style="padding: 20px; text-align: center; color: #e5534b;">Erro: ${escHtml(res.erro)}</td></tr>`;
+                tabela.erro(res.erro);
                 return;
             }
 
@@ -2031,262 +1645,14 @@
             // sem mudança, a tabela, os filtros e a rolagem ficam como estão.
             if (res.sem_mudanca || (res.versao && res.versao === window.versaoBanco)) return;
             window.versaoBanco = res.versao || null;
-            const cotacoes = (res.cotacoes || []).filter(c => c && c.ORIGEM_PLANILHA !== 'anmyna');
-            const pedidos = res.pedidos || [];
-
-            window.dadosBanco.cotacoes = cotacoes;
-            window.dadosBanco.pedidos = pedidos;
-            
-            aplicarFiltroGlobal();
-
-            // Os filtros das colunas de Pedidos continuam valendo quando a planilha muda (aplicarFiltroGlobal acima).
+            window.dadosBanco.cotacoes = (res.cotacoes || []).filter(c => c && c.ORIGEM_PLANILHA !== 'anmyna');
+            window.dadosBanco.pedidos = res.pedidos || [];
+            // filtros, ordem, linha aberta e rolagem continuam valendo com os dados novos
+            tabela.atualizar();
         });
-
-        window.addEventListener('scroll', () => {
-            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 200) {
-                const activeTab = document.getElementById('view-cota').style.display !== 'none' ? 'cota' : 'pedi';
-                if (activeTab === 'cota') {
-                    if ((window.pageCota + 1) * PAGE_SIZE < window.filteredCotacoes.length) {
-                        window.pageCota++;
-                        renderizarCotacoes(true);
-                    }
-                } else {
-                    if ((window.pagePedi + 1) * PAGE_SIZE < window.filteredPedidos.length) {
-                        window.pagePedi++;
-                        renderizarPedidos(true);
-                    }
-                }
-            }
-        });
-
 
     </script>
     
-    <script>
-    // Add logic for global search if it doesn't exist
-    window.filtroPeriodoAtivo = { inicio: null, fim: null };
-    window.sortVencimentoDir = 0;
-
-    function parseVencimento(valor) {
-        const match = String(valor || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-        if (!match) return null;
-        const p1 = Number(match[1]);
-        const p2 = Number(match[2]);
-        const year = Number(match[3]);
-        const day = p2 > 12 ? p2 : p1;
-        const month = p2 > 12 ? p1 : p2;
-        const date = new Date(year, month - 1, day);
-        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
-        return date.getTime();
-    }
-
-
-    function abrirFiltroPeriodo(e) {
-        e.stopPropagation();
-        const rect = e.currentTarget.getBoundingClientRect();
-        const menu = document.getElementById('menu-filtro-periodo');
-        menu.style.display = 'block';
-        menu.style.top = (rect.bottom + window.scrollY) + 'px';
-        menu.style.left = (rect.left + window.scrollX) + 'px';
-    }
-
-    function limparFiltroPeriodo() {
-        document.getElementById('filtro-data-inicio').value = '';
-        document.getElementById('filtro-data-fim').value = '';
-        document.getElementById('filtro-ordem-vencimento').value = '0';
-        window.sortVencimentoDir = 0;
-        window.filtroPeriodoAtivo = { inicio: null, fim: null };
-        document.getElementById('menu-filtro-periodo').style.display = 'none';
-        aplicarFiltroGlobal();
-    }
-
-    function aplicarFiltroPeriodo() {
-        const inicio = document.getElementById('filtro-data-inicio').value;
-        const fim = document.getElementById('filtro-data-fim').value;
-        window.sortVencimentoDir = Number(document.getElementById('filtro-ordem-vencimento').value);
-        
-        window.filtroPeriodoAtivo.inicio = inicio ? new Date(inicio + 'T00:00:00').getTime() : null;
-        window.filtroPeriodoAtivo.fim = fim ? new Date(fim + 'T23:59:59').getTime() : null;
-        
-        document.getElementById('menu-filtro-periodo').style.display = 'none';
-        aplicarFiltroGlobal();
-    }
-
-    window.filtroVendedorAtivo = new Set();
-    window.vendedoresUnicos = [];
-
-    function abrirFiltroVendedor(e) {
-        e.stopPropagation();
-        
-        const unicos = new Set();
-        window.dadosBanco.cotacoes.forEach(c => {
-            const v = (c['VENDEDOR'] || '').trim().toUpperCase();
-            unicos.add(v ? v : 'SEM VENDEDOR');
-        });
-        window.vendedoresUnicos = Array.from(unicos).sort();
-
-        if (window.filtroVendedorAtivo.size === 0 && !document.getElementById('input-busca-vendedor').dataset.iniciado) {
-            window.vendedoresUnicos.forEach(v => window.filtroVendedorAtivo.add(v));
-            document.getElementById('input-busca-vendedor').dataset.iniciado = "true";
-        }
-
-        document.getElementById('input-busca-vendedor').value = '';
-        renderizarListaVendedores();
-
-        const rect = e.currentTarget.getBoundingClientRect();
-        const menu = document.getElementById('menu-filtro-vendedor');
-        menu.style.display = 'block';
-        menu.style.top = (rect.bottom + window.scrollY) + 'px';
-        menu.style.left = (rect.left + window.scrollX) + 'px';
-    }
-
-    function renderizarListaVendedores(termoBusca = '') {
-        const lista = document.getElementById('lista-filtro-vendedor');
-        let html = '';
-        let todosMarcados = true;
-        let countFiltrados = 0;
-
-        window.vendedoresUnicos.forEach(v => {
-            if (termoBusca && !v.toLowerCase().includes(termoBusca.toLowerCase())) return;
-            countFiltrados++;
-            
-            const isChecked = window.filtroVendedorAtivo.has(v);
-            if (!isChecked) todosMarcados = false;
-            
-            html += `<label style="display:flex; gap:5px; font-size:0.8rem; color:#adbac7; word-break: break-all; cursor:pointer; padding: 2px 0;">
-                <input type="checkbox" value="${escHtml(v)}" class="chk-filtro-vendedor" ${isChecked ? 'checked' : ''} onchange="atualizarFiltroVendedorState(this)"> ${escHtml(v)}
-            </label>`;
-        });
-
-        lista.innerHTML = html;
-        document.getElementById('chk-todos-vendedores').checked = (countFiltrados > 0 && todosMarcados);
-    }
-
-    function filtrarListaVendedores() {
-        const termo = document.getElementById('input-busca-vendedor').value;
-        renderizarListaVendedores(termo);
-    }
-
-    function atualizarFiltroVendedorState(chk) {
-        if (chk.checked) {
-            window.filtroVendedorAtivo.add(chk.value);
-        } else {
-            window.filtroVendedorAtivo.delete(chk.value);
-        }
-        
-        let todosMarcados = true;
-        document.querySelectorAll('.chk-filtro-vendedor').forEach(c => {
-            if (!c.checked) todosMarcados = false;
-        });
-        document.getElementById('chk-todos-vendedores').checked = todosMarcados;
-    }
-
-    function toggleTodosVendedores(checked) {
-        document.querySelectorAll('.chk-filtro-vendedor').forEach(chk => {
-            chk.checked = checked;
-            if (checked) {
-                window.filtroVendedorAtivo.add(chk.value);
-            } else {
-                window.filtroVendedorAtivo.delete(chk.value);
-            }
-        });
-    }
-
-    function limparFiltroVendedor() {
-        window.filtroVendedorAtivo.clear();
-        window.vendedoresUnicos.forEach(v => window.filtroVendedorAtivo.add(v));
-        renderizarListaVendedores();
-        document.getElementById('menu-filtro-vendedor').style.display = 'none';
-        aplicarFiltroGlobal();
-    }
-
-    function aplicarFiltroVendedor() {
-        document.getElementById('menu-filtro-vendedor').style.display = 'none';
-        aplicarFiltroGlobal();
-    }
-
-    document.addEventListener('click', (e) => {
-        const menuFiltroPeriodo = document.getElementById('menu-filtro-periodo');
-        if (menuFiltroPeriodo && menuFiltroPeriodo.style.display === 'block' && !e.target.closest('#menu-filtro-periodo') && !e.target.closest('th')) {
-            menuFiltroPeriodo.style.display = 'none';
-        }
-        
-        const menuFiltroVendedor = document.getElementById('menu-filtro-vendedor');
-        if (menuFiltroVendedor && menuFiltroVendedor.style.display === 'block' && !e.target.closest('#menu-filtro-vendedor') && !e.target.closest('th')) {
-            menuFiltroVendedor.style.display = 'none';
-        }
-    });
-
-    function aplicarFiltroGlobal() {
-        const searchInput = document.getElementById('global-search').value.toLowerCase();
-        
-        window.filteredCotacoes = window.dadosBanco.cotacoes.filter(c => {
-            // Filtro de Data
-            if (window.filtroPeriodoAtivo && (window.filtroPeriodoAtivo.inicio || window.filtroPeriodoAtivo.fim)) {
-                const timeC = parseVencimento(c['VENCIMENTO']);
-                if (timeC === null) return false;
-                
-                if (window.filtroPeriodoAtivo.inicio && timeC < window.filtroPeriodoAtivo.inicio) return false;
-                if (window.filtroPeriodoAtivo.fim && timeC > window.filtroPeriodoAtivo.fim) return false;
-            }
-            
-            // Filtro Vendedor
-            if (window.filtroVendedorAtivo && window.filtroVendedorAtivo.size > 0) {
-                // Se nem todos estiverem selecionados
-                if (window.filtroVendedorAtivo.size !== window.vendedoresUnicos.length) {
-                    const v = (c['VENDEDOR'] || '').trim().toUpperCase();
-                    const vNome = v ? v : 'SEM VENDEDOR';
-                    if (!window.filtroVendedorAtivo.has(vNome)) return false;
-                }
-            }
-
-            // Filtro Global
-            if (searchInput) {
-                return Object.values(c).some(val => String(val || '').toLowerCase().includes(searchInput));
-            }
-            return true;
-        });
-
-        window.filteredPedidos = window.dadosBanco.pedidos.filter(p => {
-            if (!passaFiltrosPedi(p)) return false;   // filtros das colunas de Pedidos
-            if (searchInput) {
-                return Object.values(p).some(val => String(val || '').toLowerCase().includes(searchInput));
-            }
-            return true;
-        });
-        
-        // Regra de ordenação
-        if (window.sortVencimentoDir) {
-            window.filteredCotacoes.sort((a, b) => {
-                const timeA = parseVencimento(a['VENCIMENTO']);
-                const timeB = parseVencimento(b['VENCIMENTO']);
-                if (timeA === null) return timeB === null ? 0 : 1;
-                if (timeB === null) return -1;
-                return (timeA - timeB) * window.sortVencimentoDir;
-            });
-        } else if (window.filtroPeriodoAtivo.inicio || window.filtroPeriodoAtivo.fim) {
-            // Se o filtro de Vencimento estiver ativado: Ordem Crescente de Cotação (menor no topo)
-            window.filteredCotacoes.sort((a, b) => {
-                const numA = parseInt((a['COTAÇÃO'] || '').toString().replace(/\D/g, '')) || 0;
-                const numB = parseInt((b['COTAÇÃO'] || '').toString().replace(/\D/g, '')) || 0;
-                return numA - numB;
-            });
-        } else {
-            // Sem filtro: Segue a ordem original da planilha
-            // window.filteredCotacoes.reverse(); (Removido para seguir a planilha fielmente)
-        }
-        
-        window.pageCota = 0;
-        window.pagePedi = 0;
-        
-        renderizarCotacoes(false);
-        renderizarPedidos(false);
-        
-        const activeTab = document.getElementById('view-cota').style.display !== 'none' ? 'cota' : 'pedi';
-        document.getElementById('total-count').innerText = activeTab === 'cota' ? window.filteredCotacoes.length : window.filteredPedidos.length;
-    }
-    
-    </script>
 
     
 

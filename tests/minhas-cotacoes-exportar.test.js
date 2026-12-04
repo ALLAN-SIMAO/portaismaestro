@@ -1097,8 +1097,26 @@ test('Checkbox "Datasheet por linha" oculta o quadrado geral de Datasheet e exib
     Tela.alternarDatasheetPorLinha(k, true);
     const htmlMarcado = Tela.detalhe(cVale);
     assert.ok(!htmlMarcado.includes('id="drop-datasheet"'), 'Quando marcado, o quadrado geral do Datasheet deve sumir');
-    assert.ok(htmlMarcado.includes('id="drop-datasheet-item-0"'), 'Deve aparecer o quadrado de Datasheet no Item 1');
-    assert.ok(htmlMarcado.includes('id="drop-datasheet-item-1"'), 'Deve aparecer o quadrado de Datasheet no Item 2');
+    // 2a. Antes de salvar as informações, os quadrados por item ficam bloqueados
+    assert.ok(!htmlMarcado.includes('id="drop-datasheet-item-0"'), 'Sem salvar, o Datasheet do Item 1 não pode ser anexado');
+    assert.ok(htmlMarcado.includes('id="ds-item-bloqueado-0"'), 'Deve avisar que é preciso salvar antes');
+    assert.ok(htmlMarcado.includes('id="btn-salvar-itens-resp"'), 'Deve exibir o botão Salvar informações');
+    await Tela.receberArquivosResposta(k, 'datasheet-item', [{ name: 'cedo.pdf' }], 0);
+    assert.ok(!(Tela.dadosResposta(cVale).datasheetsPorItem[0] || []).length, 'Não aceita datasheet da linha antes de salvar');
+
+    // 2b. Salvar sem nenhum valor preenchido é recusado
+    assert.equal(Tela.salvarItensResposta(k), false, 'Sem valor/prazo não salva');
+    assert.ok(!Tela.detalhe(cVale).includes('id="drop-datasheet-item-0"'));
+
+    // 2c. Preenche e salva: aparece o quadrado de Datasheet em cada item e os campos travam
+    Tela.dadosResposta(cVale).itens[0].preco = '100,00';
+    Tela.dadosResposta(cVale).itens[0].prazo = '15';
+    assert.equal(Tela.salvarItensResposta(k), true);
+    const htmlSalvo = Tela.detalhe(cVale);
+    assert.ok(htmlSalvo.includes('id="drop-datasheet-item-0"'), 'Deve aparecer o quadrado de Datasheet no Item 1');
+    assert.ok(htmlSalvo.includes('id="drop-datasheet-item-1"'), 'Deve aparecer o quadrado de Datasheet no Item 2');
+    assert.ok(htmlSalvo.includes('readonly'), 'Depois de salvo os campos ficam travados');
+    assert.ok(htmlSalvo.includes('data-acao="editar-itens-resp"'), 'Deve permitir voltar a editar');
 
     // 3. Anexa datasheets diferentes para cada item
     await Tela.receberArquivosResposta(k, 'datasheet-item', [{ name: 'ds_bomba.pdf' }], 0);
@@ -1114,6 +1132,12 @@ test('Checkbox "Datasheet por linha" oculta o quadrado geral de Datasheet e exib
     const htmlComArquivos = Tela.detalhe(cVale);
     assert.ok(htmlComArquivos.includes('ds_bomba.pdf'), 'Deve listar o datasheet anexado no Item 1');
     assert.ok(htmlComArquivos.includes('ds_selo.pdf'), 'Deve listar o datasheet anexado no Item 2');
+
+    // 3b. Editar de novo bloqueia os quadrados, mas mantém os arquivos já anexados
+    Tela.editarItensResposta(k);
+    assert.ok(!Tela.detalhe(cVale).includes('id="drop-datasheet-item-0"'));
+    assert.equal(Tela.dadosResposta(cVale).datasheetsPorItem[0].length, 1);
+    Tela.salvarItensResposta(k);
 
     // 4. Se desmarcar a caixinha, volta ao funcionamento normal de antes
     Tela.alternarDatasheetPorLinha(k, false);
@@ -1212,6 +1236,7 @@ test('DAV pelo Cotafrete: com a caixinha marcada a Planilha Base vai junto e a t
     const d = Tela.dadosResposta(cota);
     d.planilhaNome = 'base.xlsx';
     d.planilhaArquivo = { name: 'base.xlsx' };
+    d.planilhaCliente = '4521';
     d.itens = [{ n: 1, produto: 'VÁLVULA', quantidade: 3, preco: '150,00', prazo: '10', ncm: '', origem: '0', icms: '18' }];
     Tela.estado.respondendoPortal = true;
     assert.ok(Tela.detalhe(cota).includes('id="drop-dav"') && Tela.detalhe(cota).includes('Gerar DAV com base na planilha'));
@@ -1244,6 +1269,68 @@ test('DAV pelo Cotafrete: com a caixinha marcada a Planilha Base vai junto e a t
     await Tela.enviarRespostaDoModal(cota);
     assert.equal(enviado.planilha, null);
     assert.equal(Tela.davDe(cota), null);
+});
+
+test('Planilha Base sem Cliente e evento sem CNPJ: a tela avisa e não gera o DAV', async () => {
+    const { context, handlers, elements } = setupMinhasCotacoesEnv();
+    elements.toast = { classList: { add() {}, remove() {} }, innerHTML: '' };
+    const Tela = context.window.Tela;
+    handlers.retorno_planilha_json({
+        sucesso: true,
+        portais_robo: { '800779': 'coupa', '800780': 'coupa' },
+        cotacoes: [
+            { 'COTAÇÃO': '800779', 'VENCIMENTO': dataRel(1), 'LOCALIDADE': 'VALE S.A.', 'ITEM': '(Item 1) VÁLVULA', 'QUANTIDADE': '(Item 1) 3 UN' },
+            { 'COTAÇÃO': '800780', 'VENCIMENTO': dataRel(1), 'LOCALIDADE': 'VALE S.A.', 'ITEM': '(Item 1) VÁLVULA', 'QUANTIDADE': '(Item 1) 3 UN',
+              'CNPJ ENTREGA': '33592510005547' }
+        ]
+    });
+    const semCnpj = Tela.estado.lista.find(c => c['COTAÇÃO'] === '800779');
+    const comCnpj = Tela.estado.lista.find(c => c['COTAÇÃO'] === '800780');
+    let enviado = null;
+    context.enviarRespostaCotacaoPortal = async (payload) => { enviado = payload; return { sucesso: true, gerando_dav: true }; };
+    const preparar = cota => {
+        const d = Tela.dadosResposta(cota);
+        Object.assign(d, { planilhaNome: 'base.xlsx', planilhaArquivo: { name: 'base.xlsx' }, planilhaCliente: '', gerarDavPlanilha: true,
+            itens: [{ n: 1, produto: 'VÁLVULA', quantidade: 3, preco: '150,00', prazo: '10', ncm: '', origem: '0', icms: '18' }] });
+        Tela.estado.aberta = Tela.id(cota);
+        Tela.estado.respondendoPortal = true;
+        return d;
+    };
+
+    // sem Cliente na planilha e sem CNPJ no evento: aviso no painel e o envio é barrado
+    const d = preparar(semCnpj);
+    assert.ok(Tela.detalhe(semCnpj).includes('id="aviso-sem-cliente"'));
+    await Tela.enviarRespostaDoModal(semCnpj);
+    assert.equal(enviado, null);
+    assert.match(elements.toast.innerHTML, /sem o Cliente/);
+
+    // Cliente preenchido na planilha: o aviso some e envia
+    d.planilhaCliente = '4521';
+    assert.ok(!Tela.detalhe(semCnpj).includes('id="aviso-sem-cliente"'));
+    await Tela.enviarRespostaDoModal(semCnpj);
+    assert.ok(enviado && enviado.planilha);
+
+    // evento com CNPJ salvo: a ponte do DAV completa o Cliente, sem aviso
+    enviado = null;
+    preparar(comCnpj);
+    assert.ok(!Tela.detalhe(comCnpj).includes('id="aviso-sem-cliente"'));
+    await Tela.enviarRespostaDoModal(comCnpj);
+    assert.ok(enviado && enviado.planilha);
+});
+
+test('ler Planilha Base devolve o Cliente (C31)', async () => {
+    const { context } = setupMinhasCotacoesEnv();
+    const modelo = fs.readFileSync(path.join(__dirname, '../public/PLANILHA BASE.xlsx'));
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(modelo);
+    const ws = wb.getWorksheet('ORÇAMENTO');
+    ws.getCell('B2').value = 'VÁLVULA';
+    ws.getCell('C2').value = 1;
+    let lido = await context.window.lerPlanilhaBaseResposta(await wb.xlsx.writeBuffer());
+    assert.equal(lido.cliente, '');
+    ws.getCell('C31').value = 33592510005547;
+    lido = await context.window.lerPlanilhaBaseResposta(await wb.xlsx.writeBuffer());
+    assert.equal(lido.cliente, '33592510005547');
 });
 
 test('Word padrão Coupa inclui ONDE ENCONTRAR? enviado pelo robô, com links externos válidos e sem duplicidade', async () => {

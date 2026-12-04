@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minhas cotações — outras 4 telas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap">
+<style>
+/* ================= temas (um por conceito) ================= */
+body[data-tema=H]{--bg:#EEF2F5;--surface:#FFFFFF;--sunk:#F1F4F7;--ink:#13263A;--muted:#5A6A7C;--line:#DCE3EA;--accent:#1D6FD8;--accent-soft:#E6F0FC;--on-accent:#fff;--urg:#E04A3A;--urg-soft:#FCEBE9;--warn:#D08A12;--warn-soft:#FDF3E0;--ok:#22A06B;--ok-soft:#E2F5EC;--late:#8494A5;--font:'Albert Sans',system-ui,sans-serif;--r:14px;--radar:#12324A}
+body[data-tema=J]{--bg:#F4F4F1;--surface:#FFFFFF;--sunk:#EEEEEA;--ink:#22231F;--muted:#62645C;--line:#DEDFD8;--accent:#3346C4;--accent-soft:#E9EBFA;--on-accent:#fff;--urg:#CF3A2E;--urg-soft:#FBE9E7;--warn:#B67406;--warn-soft:#FCF1DC;--ok:#2B8A57;--ok-soft:#E2F2E8;--late:#7E8077;--font:'Work Sans',system-ui,sans-serif;--r:4px}
+body[data-tema=L]{--bg:#E8ECEA;--surface:#FFFFFF;--sunk:#F2F4F3;--ink:#1E2A26;--muted:#5B6863;--line:#D6DDD9;--accent:#2F6B5A;--accent-soft:#E3EFEA;--on-accent:#fff;--urg:#C9392F;--urg-soft:#FAE9E7;--warn:#A9680A;--warn-soft:#FBF0DC;--ok:#2F6B5A;--ok-soft:#E3EFEA;--late:#7D8984;--font:'Source Sans 3',system-ui,sans-serif;--r:10px}
+body[data-tema=O]{--bg:#FBFBFD;--surface:#FFFFFF;--sunk:#F2F3F8;--ink:#1D1B2E;--muted:#625F78;--line:#E3E2EC;--accent:#6A3FD6;--accent-soft:#EFEAFC;--on-accent:#fff;--urg:#E23D4B;--urg-soft:#FDEAEC;--warn:#D9821A;--warn-soft:#FDF1E2;--ok:#1F9D6C;--ok-soft:#E1F5EC;--late:#8B88A0;--font:'Outfit',system-ui,sans-serif;--r:20px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg{width:18px;height:18px;flex:none}
+h1,h2,h3,h4,p{margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ================= barra do protótipo ================= */
+.proto{position:sticky;top:0;z-index:90;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:#1d1f24;color:#c9ced6;font:13px/1.4 system-ui,sans-serif}
+.proto .opts{display:flex;gap:6px;flex-wrap:wrap}
+.proto .opts button{padding:7px 14px;border-radius:99px;border:1px solid #3a3e46;color:#c9ced6}
+.proto .opts button[aria-pressed=true]{background:#fff;color:#1d1f24;border-color:#fff}
+.proto label{margin-left:auto;display:flex;gap:6px;align-items:center}
+.proto .nota{width:100%;color:#9aa1ab}
+
+/* ================= peças comuns ================= */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--sunk)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.quiet:hover{color:var(--ink);background:var(--sunk)}
+.btn:disabled{opacity:.45;cursor:default}
+.ib{width:38px;height:38px;border-radius:10px;display:inline-grid;place-items:center;color:var(--muted)}
+.ib:hover{background:var(--sunk);color:var(--ink)}
+.muted{color:var(--muted)}
+.num{font-weight:700;letter-spacing:.2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.urg{background:var(--urg-soft);color:var(--urg)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
+.pill svg{width:14px;height:14px}
+.novo{font-size:11px;font-weight:700;color:var(--on-accent);background:var(--accent);padding:2px 8px;border-radius:99px}
+
+.pop-wrap{position:relative;display:inline-flex}
+.pop{position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:280px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px #0f1b2a2e;padding:6px}
+.pop.left{left:0;right:auto}
+.pop .hint{font-size:12.5px;color:var(--muted);padding:6px 10px 8px}
+.mi{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px;border-radius:8px}
+.mi:hover{background:var(--sunk)}
+.mi b{display:block;font-weight:600;font-size:14px}
+.mi small{display:block;color:var(--muted);font-size:12.5px}
+.mi svg{color:var(--accent);margin-top:2px}
+
+.alerta{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:14px;margin-bottom:10px}
+.alerta svg{margin-top:2px}
+.alerta.urg{background:var(--urg-soft);color:#7a1d14}
+.alerta.urg svg{color:var(--urg)}
+.alerta.warn{background:var(--warn-soft);color:#6a4200}
+.alerta.warn svg{color:var(--warn)}
+.alerta.ok{background:var(--ok-soft);color:#0f5136}
+.alerta.ok svg{color:var(--ok)}
+
+.prods{display:flex;flex-direction:column}
+.prod{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}
+.prod:first-child{border-top:0}
+.prod b{font-weight:600}
+.prod small{display:block;color:var(--muted);font-size:13px}
+.prod .q{font-weight:700;white-space:nowrap;align-self:center}
+
+.prints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.print{border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left;background:var(--surface)}
+.print img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover}
+.print span{display:block;padding:8px 10px;font-size:13px}
+.print span small{color:var(--muted)}
+
+.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 20px;margin:12px 0 0}
+.campos dt{font-size:12.5px;color:var(--muted)}
+.campos dd{margin:0;font-weight:500}
+
+/* passos de resposta (usado nos 3 conceitos) */
+.drop{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:2px dashed var(--line);border-radius:12px;text-align:left;background:var(--sunk)}
+.drop:hover{border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:26px;height:26px;color:var(--accent)}
+.drop b{display:block;font-weight:600}
+.drop small{color:var(--muted);font-size:13px}
+.arq{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--ok-soft);color:#0f5136;font-weight:600}
+.arq svg{color:var(--ok)}
+.arq span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.troca{display:flex;align-items:center;gap:10px;font-weight:500;margin:4px 0 12px;cursor:pointer}
+.troca input{width:20px;height:20px;accent-color:var(--accent)}
+.itens-resp{display:flex;flex-direction:column;gap:10px}
+.item-resp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.item-resp header{display:flex;gap:10px;justify-content:space-between;font-weight:600;margin-bottom:10px}
+.item-resp header small{color:var(--muted);font-weight:500}
+.campos-resp{display:grid;grid-template-columns:repeat(5,minmax(90px,1fr));gap:8px}
+.campos-resp label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.campos-resp input{height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--ink)}
+.campos-resp input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+
+/* filtros (painel) */
+.filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-bottom:18px}
+.filtros h4{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.filtros .ops{display:flex;flex-direction:column;gap:2px}
+.filtros .op{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:14px;text-align:left;cursor:pointer}
+.filtros .op:hover{background:var(--sunk)}
+.filtros .op[aria-pressed=true]{color:var(--accent);font-weight:600;background:var(--accent-soft)}
+.filtros .op input{accent-color:var(--accent);width:16px;height:16px}
+.filtros .op small{margin-left:auto;color:var(--muted)}
+.filtros .periodo{display:flex;gap:8px;margin-top:8px}
+.filtros .periodo input{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink);font-size:13px}
+
+.busca{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);flex:1;min-width:240px}
+.busca input{border:0;outline:0;background:none;flex:1;min-width:0;color:var(--ink);font-size:15px}
+.busca:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.busca kbd{font:12px var(--font);border:1px solid var(--line);border-radius:5px;padding:0 6px}
+
+.captcha{display:flex;gap:18px;align-items:center;padding:16px 18px;border-radius:var(--r);background:var(--urg-soft);color:#7a1d14;margin-bottom:18px;flex-wrap:wrap}
+.captcha .img{width:240px;height:90px;border-radius:8px;background:#fff;border:1px dashed var(--urg);display:grid;place-items:center;color:var(--urg);font-size:13px;cursor:crosshair}
+.captcha h3{font-size:16px}
+.captcha div:nth-child(2){flex:1;min-width:220px}
+
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 20px;opacity:0;background:#1b2430;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;transition:.2s;pointer-events:none}
+.toast.show{translate:-50% 0;opacity:1}
+.cortina{position:fixed;inset:0;background:#0d1622a6;z-index:100;display:flex}
+.janela-dav{margin:auto;width:min(1100px,94vw);height:min(760px,90vh);background:var(--surface);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.janela-dav header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 20px;border-bottom:1px solid var(--line);font-weight:600}
+.janela-dav div{flex:1;display:grid;place-items:center;color:var(--muted);background:var(--sunk)}
+.luz{margin:auto;width:min(900px,94vw);background:var(--surface);border-radius:16px;padding:12px}
+.luz header{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.luz header b{margin-right:auto;padding-left:6px}
+.luz img{width:100%;border-radius:10px;display:block}
+
+
+/* ---- peças que antes ficavam nos conceitos A/B/C ---- */
+.conex{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ok)}
+.conex i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.eu{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.eu span:first-child{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:13px}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--sunk)}
+.seg button{padding:8px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0f1b2a1f}
+.seg button small{color:var(--muted);font-weight:500;margin-left:4px}
+.passos{display:flex;flex-direction:column;gap:18px}
+.passo{display:grid;grid-template-columns:34px 1fr;gap:14px}
+.passo .n{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:grid;place-items:center;font-size:14px}
+.passo .n.ok{background:var(--ok);color:#fff}
+.passo h4{font-size:15px;font-weight:700}
+.passo p{font-size:13.5px;color:var(--muted);margin:2px 0 10px}
+.enviar{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.topo{display:flex;align-items:center;gap:20px;padding:0 28px;height:62px;background:var(--surface);border-bottom:1px solid var(--line)}
+.topo .logo{font-weight:700;font-size:18px}
+.topo nav{display:flex;gap:4px;flex:1}
+.topo nav a{padding:8px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px}
+.topo nav a[aria-current]{color:var(--ink);background:var(--sunk)}
+.ferr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+
+/* ---- janela de detalhe (D e F) ---- */
+.M-fundo{position:fixed;inset:0;z-index:70;background:#141a2899;display:flex;padding:24px;overflow:auto}
+.M-caixa{margin:auto;width:min(780px,100%);background:var(--surface);border-radius:var(--r);box-shadow:0 30px 80px #0b122033;animation:sobe .2s ease-out}
+@keyframes sobe{from{opacity:0;transform:translateY(10px)}}
+.M-cab{padding:20px 24px 0}
+.M-cab .l1{display:flex;align-items:center;gap:6px}
+.M-cab .l1 .grow{flex:1}
+.M-cab h2{font-size:26px;font-weight:700;display:flex;align-items:center;gap:6px}
+.M-acoes{display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line)}
+.M-corpo{padding:18px 24px 28px}
+.M-corpo section{margin-bottom:24px}
+.M-corpo section>h3{font-size:16px;font-weight:700;margin-bottom:8px}
+
+
+/* ================================================================
+   H — RADAR
+   ================================================================ */
+.H-page{max-width:1260px;margin:0 auto;padding:28px 28px 80px}
+.cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.cab h1{font-size:30px;font-weight:700;letter-spacing:-.6px}
+.cab p{color:var(--muted);margin-top:4px}
+.cab .acts{display:flex;gap:8px;flex-wrap:wrap}
+.H-grid{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:24px;align-items:start}
+.H-radar{background:var(--radar);border-radius:24px;padding:20px;position:relative}
+.H-radar svg.base{width:100%;height:auto;display:block}
+.H-legenda{display:flex;gap:16px;flex-wrap:wrap;color:#b9cadb;font-size:13px;margin-top:10px;padding:0 6px}
+.H-legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.H-pt{cursor:pointer}
+.H-pt circle.c{transition:r .15s}
+.H-pt:hover circle.c,.H-pt.sel circle.c{r:15}
+.H-pt text{font:600 11px var(--font);fill:#dbe6f1;pointer-events:none}
+.H-pt.sel text{fill:#fff}
+.H-pt .pulso{animation:pulso 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulso{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(2.2)}}
+.H-pt:focus-visible{outline:none}
+.H-pt:focus-visible circle.c{stroke:#fff;stroke-width:3}
+.H-lado{display:flex;flex-direction:column;gap:14px}
+.H-sel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.H-sel h2{font-size:24px;font-weight:800;display:flex;align-items:center;gap:6px}
+.H-sel .p{font-size:17px;font-weight:600;margin:6px 0 2px}
+.H-sel .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.H-sel .mk{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.H-aneis{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px}
+.H-anel{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
+.H-anel:hover{background:var(--sunk)}
+.H-anel i{width:12px;height:12px;border-radius:50%}
+.H-anel b{flex:1;font-weight:600}
+.H-anel span{color:var(--muted)}
+
+/* ================================================================
+   J — MOSAICO
+   ================================================================ */
+.J-page{max-width:1320px;margin:0 auto;padding:28px 28px 80px}
+.J-leg{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin:0 0 14px}
+.J-leg i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+.J-mapa{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.J-cid{display:flex;flex-direction:column;background:var(--surface);padding:6px;min-width:220px;border:1px solid var(--line)}
+.J-cid>h2{font-size:15px;font-weight:700;padding:4px 6px 8px;display:flex;justify-content:space-between;gap:8px}
+.J-cid>h2 small{font-weight:500;color:var(--muted)}
+.J-tiles{display:flex;flex-wrap:wrap;gap:4px;flex:1;align-content:stretch}
+.J-tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;text-align:left;min-width:150px;min-height:120px;padding:12px;background:var(--bgt);color:var(--fgt);border:0}
+.J-tile:hover{filter:brightness(.96);outline:2px solid var(--ink);outline-offset:-2px}
+.J-tile .n{font-weight:700;font-size:13px;opacity:.85}
+.J-tile b{font-weight:600;font-size:15px;line-height:1.3}
+.J-tile .pz{font-size:13px;font-weight:700}
+.J-tile .mk{display:flex;gap:4px;flex-wrap:wrap}
+.J-tile .mk .pill,.J-tile .mk .novo{font-size:11px;padding:2px 7px;background:#ffffffd9}
+.J-tile .sel{position:absolute;top:10px;right:10px;width:18px;height:18px;accent-color:var(--ink)}
+.J-tile .qt{position:absolute;right:12px;bottom:10px;font-size:12px;opacity:.75}
+
+/* ================================================================
+   L — PASTAS POR CLIENTE
+   ================================================================ */
+.L-page{max-width:1180px;margin:0 auto;padding:28px 28px 80px}
+.L-abas{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;padding-top:6px}
+.L-aba{position:relative;display:flex;align-items:center;gap:10px;padding:12px 20px 12px 18px;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--pasta) 55%,#fff);color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap;margin-bottom:-1px;border:1px solid transparent;border-bottom:0}
+.L-aba:hover{background:color-mix(in srgb,var(--pasta) 75%,#fff)}
+.L-aba[aria-selected=true]{background:var(--pasta);padding-top:16px;border-color:color-mix(in srgb,var(--pasta) 70%,#000 8%)}
+.L-aba small{font-weight:600;background:#ffffffb3;border-radius:99px;padding:1px 8px;font-size:12.5px}
+.L-aba .ur{width:8px;height:8px;border-radius:50%;background:var(--urg)}
+.L-pasta{background:var(--pasta);border-radius:0 14px 14px 14px;padding:22px;border:1px solid color-mix(in srgb,var(--pasta) 70%,#000 8%)}
+.L-pasta-cab{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+.L-pasta-cab h2{font-size:24px;font-weight:700}
+.L-pasta-cab p{color:#3f4b47;margin-top:2px;max-width:60ch}
+.L-pasta-cab .acts{display:flex;gap:8px;flex-wrap:wrap}
+.L-papeis{display:flex;flex-direction:column;gap:10px}
+.L-papel{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:16px;align-items:center;background:var(--surface);padding:14px 18px;border-radius:4px;box-shadow:0 1px 0 #00000014,3px 3px 0 #ffffff99,3px 3px 0 1px #0000000d;cursor:pointer}
+.L-papel:hover{box-shadow:0 1px 0 #00000014,3px 3px 0 #ffffff99,3px 3px 0 1px #0000000d,0 8px 20px #1e2a261a}
+.L-papel input{width:18px;height:18px;accent-color:var(--accent)}
+.L-papel b{display:block;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.L-papel .sub{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:14px;margin-top:2px}
+.L-papel .pz{font-weight:700;white-space:nowrap;text-align:right}
+.L-papel .rapido{display:flex;gap:6px}
+.L-papel.feita{opacity:.65}
+
+/* ================================================================
+   O — CONTAGEM REGRESSIVA
+   ================================================================ */
+.O-page{max-width:1240px;margin:0 auto;padding:28px 28px 80px}
+.O-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:center;background:var(--ink);color:#fff;border-radius:28px;padding:26px 32px;margin-bottom:24px}
+.O-hero .rel{font-size:15px;color:#c9c4e6}
+.O-hero .tempo{font-size:64px;font-weight:300;letter-spacing:-2px;line-height:1}
+.O-hero .tempo b{font-weight:600}
+.O-hero h2{font-size:22px;font-weight:600;margin-top:4px}
+.O-hero p{color:#c9c4e6}
+.O-hero .acts{display:flex;flex-direction:column;gap:8px}
+.O-hero .btn{min-width:220px}
+.O-hero .btn:not(.pri){background:transparent;color:#fff;border-color:#ffffff40}
+.O-hero .btn:not(.pri):hover{background:#ffffff14}
+.O-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.O-rel{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:22px 16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);position:relative}
+.O-rel:hover{border-color:#c9c5dc;box-shadow:0 10px 26px #1d1b2e12}
+.O-rel svg.anel{width:132px;height:132px}
+.O-rel .meio{position:absolute;top:22px;left:50%;translate:-50% 0;width:132px;height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.O-rel .meio strong{font-size:34px;font-weight:600;line-height:1;letter-spacing:-1px}
+.O-rel .meio small{font-size:12.5px;color:var(--muted)}
+.O-rel b{font-weight:500;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.O-rel .num{font-size:13.5px;color:var(--muted);font-weight:600}
+.O-rel .mk{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.O-rel .sel{position:absolute;top:12px;right:12px;width:18px;height:18px;accent-color:var(--accent)}
+.O-sec{font-size:20px;font-weight:600;margin:32px 0 12px;display:flex;gap:10px;align-items:baseline}
+.O-sec small{color:var(--muted);font-size:14px;font-weight:400}
+
+@media (max-width:980px){
+  .topo nav{display:none}
+  .H-page,.J-page,.L-page,.O-page{padding:20px 16px 60px}
+  .H-grid{grid-template-columns:1fr}
+  .L-papel{grid-template-columns:auto 1fr;gap:10px}
+  .L-papel .pz{text-align:left}
+  .O-hero{grid-template-columns:1fr;padding:22px}
+  .O-hero .tempo{font-size:48px}
+  .filtros{grid-template-columns:1fr 1fr}
+  .campos-resp{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body data-tema="H">
+<div class="proto">
+  <span>Protótipo, escolha a tela:</span>
+  <div class="opts" id="opts"></div>
+  <label><input type="checkbox" id="cap"> Simular captcha</label>
+  <div class="nota" id="nota"></div>
+</div>
+<div id="app"></div>
+<div id="camada"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------------- dados fictícios ---------------- */
+const P=['Rolamento rígido de esferas 6205-2RS','Retentor 25x52x7 NBR','Graxa de lítio EP2, cartucho 400g','Anel elástico externo 25mm','Bucha de bronze 30x40x25','Arruela lisa M12 zincada'];
+const Q=[
+ {id:1,num:'PPG0241188',origem:'Edivit',portal:'Coupa',prod:'Rolamento rígido de esferas 6205-2RS',n:3,cid:'Vitória',marca:'SKF',cod:'35001117',d:0,resp:false,novo:true},
+ {id:2,num:'4500998123',origem:'Vale',portal:'Vale',prod:'Luva de raspa cano longo',n:1,cid:'Serra',marca:'',cod:'10022871',d:0,resp:false,erro:'O portal recusou: o item 2 está sem preço na planilha.'},
+ {id:3,num:'PPG0241201',origem:'Edivit',portal:'Coupa',prod:'Mangueira hidráulica 1/2" R2',n:6,cid:'Vitória',marca:'Parker',cod:'35001502',d:0,resp:true,prints:3,dav:{estado:'pronto',numero:'88412'}},
+ {id:4,num:'ME-77812',origem:'Mercado Eletrônico',portal:'',prod:'Disjuntor tripolar 63A curva C',n:2,cid:'Cariacica',marca:'WEG',cod:'',d:1,resp:false},
+ {id:5,num:'4500998340',origem:'Vale',portal:'Vale',prod:'Óleo hidráulico ISO VG 68, balde 20L',n:4,cid:'Anchieta',marca:'Lubrax',cod:'10023340',d:2,resp:false,dav:{estado:'gerando'}},
+ {id:6,num:'PPG0241250',origem:'Edivit',portal:'Coupa',prod:'Parafuso sextavado M12x50 aço inox',n:12,cid:'Vitória',marca:'Ciser',cod:'35001988',d:3,resp:false,dav:{estado:'erro',mensagem:'Produto sem NCM no cadastro do Cotafrete.'}},
+ {id:7,num:'ARI-55120',origem:'Planilha Anmyna',portal:'',prod:'Cabo flexível 4mm² preto, rolo 100m',n:1,cid:'Linhares',marca:'Sil',cod:'',d:5,resp:true},
+ {id:8,num:'4500998512',origem:'Vale',portal:'Vale',prod:'Correia em V perfil B-54',n:2,cid:'Serra',marca:'Gates',cod:'10024512',d:6,resp:false},
+ {id:9,num:'FIN-3341',origem:'Findes',portal:'',prod:'Notebook 15" i5 16GB SSD 512GB',n:2,cid:'Vitória',marca:'Dell',cod:'',d:11,resp:false},
+ {id:10,num:'PPG0241302',origem:'Edivit',portal:'Coupa',prod:'Válvula esfera 2" tripartida',n:1,cid:'Aracruz',marca:'Genebre',cod:'35002210',d:14,resp:false},
+ {id:11,num:'PPG0239910',origem:'Edivit',portal:'Coupa',prod:'Filtro de ar para compressor',n:2,cid:'Vitória',marca:'Atlas Copco',cod:'35000911',d:-3,resp:false,outro:'Marcos'},
+];
+
+/* ---------------- estado ---------------- */
+const E={opc:'A',filtro:'pend',busca:'',aberta:1,respondendo:null,confirm:null,sel:new Set(),selecionar:false,pop:null,filtros:false,dia:null,
+  prazoF:'',locais:new Set(),marcas:new Set(),ordem:'prio',captcha:false,dav:false,luz:null,resp:{},passoC:{}};
+const R=q=>(E.resp[q.id]||={planilha:'',gerarDav:true,dav:'',ds:'',dsLinha:false});
+
+/* ---------------- ícones ---------------- */
+const IC={busca:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',ok:'<path d="m5 12 4 4L19 6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',
+ seta:'<path d="m6 9 6 6 6-6"/>',dir:'<path d="m9 6 6 6-6 6"/>',esq:'<path d="m15 6-6 6 6 6"/>',copiar:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+ baixar:'<path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/>',excel:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 8 8 8M16 8l-8 8"/>',
+ word:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/>',base:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+ enviar:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/>',alerta:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+ dav:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/>',upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+ foto:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/>',atualizar:'<path d="M20 7a8.1 8.1 0 0 0-14-2L3 8M3 3v5h5M4 17a8.1 8.1 0 0 0 14 2l3-3M16 16h5v5"/>',
+ filtro:'<path d="M3 5h18M6 12h12M10 19h4"/>',local:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ sair:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ tabela:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',robo:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
+ grafico:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',pdf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+
+/* ---------------- regras ---------------- */
+const dataDe=d=>{const t=new Date();t.setDate(t.getDate()+d);return t;};
+const semana=d=>dataDe(d).toLocaleDateString('pt-BR',{weekday:'long'});
+const curtoDia=d=>dataDe(d).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
+function prazo(q){
+  if(q.resp) return {txt:'Respondida',tom:'ok',cor:'var(--ok)'};
+  if(q.d<0) return {txt:`Venceu há ${-q.d} dias`,tom:'',cor:'var(--late)'};
+  if(q.d===0) return {txt:'Vence hoje',sub:'faltam 5 horas',tom:'urg',cor:'var(--urg)'};
+  if(q.d===1) return {txt:'Vence amanhã',tom:'warn',cor:'var(--warn)'};
+  return {txt:`Vence em ${q.d} dias`,sub:dataDe(q.d).toLocaleDateString('pt-BR'),tom:q.d<=7?'warn':'',cor:q.d<=7?'var(--warn)':'var(--late)'};
+}
+const tituloDav=s=>s.estado==='pronto'?`DAV ${s.numero} pronto`:s.estado==='erro'?'DAV com erro':'Gerando DAV';
+function marcadores(q){
+  const m=[];
+  if(q.novo) m.push('<span class="novo">Nova</span>');
+  if(q.erro) m.push(`<span class="pill urg">${ic('alerta')}Não foi enviada</span>`);
+  if(q.dav) m.push(`<span class="pill ${q.dav.estado==='pronto'?'ok':q.dav.estado==='erro'?'urg':'warn'}">${ic('dav')}${tituloDav(q.dav)}</span>`);
+  if(q.prints) m.push(`<span class="pill info">${ic('foto')}${q.prints} prints</span>`);
+  if(q.outro) m.push(`<span class="pill info">${ic('pessoa')}De ${esc(q.outro)}</span>`);
+  return m.join('');
+}
+function filtradas(){
+  const b=E.busca.trim().toLowerCase();
+  let l=Q.filter(q=>{
+    if(q.outro) return b && q.num.toLowerCase()===b;   // outro vendedor: só com o número exato
+    if(E.filtro==='pend'&&q.resp) return false;
+    if(E.filtro==='resp'&&!q.resp) return false;
+    if(E.dia!==null&&q.d!==E.dia) return false;
+    if(E.prazoF==='hoje'&&q.d!==0) return false;
+    if(['7','15','30'].includes(E.prazoF)&&!(q.d>=0&&q.d<=+E.prazoF)) return false;
+    if(E.locais.size&&!E.locais.has(q.cid)) return false;
+    if(E.marcas.size&&!E.marcas.has(q.marca)) return false;
+    if(b&&!Object.values(q).some(v=>String(v).toLowerCase().includes(b))) return false;
+    return true;
+  });
+  l.sort(E.ordem==='desc'?(a,z)=>z.d-a.d:(a,z)=>a.d-z.d||a.resp-z.resp);
+  return l;
+}
+const N={pend:Q.filter(q=>!q.resp&&!q.outro).length,resp:Q.filter(q=>q.resp).length,todas:Q.filter(q=>!q.outro).length,hoje:Q.filter(q=>q.d===0&&!q.resp).length,hojeT:Q.filter(q=>q.d===0).length};
+const nFiltros=()=>(E.prazoF?1:0)+E.locais.size+E.marcas.size+(E.ordem!=='prio'?1:0);
+
+/* ---------------- peças compartilhadas ---------------- */
+const busca=()=>`<label class="busca">${ic('busca')}<input id="busca" type="search" value="${esc(E.busca)}" placeholder="Buscar pelo número, produto, código, marca ou cidade" aria-label="Buscar"><kbd>/</kbd></label>`;
+function seg(){
+  return `<div class="seg" role="group" aria-label="Mostrar">${[['pend','Para responder',N.pend],['resp','Respondidas',N.resp],['todas','Todas',N.todas]].map(([k,t,n])=>`<button type="button" data-a="filtro" data-v="${k}" aria-pressed="${E.filtro===k}">${t}<small>${n}</small></button>`).join('')}</div>`;
+}
+const btnFiltros=()=>`<button type="button" class="btn ${E.filtros?'pri':''}" data-a="filtros" aria-expanded="${E.filtros}">${ic('filtro')}Filtros${nFiltros()?` (${nFiltros()})`:''}</button>`;
+function painelFiltros(){
+  if(!E.filtros) return '';
+  const op=(grupo,v,t)=>`<button type="button" class="op" data-a="${grupo}" data-v="${v}" aria-pressed="${(grupo==='prazoF'?E.prazoF:E.ordem)===v}">${t}</button>`;
+  const chk=(set,nome,v)=>`<label class="op"><input type="checkbox" data-chk="${nome}" value="${esc(v)}" ${set.has(v)?'checked':''}>${esc(v)}<small>${Q.filter(q=>q.cid===v||q.marca===v).length}</small></label>`;
+  return `<div class="filtros">
+    <div><h4>Vencimento</h4><div class="ops">${op('prazoF','','Qualquer data')}${op('prazoF','hoje','Vence hoje')}${op('prazoF','7','Até 7 dias')}${op('prazoF','15','Até 15 dias')}${op('prazoF','30','Até 30 dias')}</div>
+      <div class="periodo"><input type="date" aria-label="De"><input type="date" aria-label="Até"></div></div>
+    <div><h4>Cidade</h4><div class="ops">${[...new Set(Q.map(q=>q.cid))].map(v=>chk(E.locais,'locais',v)).join('')}</div></div>
+    <div><h4>Marca</h4><div class="ops">${[...new Set(Q.map(q=>q.marca).filter(Boolean))].map(v=>chk(E.marcas,'marcas',v)).join('')}</div></div>
+    <div><h4>Ordem</h4><div class="ops">${op('ordem','prio','Mais urgente primeiro')}${op('ordem','desc','Vence por último')}</div>
+      ${nFiltros()?'<button type="button" class="btn sm quiet" data-a="limpar" style="margin-top:12px">Limpar filtros</button>':''}</div>
+  </div>`;
+}
+function exportarGeral(){
+  const n=E.sel.size||filtradas().length,alvo=E.sel.size?`${n} selecionada${n>1?'s':''}`:`as ${n} da lista`;
+  return `<div class="pop-wrap"><button type="button" class="btn" data-a="pop" data-v="exp">${ic('baixar')}Exportar</button>
+    ${E.pop==='exp'?`<div class="pop" role="menu"><p class="hint">Exportar ${alvo}</p>
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Planilha Excel gerada">${ic('excel')}<span><b>Planilha Excel</b><small>Uma linha por cotação, com situação e prazo</small></span></button>
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Word gerado">${ic('word')}<span><b>Word padrão Coupa</b><small>Todas as cotações com os itens</small></span></button>
+      <button type="button" class="mi" role="menuitem" data-a="selecionar">${ic('lista')}<span><b>${E.selecionar?'Parar de escolher':'Escolher quais cotações'}</b><small>Marque só as que quer exportar</small></span></button>
+    </div>`:''}</div>`;
+}
+const btnGerarDav=(cls='btn')=>`<button type="button" class="${cls}" data-a="gerar-dav">${ic('dav')}Gerar DAV</button>`;
+const btnAtualizar=(cls='btn')=>`<button type="button" class="${cls}" data-a="feito" data-v="Lista atualizada" title="Buscar de novo na planilha">${ic('atualizar')}Atualizar</button>`;
+function captcha(){
+  if(!E.captcha) return '';
+  return `<div class="captcha" role="alert">${ic('alerta')}<div><h3>O portal pediu um captcha</h3><p>Clique na imagem para responder e liberar o robô. Qualquer vendedor pode fazer isso.</p></div>
+    <div class="img" data-a="feito" data-v="Clique enviado ao robô">imagem do captcha</div><button type="button" class="btn sm quiet" data-a="captcha-off">Ocultar</button></div>`;
+}
+function exportarUma(q,id){
+  return `<div class="pop-wrap"><button type="button" class="btn" data-a="pop" data-v="${id}">${ic('baixar')}Exportar${ic('seta')}</button>
+    ${E.pop===id?`<div class="pop" role="menu">
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Word Coupa gerado">${ic('word')}<span><b>Word Coupa</b><small>Documento no padrão Coupa</small></span></button>
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Planilha Base gerada">${ic('base')}<span><b>Planilha Base</b><small>Aba ORÇAMENTO com os ${q.n} produtos</small></span></button></div>`:''}</div>`;
+}
+function alertas(q){
+  let h='';
+  if(q.erro) h+=`<div class="alerta urg" role="alert">${ic('alerta')}<div><b>Não foi enviada ao portal.</b> ${esc(q.erro)}</div></div>`;
+  if(q.dav){const t=q.dav.estado==='pronto'?'ok':q.dav.estado==='erro'?'urg':'warn';
+    h+=`<div class="alerta ${t}" role="status">${ic('dav')}<div><b>${tituloDav(q.dav)}.</b> ${q.dav.estado==='gerando'?'O Cotafrete está montando o DAV desta cotação.':esc(q.dav.mensagem||'Já pode anexar na resposta.')}</div></div>`;}
+  return h;
+}
+function produtos(q){
+  return `<div class="prods">${Array.from({length:q.n},(_,i)=>`<div class="prod"><div><b>${esc(i?P[i%P.length]:q.prod)}</b><small>${q.cod?`Código ${+q.cod+i*13}`:'Sem código'}${q.marca?`, marca ${esc(q.marca)}`:''}</small></div><span class="q">${(i+1)*2} un</span></div>`).join('')}</div>`;
+}
+function campos(q){
+  const c={'Cotação na planilha':`COTAÇÃO/ES (${q.origem}) > ${q.num}`,'Vencimento':dataDe(q.d).toLocaleDateString('pt-BR'),'Cidade':q.cid,'Vendedor':q.outro||'João Silva','Comprador':'Ana Paula','Condição de pagamento':'28 dias','Observação':'Entregar no almoxarifado central'};
+  return `<dl class="campos">${Object.entries(c).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+}
+const imgPrint=n=>`data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='500' height='300'><rect width='500' height='300' fill='#f1f4f8'/><rect x='24' y='24' width='452' height='36' rx='4' fill='#d7dee8'/><rect x='24' y='84' width='300' height='16' rx='3' fill='#d7dee8'/><rect x='24' y='112' width='380' height='16' rx='3' fill='#d7dee8'/><text x='24' y='260' font-family='sans-serif' font-size='24' fill='#56657a'>Item ${n} no portal</text></svg>`)}`;
+function prints(q){
+  return `<div class="prints">${Array.from({length:q.prints},(_,i)=>`<button type="button" class="print" data-a="luz" data-v="${i+1}"><img src="${imgPrint(i+1)}" alt="Print do item ${i+1}"><span><b>Item ${i+1}</b> <small>R$ ${(120+i*37).toFixed(2).replace('.',',')}, 15 dias</small></span></button>`).join('')}</div>`;
+}
+/* os 4 passos de resposta; cada conceito mostra de um jeito */
+function passoPlanilha(q){const r=R(q);return r.planilha?`<div class="arq">${ic('excel')}<span>${esc(r.planilha)}</span><button type="button" class="ib" data-a="rem" data-v="planilha" aria-label="Remover planilha">${ic('x')}</button></div>`:`<button type="button" class="drop" data-a="arq" data-v="planilha">${ic('upload')}<span><b>Arraste a Planilha Base aqui</b><small>ou clique para escolher o arquivo .xlsx</small></span></button>`;}
+function passoDav(q){const r=R(q);return `<label class="troca"><input type="checkbox" data-a="gerar-dav-chk" ${r.gerarDav?'checked':''}>Gerar o DAV pelo Cotafrete, com base na planilha</label>${r.gerarDav?'':r.dav?`<div class="arq">${ic('pdf')}<span>${esc(r.dav)}</span><button type="button" class="ib" data-a="rem" data-v="dav" aria-label="Remover DAV">${ic('x')}</button></div>`:`<button type="button" class="drop" data-a="arq" data-v="dav">${ic('upload')}<span><b>Arraste o DAV aqui</b><small>ou clique para escolher o .pdf</small></span></button>`}`;}
+function passoDs(q){const r=R(q);return `<label class="troca"><input type="checkbox" data-a="ds-linha" ${r.dsLinha?'checked':''}>Um datasheet diferente para cada item</label>${r.dsLinha?'<p class="muted" style="font-size:13.5px">Anexe cada datasheet no próprio item, no passo seguinte.</p>':r.ds?`<div class="arq">${ic('pdf')}<span>${esc(r.ds)}</span><button type="button" class="ib" data-a="rem" data-v="ds" aria-label="Remover datasheet">${ic('x')}</button></div>`:`<button type="button" class="drop" data-a="arq" data-v="ds">${ic('upload')}<span><b>Arraste o datasheet aqui</b><small>pode ser mais de um .pdf</small></span></button>`}`;}
+function passoItens(q){
+  const r=R(q);
+  if(!r.planilha) return '<p class="muted" style="font-size:13.5px">Os itens aparecem aqui assim que você anexar a Planilha Base.</p>';
+  return `<div class="itens-resp">${Array.from({length:q.n},(_,i)=>`<div class="item-resp"><header><span>${i+1}. ${esc(i?P[i%P.length]:q.prod)}</span><small>${(i+1)*2} un</small></header>
+    <div class="campos-resp">${[['Preço unitário (R$)',(120+i*37).toFixed(2).replace('.',',')],['Prazo (dias)','15'],['NCM','8482.10.10'],['Origem','0'],['ICMS (%)','17']].map(([l,v])=>`<label>${l}<input value="${v}"></label>`).join('')}</div>
+    ${r.dsLinha?`<button type="button" class="drop" style="margin-top:10px;padding:10px" data-a="feito" data-v="Datasheet do item ${i+1} anexado">${ic('upload')}<span><b>Datasheet do item ${i+1}</b><small>arraste ou clique (.pdf)</small></span></button>`:''}</div>`).join('')}</div>`;
+}
+const PASSOS=[['Planilha Base','Preços, prazos e NCM saem dela.',passoPlanilha],['DAV','Gere pelo Cotafrete ou anexe um pronto.',passoDav],['Datasheet','Um para tudo ou um por item.',passoDs],['Conferir os itens','Confira e corrija antes de enviar.',passoItens]];
+const passoFeito=(q,i)=>{const r=R(q);return [!!r.planilha,r.gerarDav||!!r.dav,r.dsLinha||!!r.ds,!!r.planilha][i];};
+
+/* ---------------- topo comum ---------------- */
+const links=()=>`<a href="#" aria-current="page">Minhas cotações</a><a href="#">Planilhas</a><a href="#">Portais</a><a href="#">Cotabot</a><a href="#">Estatísticas</a>`;
+const eu=()=>`<span class="conex" title="Conectado ao servidor"><i></i>Conectado</span><span class="eu"><span>JS</span><span>João Silva</span></span><button type="button" class="ib" aria-label="Sair" title="Sair">${ic('sair')}</button>`;
+
+
+/* ---------------- ajustes de estado para estas telas ---------------- */
+E.opc='D'; E.aberta=null; E.filtro='todas'; E.porta='hoje'; E.fala='hoje'; E.virada=null; E.etapa=null;
+const comTodas=fn=>{const f=E.filtro;E.filtro='todas';const l=filtradas().filter(fn);E.filtro=f;return l;};
+const precisaAtencao=q=>!q.resp&&(q.erro||q.dav?.estado==='erro');
+const qtd=q=>`${q.n} ${q.n>1?'itens':'item'}`;
+function proximaBtn(q){
+  const prox=filtradas().find(x=>!x.resp&&x.id!==q.id);
+  return prox?`<button type="button" class="btn pri" data-a="abrir" data-id="${prox.id}">Próxima: ${prox.num}${ic('dir')}</button>`:'';
+}
+const passosHtml=q=>`<div class="passos">${PASSOS.map(([t,s,f],i)=>`<div class="passo"><span class="n ${passoFeito(q,i)?'ok':''}">${passoFeito(q,i)?ic('ok'):i+1}</span><div><h4>${t}</h4><p>${s}</p>${f(q)}</div></div>`).join('')}</div>
+  <div class="enviar"><button type="button" class="btn quiet" data-a="fechar-resp">Cancelar</button><button type="button" class="btn pri" data-a="enviar" data-id="${q.id}" ${R(q).planilha?'':'disabled'}>${ic('enviar')}Enviar resposta</button></div>`;
+function acoesPrincipais(q){
+  let h='';
+  if(q.resp) return E.feitaAgora===q.id?proximaBtn(q):`<span class="pill ok">${ic('ok')}Respondida</span>`;
+  if(q.portal) h+=`<button type="button" class="btn pri" data-a="responder" data-id="${q.id}">${ic('enviar')}Responder no ${q.portal}</button>`;
+  h+=E.confirm===q.id
+    ?`<button type="button" class="btn ${q.portal?'':'pri'}" data-a="confirmar" data-id="${q.id}">${ic('ok')}Confirmar: respondida</button><button type="button" class="btn quiet" data-a="cancelar">Cancelar</button>`
+    :`<button type="button" class="btn ${q.portal?'':'pri'}" data-a="marcar" data-id="${q.id}">${ic('ok')}Marcar como respondida</button>`;
+  return h;
+}
+/* janela de detalhe usada em D e F */
+function janela(q){
+  if(!q) return '';
+  const p=prazo(q),l=filtradas(),i=l.indexOf(q);
+  return `<div class="M-fundo" data-a="fechar"><div class="M-caixa" role="dialog" aria-modal="true" aria-label="Cotação ${q.num}">
+    <div class="M-cab"><div class="l1"><span class="muted" style="font-size:13.5px">${i>=0?`${i+1} de ${l.length}`:''}</span><span class="grow"></span>
+      <button type="button" class="ib" data-a="nav" data-v="-1" aria-label="Anterior" title="Anterior (←)">${ic('esq')}</button><button type="button" class="ib" data-a="nav" data-v="1" aria-label="Próxima" title="Próxima (→)">${ic('dir')}</button><button type="button" class="ib" data-a="fechar" aria-label="Fechar" title="Fechar (Esc)">${ic('x')}</button></div>
+      <h2>${q.num}<button type="button" class="ib" data-a="feito" data-v="Número copiado" aria-label="Copiar número">${ic('copiar')}</button></h2>
+      <p class="muted">${esc(q.origem)}, ${esc(q.cid)}. <b style="color:${p.cor}">${p.txt}</b>${p.sub&&q.d===0?`, ${p.sub}`:''}</p></div>
+    <div class="M-acoes">${acoesPrincipais(q)}<button type="button" class="btn" data-a="feito" data-v="Itens copiados">${ic('copiar')}Copiar itens</button>${exportarUma(q,'expM')}</div>
+    <div class="M-corpo">${alertas(q)}
+      ${E.respondendo===q.id?`<section><h3>Responder no ${q.portal}</h3>${passosHtml(q)}</section>`:''}
+      <section><h3>Produtos (${q.n})</h3>${produtos(q)}</section>
+      ${q.prints?`<section><h3>Prints do que foi enviado</h3>${prints(q)}</section>`:''}
+      <section><h3>Dados da planilha</h3>${campos(q)}</section></div>
+  </div></div>`;
+}
+const topo=()=>`<header class="topo"><span class="logo">Maestro</span><nav>${links()}</nav>${eu()}</header>`;
+
+
+/* ---------------- estado destas telas ---------------- */
+E.opc='H'; E.filtro='pend'; E.foco=1; E.pasta='Edivit';
+const toneCor=q=>q.resp?'var(--ok)':q.d<0?'var(--late)':q.d===0?'var(--urg)':q.d<=7?'var(--warn)':'var(--accent)';
+const avisoSel=()=>E.selecionar?`<div class="alerta ok" style="justify-content:space-between;align-items:center">${E.sel.size?`${E.sel.size} escolhida(s) para exportar.`:'Marque as cotações que quer exportar.'}<button type="button" class="btn sm" data-a="selecionar">Pronto</button></div>`:'';
+const caixaSel=(q,cls='sel')=>E.selecionar?`<input type="checkbox" class="${cls}" data-sel="${q.id}" ${E.sel.has(q.id)?'checked':''} aria-label="Escolher ${q.num}">`:'';
+
+/* =================================================================
+   H — RADAR
+   ================================================================= */
+const ANEIS=[['Vence hoje','#ff7b6b',q=>q.d<=0,40],['Amanhã','#f2b33d',q=>q.d===1,108],['Até 7 dias','#e6c97a',q=>q.d>=2&&q.d<=7,176],['Depois','#7fb0e8',q=>q.d>7,242]];
+function H(){
+  const l=filtradas();
+  if(!l.find(q=>q.id===E.foco)&&l[0]) E.foco=l[0].id;
+  const q=Q.find(x=>x.id===E.foco);
+  const pts=ANEIS.map(([,cor,fn,r],ai)=>{const g=l.filter(fn);return g.map((x,i)=>{
+    const ang=(i/Math.max(g.length,1))*Math.PI*2+ai*.9-Math.PI/2, rr=g.length===1&&ai===0?0:r;
+    const cx=280+Math.cos(ang)*rr, cy=280+Math.sin(ang)*rr, fill=x.resp?'#2fbf83':x.d<0?'#8494a5':cor;
+    return `<g class="H-pt ${x.id===E.foco?'sel':''}" data-a="foco" data-id="${x.id}" tabindex="0" role="button" aria-label="${x.num}, ${prazo(x).txt}">
+      ${(x.erro||x.dav?.estado==='erro')?`<circle class="pulso" cx="${cx}" cy="${cy}" r="12" fill="none" stroke="#ff7b6b" stroke-width="2"/>`:''}
+      <circle class="c" cx="${cx}" cy="${cy}" r="12" fill="${fill}" ${x.id===E.foco?'stroke="#fff" stroke-width="3"':''}/>
+      <text x="${cx}" y="${cy+28}" text-anchor="middle">${x.num.slice(-4)}</text></g>`;}).join('');}).join('');
+  return `${topo()}<main class="H-page">${captcha()}
+    <div class="cab"><div><h1>Radar de cotações</h1><p>Quanto mais perto do centro, mais perto de vencer. Clique num ponto.</p></div>
+      <div class="acts">${btnAtualizar()}${exportarGeral()}${btnGerarDav('btn pri')}</div></div>
+    <div class="ferr">${seg()}${busca()}${btnFiltros()}</div>${painelFiltros()}${avisoSel()}
+    <div class="H-grid">
+      <div class="H-radar"><svg class="base" viewBox="0 0 560 560" role="group" aria-label="Radar de vencimentos">
+        <circle cx="280" cy="280" r="272" fill="#16405e"/><circle cx="280" cy="280" r="210" fill="#184766"/><circle cx="280" cy="280" r="142" fill="#1b4f71"/><circle cx="280" cy="280" r="74" fill="#2a3f5c" stroke="#ff7b6b" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M280 8v544M8 280h544" stroke="#ffffff14"/>
+        <text x="280" y="226" text-anchor="middle" fill="#ffb3a8" font-size="12" font-weight="700" font-family="inherit">Hoje</text>
+        ${pts}</svg>
+        <div class="H-legenda"><span><i style="background:#ff7b6b"></i>Vence hoje</span><span><i style="background:#f2b33d"></i>Esta semana</span><span><i style="background:#7fb0e8"></i>Depois</span><span><i style="background:#2fbf83"></i>Respondida</span><span><i style="border:2px solid #ff7b6b"></i>Com erro (pisca)</span></div>
+      </div>
+      <div class="H-lado">
+        ${q?`<div class="H-sel"><h2>${q.num}<button type="button" class="ib" data-a="feito" data-v="Número copiado" aria-label="Copiar número">${ic('copiar')}</button>${caixaSel(q,'')}</h2>
+          <div class="p">${esc(q.prod)}</div><p class="muted">${esc(q.origem)}, ${esc(q.cid)}, ${q.n} ${q.n>1?'itens':'item'}. <b style="color:${toneCor(q)}">${prazo(q).txt}</b></p>
+          <div class="mk">${marcadores(q)}</div>
+          <div class="acts">${acoesPrincipais(q)}</div>
+          <div class="acts"><button type="button" class="btn" data-a="feito" data-v="Itens copiados">${ic('copiar')}Copiar itens</button>${exportarUma(q,'expH')}<button type="button" class="btn quiet" data-a="abrir" data-id="${q.id}">Ver tudo${ic('dir')}</button></div>
+          ${E.respondendo===q.id?`<div style="margin-top:18px">${passosHtml(q)}</div>`:''}</div>`:'<p class="muted">Nenhuma cotação com esses filtros.</p>'}
+        <div class="H-aneis">${ANEIS.map(([t,cor,fn])=>{const g=l.filter(fn);return `<button type="button" class="H-anel" data-a="foco" data-id="${g[0]?.id||''}" ${g.length?'':'disabled'}><i style="background:${cor}"></i><b>${t}</b><span>${g.length}</span></button>`;}).join('')}</div>
+      </div></div>
+  </main>${E.aberta?janela(Q.find(x=>x.id===E.aberta)):''}`;
+}
+
+/* =================================================================
+   J — MOSAICO
+   ================================================================= */
+function corTile(q){
+  if(q.resp) return ['#CFE9DA','#16452c'];
+  if(q.d<0) return ['#E2E3DE','#45463f'];
+  if(q.d===0) return ['#F4B9B1','#5a160f'];
+  if(q.d===1) return ['#F6D59A','#4d3200'];
+  if(q.d<=7) return ['#FAE8C4','#4d3200'];
+  return ['#DCE2F6','#1d2a5c'];
+}
+function J(){
+  const l=filtradas();
+  const cids=Object.entries(l.reduce((a,q)=>((a[q.cid]||=[]).push(q),a),{})).sort((a,z)=>z[1].reduce((s,q)=>s+q.n,0)-a[1].reduce((s,q)=>s+q.n,0));
+  const peso=q=>Math.min(6,Math.max(1,Math.ceil(q.n/2)));
+  return `${topo()}<main class="J-page">${captcha()}
+    <div class="cab"><div><h1>Mosaico de cotações</h1><p>Cada bloco é uma cotação, agrupada por cidade. Bloco maior tem mais itens; cor mais forte vence antes.</p></div>
+      <div class="acts">${btnAtualizar()}${exportarGeral()}${btnGerarDav('btn pri')}</div></div>
+    <div class="ferr">${seg()}${busca()}${btnFiltros()}</div>${painelFiltros()}${avisoSel()}
+    <div class="J-leg"><span><i style="background:#F4B9B1"></i>Vence hoje</span><span><i style="background:#F6D59A"></i>Amanhã</span><span><i style="background:#FAE8C4"></i>Até 7 dias</span><span><i style="background:#DCE2F6"></i>Depois</span><span><i style="background:#CFE9DA"></i>Respondida</span></div>
+    <div class="J-mapa">${cids.map(([c,qs])=>{const tot=qs.reduce((s,q)=>s+peso(q),0);return `<section class="J-cid" style="flex:${tot} 1 ${tot*120+60}px"><h2>${esc(c)}<small>${qs.length} cotaç${qs.length>1?'ões':'ão'}</small></h2>
+      <div class="J-tiles">${qs.map(q=>{const [bg,fg]=corTile(q),w=peso(q);return `<div class="J-tile" style="--bgt:${bg};--fgt:${fg};flex:${w} 1 ${w*70+90}px;${q.erro||q.dav?.estado==='erro'?'box-shadow:inset 0 -5px 0 var(--urg)':''}" data-a="abrir" data-id="${q.id}" tabindex="0" role="button">
+        <span><span class="n">${q.num}</span>${caixaSel(q)}</span><b>${esc(q.prod)}</b>
+        <span class="mk">${marcadores(q)}</span><span class="pz">${prazo(q).txt}</span><span class="qt">${q.n} ${q.n>1?'itens':'item'}</span></div>`;}).join('')}</div></section>`;}).join('')||'<p class="muted">Nenhuma cotação com esses filtros.</p>'}</div>
+  </main>${E.aberta?janela(Q.find(x=>x.id===E.aberta)):''}`;
+}
+
+/* =================================================================
+   L — PASTAS POR CLIENTE
+   ================================================================= */
+const PASTAS={'Edivit':['#CFE0F5','O robô responde no portal Coupa. Anexe a Planilha Base e envie.'],'Vale':['#D3EADB','O robô responde no portal Vale. Anexe a Planilha Base e envie.'],
+  'Mercado Eletrônico':['#F3DCC8','Sem robô: responda direto no Mercado Eletrônico e depois marque aqui.'],'Findes':['#E3D9F2','Sem robô: responda direto no sistema Findes e depois marque aqui.'],
+  'Planilha Anmyna':['#F1D5DF','Cotações vindas da Planilha Anmyna. Responda no portal indicado e marque aqui.']};
+function L(){
+  const l=filtradas(), nomes=Object.keys(PASTAS).filter(k=>Q.some(q=>q.origem===k));
+  if(!nomes.includes(E.pasta)) E.pasta=nomes[0];
+  const doc=l.filter(q=>q.origem===E.pasta), [cor,txt]=PASTAS[E.pasta];
+  return `${topo()}<main class="L-page">${captcha()}
+    <div class="cab"><div><h1>Cotações por cliente</h1><p>Cada cliente numa pasta. O jeito de responder é o mesmo dentro de cada pasta.</p></div>
+      <div class="acts">${btnAtualizar()}${btnGerarDav('btn pri')}</div></div>
+    <div class="ferr">${seg()}${busca()}${btnFiltros()}${exportarGeral()}</div>${painelFiltros()}${avisoSel()}
+    <div class="L-abas" role="tablist">${nomes.map(k=>{const qs=l.filter(q=>q.origem===k),ur=qs.some(q=>!q.resp&&q.d===0);return `<button type="button" role="tab" class="L-aba" style="--pasta:${PASTAS[k][0]}" aria-selected="${E.pasta===k}" data-a="pasta" data-v="${esc(k)}">${ur?'<i class="ur" title="Tem cotação vencendo hoje"></i>':''}${esc(k)}<small>${qs.length}</small></button>`;}).join('')}</div>
+    <section class="L-pasta" style="--pasta:${cor}" role="tabpanel">
+      <div class="L-pasta-cab"><div><h2>${esc(E.pasta)}</h2><p>${txt}</p></div></div>
+      <div class="L-papeis">${doc.map(q=>{const p=prazo(q);return `<div class="L-papel ${q.resp?'feita':''}" data-a="abrir" data-id="${q.id}" tabindex="0" role="button">
+        <span style="width:6px;height:40px;border-radius:3px;background:${toneCor(q)}"></span>
+        <div><b>${esc(q.prod)}</b><div class="sub"><span class="num" style="color:var(--ink)">${q.num}</span>${esc(q.cid)}, ${q.n} ${q.n>1?'itens':'item'} ${marcadores(q)}</div></div>
+        <span class="pz" style="color:${p.cor}">${p.txt}${p.sub&&q.d===0?`<br><small class="muted" style="font-weight:500">${p.sub}</small>`:''}</span>
+        <span class="rapido">${caixaSel(q,'')}${q.resp?'':q.portal?`<button type="button" class="btn sm pri" data-a="abrir-resp" data-id="${q.id}">Responder</button>`:`<button type="button" class="btn sm" data-a="abrir-marcar" data-id="${q.id}">Marcar respondida</button>`}</span>
+      </div>`;}).join('')||'<p class="muted">Nada nesta pasta com esses filtros.</p>'}</div>
+    </section>
+  </main>${E.aberta?janela(Q.find(x=>x.id===E.aberta)):''}`;
+}
+
+/* =================================================================
+   O — CONTAGEM REGRESSIVA
+   ================================================================= */
+function restante(q){ // minutos até o fim do dia de vencimento
+  const fim=new Date(); fim.setHours(23,59,0,0); fim.setDate(fim.getDate()+q.d);
+  return Math.max(0,Math.round((fim-Date.now())/6e4));
+}
+function tempoTxt(q){
+  const m=restante(q);
+  if(q.d<0) return {big:`${-q.d}`,un:'dias atrás'};
+  if(m<24*60) return {big:`${Math.floor(m/60)}h`,un:`${m%60} min`};
+  const d=Math.floor(m/1440); return {big:`${d}`,un:d>1?'dias':'dia'};
+}
+function anel(q){
+  const C=2*Math.PI*58, frac=q.resp?1:Math.max(.04,Math.min(1,restante(q)/(8*1440)));
+  return `<svg class="anel" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="58" fill="none" stroke="var(--sunk)" stroke-width="10"/>
+    <circle cx="66" cy="66" r="58" fill="none" stroke="${toneCor(q)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}" transform="rotate(-90 66 66)"/></svg>`;
+}
+function O(){
+  const l=filtradas(), pend=l.filter(q=>!q.resp), feitas=l.filter(q=>q.resp), top=pend.filter(q=>q.d>=0)[0];
+  const relogio=q=>{const t=tempoTxt(q);return `<div class="O-rel" data-a="abrir" data-id="${q.id}" tabindex="0" role="button" aria-label="${q.num}, ${prazo(q).txt}">${caixaSel(q)}
+    ${anel(q)}<div class="meio">${q.resp?`<strong style="color:var(--ok)">${ic('ok').replace('<svg','<svg style="width:40px;height:40px"')}</strong><small>respondida</small>`:`<strong data-tempo="${q.id}" style="color:${toneCor(q)}">${t.big}</strong><small data-un="${q.id}">${t.un}</small>`}</div>
+    <span class="num">${q.num}</span><b>${esc(q.prod)}</b><span class="mk">${marcadores(q)}</span></div>`;};
+  const ht=top&&tempoTxt(top);
+  return `${topo()}<main class="O-page">${captcha()}
+    ${top?`<section class="O-hero"><div><div class="rel">A próxima vence em</div><div class="tempo" data-hero="${top.id}">${restante(top)<1440?`<b>${Math.floor(restante(top)/60)}</b>h <b>${restante(top)%60}</b>min`:`<b>${ht.big}</b> ${ht.un}`}</div></div>
+      <div><h2>${esc(top.prod)}</h2><p>${top.num}, ${esc(top.origem)}, ${esc(top.cid)}</p></div>
+      <div class="acts">${top.portal?`<button type="button" class="btn pri" data-a="abrir-resp" data-id="${top.id}">${ic('enviar')}Responder agora</button>`:`<button type="button" class="btn pri" data-a="abrir" data-id="${top.id}">Abrir cotação</button>`}<button type="button" class="btn" data-a="abrir" data-id="${top.id}">Ver detalhes</button></div></section>`:''}
+    <div class="cab" style="margin-bottom:12px"><div><h1 style="font-size:26px">Contra o relógio</h1><p>O anel esvazia conforme o prazo acaba.</p></div>
+      <div class="acts">${btnAtualizar()}${exportarGeral()}${btnGerarDav('btn pri')}</div></div>
+    <div class="ferr">${seg()}${busca()}${btnFiltros()}</div>${painelFiltros()}${avisoSel()}
+    ${pend.length?`<div class="O-grade">${pend.map(relogio).join('')}</div>`:''}
+    ${feitas.length?`<h2 class="O-sec">Respondidas<small>${feitas.length}</small></h2><div class="O-grade">${feitas.map(relogio).join('')}</div>`:''}
+    ${!l.length?'<p class="muted">Nenhuma cotação com esses filtros.</p>':''}
+  </main>${E.aberta?janela(Q.find(x=>x.id===E.aberta)):''}`;
+}
+// o relógio anda sozinho: troca só os números, sem redesenhar a tela
+setInterval(()=>{ if(E.opc!=='O') return;
+  document.querySelectorAll('[data-tempo]').forEach(el=>{const q=Q.find(x=>x.id===+el.dataset.tempo),t=tempoTxt(q);el.textContent=t.big;const u=document.querySelector(`[data-un="${q.id}"]`);if(u)u.textContent=t.un;});
+  const h=document.querySelector('[data-hero]'); if(h){const q=Q.find(x=>x.id===+h.dataset.hero),m=restante(q); if(m<1440) h.innerHTML=`<b>${Math.floor(m/60)}</b>h <b>${m%60}</b>min`;}
+},30000);
+
+/* ---------------- controle ---------------- */
+const OPC={
+ H:{nome:'H. Radar',f:H,nota:'As cotações aparecem como pontos num radar: no centro as que vencem hoje, nos anéis de fora as que vencem depois. Pontos com erro piscam.'},
+ J:{nome:'J. Mosaico',f:J,nota:'Um mosaico agrupado por cidade: cada bloco é uma cotação, maior quando tem mais itens e com cor mais forte quando vence antes.'},
+ L:{nome:'L. Pastas por cliente',f:L,nota:'Uma pasta para cada cliente (Edivit, Vale, Mercado Eletrônico...). Dentro da pasta, as cotações e o jeito certo de responder naquele portal.'},
+ O:{nome:'O. Contra o relógio',f:O,nota:'Cada cotação é um relógio com o tempo que falta. No topo, em destaque, a próxima a vencer com o botão Responder agora.'},
+};
+function render(){
+  document.body.dataset.tema=E.opc;
+  document.getElementById('opts').innerHTML=Object.entries(OPC).map(([k,o])=>`<button type="button" data-opc="${k}" aria-pressed="${E.opc===k}">${o.nome}</button>`).join('');
+  document.getElementById('nota').textContent=OPC[E.opc].nota;
+  const foco=document.activeElement&&document.activeElement.id==='busca';
+  document.getElementById('app').innerHTML=OPC[E.opc].f();
+  if(foco){const b=document.getElementById('busca');b.focus();b.setSelectionRange(b.value.length,b.value.length);}
+  const c=document.getElementById('camada');
+  c.innerHTML=E.dav?`<div class="cortina" data-a="dav-off"><div class="janela-dav" role="dialog" aria-label="Gerar DAV"><header>Gerar DAV no Cotafrete<button type="button" class="ib" data-a="dav-off" aria-label="Fechar">${ic('x')}</button></header><div>O Cotafrete abre aqui, já logado</div></div></div>`
+    :E.luz?`<div class="cortina" data-a="luz-off"><figure class="luz" role="dialog"><header><b>Item ${E.luz}</b><button type="button" class="btn sm">Diminuir</button><button type="button" class="btn sm">Aumentar</button><button type="button" class="btn sm">Abrir em nova aba</button><button type="button" class="btn sm">${ic('baixar')}Baixar</button><button type="button" class="ib" data-a="luz-off" aria-label="Fechar">${ic('x')}</button></header><img src="${imgPrint(E.luz)}" alt=""></figure></div>`:'';
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200);}
+function abrir(id){id=+id; E.aberta=id; E.confirm=null; E.respondendo=null; E.pop=null; if(E.feitaAgora!==id) E.feitaAgora=null;}
+
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-sel]');
+  if(s){e.stopPropagation(); s.checked?E.sel.add(+s.dataset.sel):E.sel.delete(+s.dataset.sel); render(); return;}
+  const ck=e.target.closest('[data-chk]');
+  if(ck){const set=ck.dataset.chk==='locais'?E.locais:E.marcas; ck.checked?set.add(ck.value):set.delete(ck.value); render(); return;}
+  const o=e.target.closest('button[data-opc]'); if(o){E.opc=o.dataset.opc;E.aberta=null;E.pop=null;E.respondendo=null;E.filtro=E.opc==='J'||E.opc==='L'?'todas':'pend';render();window.scrollTo(0,0);return;}
+  const t=e.target.closest('[data-a]');
+  if(!t){ if(E.pop){E.pop=null;render();} return; }
+  const a=t.dataset.a,v=t.dataset.v,q=Q.find(x=>x.id===+(t.dataset.id||E.aberta||E.foco));
+  if((a==='fechar'||a==='dav-off'||a==='luz-off')&&e.target.closest('.M-caixa,.janela-dav,.luz')&&!e.target.closest('.ib')) return;
+  switch(a){
+    case 'abrir': abrir(t.dataset.id); break;
+    case 'foco': if(!t.dataset.id) return; E.foco=+t.dataset.id; E.confirm=null; E.respondendo=null; break;
+    case 'fechar': E.aberta=null; break;
+    case 'nav':{const l=filtradas(),i=l.indexOf(q),n=l[(i+ +v+l.length)%l.length]; if(n) abrir(n.id); break;}
+    case 'pasta': E.pasta=v; break;
+    case 'abrir-resp': abrir(t.dataset.id); E.respondendo=+t.dataset.id; break;
+    case 'abrir-marcar': abrir(t.dataset.id); E.confirm=+t.dataset.id; break;
+    case 'filtro': E.filtro=v; break;
+    case 'filtros': E.filtros=!E.filtros; break;
+    case 'prazoF': E.prazoF=v; break;
+    case 'ordem': E.ordem=v; break;
+    case 'limpar': E.prazoF='';E.locais.clear();E.marcas.clear();E.ordem='prio';E.busca=''; break;
+    case 'pop': e.stopPropagation(); E.pop=E.pop===v?null:v; break;
+    case 'selecionar': E.selecionar=!E.selecionar; E.pop=null; break;
+    case 'marcar': e.stopPropagation(); E.confirm=q.id; break;
+    case 'cancelar': E.confirm=null; break;
+    case 'confirmar': q.resp=true; E.confirm=null; E.feitaAgora=q.id; E.respondendo=null; toast(`${q.num} marcada como respondida`); break;
+    case 'responder': E.respondendo=q.id; break;
+    case 'fechar-resp': E.respondendo=null; break;
+    case 'arq':{const r=R(q); if(v==='planilha') r.planilha=`Planilha Base ${q.num}.xlsx`; if(v==='dav') r.dav=`DAV ${q.num}.pdf`; if(v==='ds') r.ds='Datasheet.pdf'; break;}
+    case 'rem': R(q)[v]=''; break;
+    case 'gerar-dav-chk': R(q).gerarDav=t.checked; break;
+    case 'ds-linha': R(q).dsLinha=t.checked; break;
+    case 'enviar': toast(`Resposta da ${q.num} foi para a fila do robô`); E.respondendo=null; break;
+    case 'gerar-dav': E.dav=true; break;
+    case 'dav-off': E.dav=false; break;
+    case 'luz': E.luz=v; break;
+    case 'luz-off': E.luz=null; break;
+    case 'captcha-off': E.captcha=false; document.getElementById('cap').checked=false; break;
+    case 'feito': e.stopPropagation(); toast(v); E.pop=null; break;
+    default: return;
+  }
+  render();
+});
+document.addEventListener('input',e=>{ if(e.target.id==='busca'){E.busca=e.target.value;render();} });
+document.getElementById('cap').addEventListener('change',e=>{E.captcha=e.target.checked;render();});
+document.addEventListener('keydown',e=>{
+  const dig=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if(e.key==='/'&&!dig){e.preventDefault();document.getElementById('busca')?.focus();}
+  else if(e.key==='Escape'){ if(E.dav)E.dav=false; else if(E.luz)E.luz=null; else if(E.pop)E.pop=null; else if(dig)document.activeElement.blur(); else E.aberta=null; render(); }
+  else if(e.key==='Enter'&&e.target.dataset&&(e.target.dataset.a==='abrir'||e.target.dataset.a==='foco')){e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
+  else if(!dig&&E.aberta&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const l=filtradas(),i=l.findIndex(x=>x.id===E.aberta),n=l[(i+(e.key==='ArrowRight'?1:-1)+l.length)%l.length]; if(n){abrir(n.id);render();}}
+});
+render();
+})();
+</script>
+</body>
+</html>

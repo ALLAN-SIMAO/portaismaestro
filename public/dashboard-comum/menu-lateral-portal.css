@@ -61,10 +61,14 @@ body.mlp-on .nav-voltar, body.mlp-on #btn-voltar-planilha, body.mlp-on #btn-volt
 body.mlp-on .nav-acoes > a.tab-btn[href^="planilha_"] { display: none !important; }
 /* barra flutuante dos portais: com o menu lateral, a troca de portal fica no menu */
 body.mlp-on .floating-navbar { display: none !important; }
+/* logo fixa no canto dos portais (Findes, Ariba): anda junto com a largura do menu para não ficar atrás dele */
+@media (min-width: 851px) { body.mlp-on .absolute-logo { left: calc(var(--mlp-w) + 40px) !important; transition: left .18s ease; } }
 /* Estatísticas: a lista fica no menu lateral, então o menu da própria tela some (admin mantém o dele,
    que tem as telas de administração) */
 body.mlp-sem-menu-tela .workspace > .sidebar { display: none !important; }
 body.mlp-sem-menu-tela .workspace { grid-template-columns: minmax(0, 1fr) !important; }
+/* Admin: o menu lateral tem todas as telas, então o topo das telas de gestão ("Voltar ao portal") também some */
+body.mlp-admin .dash-nav, body.mlp-admin .portal-nav { display: none !important; }
 /* Gerar DAV: janela com o Cotafrete (mesmo desenho da de Minhas cotações) e aviso */
 .mlp-dav { position: fixed; inset: 0; z-index: 2147483000; background: #05080dcc; backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; font: 13px/1.5 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
 .mlp-dav-caixa { width: 92vw; height: 90vh; display: flex; flex-direction: column; background: #1a2230; border: 1px solid #3a4a5e; border-radius: 16px; box-shadow: 0 30px 80px #000a; overflow: hidden; color: #f8fafc; }

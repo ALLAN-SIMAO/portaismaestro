@@ -18,6 +18,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script src="dashboard-comum/captcha-global.js"></script>
     <script src="vendor/jszip.min.js"></script>
     <script>
         if (typeof JSZip === 'undefined') {
@@ -590,6 +591,11 @@
 
                 const obs = cota['OBSERVAÇÕES'] || cota['OBSERVACOES'];
                 if (obs) ws.getCell('C26').value = String(obs);
+
+                // Cliente (C31): o CNPJ do endereço de entrega que o robô da Vale salvou na cotação
+                // (CNPJ ENTREGA; um por linha quando há mais de um: vai o primeiro). Texto, para não virar número.
+                const cnpjEntrega = String(cota['CNPJ ENTREGA'] || '').split('\n')[0].trim();
+                if (cnpjEntrega) ws.getCell('C31').value = cnpjEntrega;
 
                 // ExcelJS descarta as listas suspensas da v3 (validações x14 que apontam para a aba LISTAS).
                 // Reaplica as mesmas listas do modelo do cotafrete; manter em sincronia com o template.
@@ -1199,6 +1205,18 @@ ${paragraphs.join('\n')}
                 else if (h.startsWith('PRAZO')) colPrazoItem = c;
             }
 
+            // Cliente (Código ou CNPJ/CPF) nas Informações Essenciais (C31 no modelo v3): o Cotafrete recusa sem ele
+            let cliente = '';
+            for (let r = 26; r <= 45; r++) {
+                const rotulo = String(extrairValorCelulaExcel(ws.getRow(r).getCell(colProduto)) || '').trim().toLowerCase()
+                    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+                if (rotulo.startsWith('cliente')) {
+                    const v = extrairValorCelulaExcel(ws.getRow(r).getCell(colProduto + 1));
+                    cliente = (v === null || v === undefined) ? '' : String(v).trim();
+                    break;
+                }
+            }
+
             // Busca o Prazo de entrega (Dias) nas Informações Essenciais (ex: linha 32 -> B32)
             let prazoGlobal = '';
             for (let r = 26; r <= 45; r++) {
@@ -1305,6 +1323,7 @@ ${paragraphs.join('\n')}
             const totalItens = Math.max(itensCotacao.length, ultimoIndiceComDados + 1, 1);
             return {
                 prazoGlobal,
+                cliente,
                 itens: linhasExtraidas.slice(0, Math.min(totalItens, MAX_ITENS_PLANILHA_BASE))
             };
         }

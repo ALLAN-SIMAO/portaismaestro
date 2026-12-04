@@ -1,0 +1,79 @@
+/* Menu lateral do portal (setor comercial) nas telas fora de Minhas cotações.
+   Mesmo visual do menu de Minhas cotações, sem depender do CSS de cada tela. */
+.mlp {
+    --mlp-bg: #161b22; --mlp-panel: #1a2230; --mlp-hover: #212b3d; --mlp-border: #2a3441;
+    --mlp-text: #f8fafc; --mlp-muted: #9aaec3; --mlp-dim: #7e91a7; --mlp-green: #34d399; --mlp-amber: #f4bf68; --mlp-red: #fb8585;
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 1000; width: var(--mlp-w, 244px); box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 4px; padding: 14px 12px;
+    background: var(--mlp-bg); border-right: 1px solid var(--mlp-border); color: var(--mlp-text);
+    font: 13px/1.5 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; transition: width .18s ease;
+}
+.mlp *, .mlp *::before, .mlp *::after { box-sizing: border-box; }
+body.mlp-on { --mlp-w: 244px; padding-left: var(--mlp-w) !important; transition: padding-left .18s ease; }
+body.mlp-on.ml-recolhido { --mlp-w: 68px; }
+.mlp svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mlp-cab { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.mlp-brand { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 4px 6px; color: var(--mlp-text); text-decoration: none; letter-spacing: 1.5px; font-size: 15px; font-weight: 750; }
+.mlp-logo { display: block; position: relative; width: 44px; height: 38px; overflow: hidden; flex: none; }
+.mlp-logo img { position: absolute; width: 90px; height: 60px; left: -23px; top: -11px; mix-blend-mode: screen; }
+.mlp-recolher { width: 32px; height: 32px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--mlp-muted); display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
+.mlp-recolher:hover { background: var(--mlp-hover); color: var(--mlp-text); }
+.mlp-recolher svg { transition: transform .18s; }
+body.ml-recolhido .mlp-recolher svg { transform: rotate(180deg); }
+.mlp-tit { display: block; font-size: 10.5px; font-weight: 600; color: var(--mlp-dim); padding: 14px 10px 6px; white-space: nowrap; }
+.mlp-sep { display: none; }
+.mlp-links { display: flex; flex-direction: column; gap: 2px; }
+.mlp-item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+    color: var(--mlp-muted); font: inherit; font-size: 12.5px; font-weight: 550; text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.mlp-item:hover { background: var(--mlp-hover); color: var(--mlp-text); }
+.mlp-item:focus-visible, .mlp-recolher:focus-visible, .mlp-sair:focus-visible { outline: 2px solid #60a5fa; outline-offset: 1px; }
+.mlp-item[aria-current="page"] { background: var(--mlp-panel); color: var(--mlp-text); box-shadow: inset 2px 0 var(--mlp-muted); }
+.mlp-item .mlp-seta { margin-left: auto; width: 11px; height: 11px; transition: transform .15s; }
+.mlp-grupo[open] > summary .mlp-seta { transform: rotate(180deg); }
+.mlp-grupo > summary { list-style: none; }
+.mlp-grupo > summary::-webkit-details-marker { display: none; }
+.mlp-sub { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 14px; padding-left: 6px; border-left: 1px solid var(--mlp-border); }
+.mlp-sub.portais { max-height: min(50vh, 360px); overflow-y: auto; }
+.mlp-rodape { margin-top: auto; padding: 12px 0 14px; border-top: 1px solid var(--mlp-border); position: sticky; bottom: -14px; background: var(--mlp-bg); z-index: 1; }
+.mlp-perfil { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 6px 8px 8px; border-radius: 10px; background: var(--mlp-panel); border: 1px solid var(--mlp-border); }
+.mlp-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--mlp-hover); color: var(--mlp-text); border: 1px solid var(--mlp-border); }
+.mlp-perfil-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mlp-perfil-txt b { font-size: 12.5px; font-weight: 600; color: var(--mlp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlp-con { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--mlp-muted); }
+.mlp-con i { width: 7px; height: 7px; border-radius: 50%; background: var(--mlp-green); flex: none; }
+.mlp-con.off { color: var(--mlp-amber); }
+.mlp-con.off i { background: var(--mlp-amber); }
+.mlp-sair { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--mlp-muted); cursor: pointer; }
+.mlp-sair:hover { background: var(--mlp-hover); color: var(--mlp-red); }
+/* recolhido: só ícones */
+body.ml-recolhido .mlp-brand > span:last-child, body.ml-recolhido .mlp-tit, body.ml-recolhido .mlp-item > span,
+body.ml-recolhido .mlp-item .mlp-seta, body.ml-recolhido .mlp-perfil-txt { display: none; }
+body.ml-recolhido .mlp-cab { flex-direction: column; }
+body.ml-recolhido .mlp-item { justify-content: center; }
+body.ml-recolhido .mlp-sub { margin-left: 0; padding-left: 0; border-left: 0; }
+body.ml-recolhido .mlp-sep { display: block; height: 1px; background: var(--mlp-border); margin: 10px 6px; }
+body.ml-recolhido .mlp-perfil { grid-template-columns: 1fr; justify-items: center; padding: 8px 0; gap: 6px; }
+@media (max-width: 900px) { .mlp-recolher { display: none; } }
+
+/* com o menu ligado, a navegação de volta de cada tela fica no menu */
+body.mlp-on .nav-voltar, body.mlp-on #btn-voltar-planilha, body.mlp-on #btn-voltar-cotacoes, body.mlp-on .dash-nav .voltar,
+body.mlp-on .nav-acoes > a.tab-btn[href^="planilha_"] { display: none !important; }
+/* barra flutuante dos portais: com o menu lateral, a troca de portal fica no menu */
+body.mlp-on .floating-navbar { display: none !important; }
+/* Estatísticas: a lista fica no menu lateral, então o menu da própria tela some (admin mantém o dele,
+   que tem as telas de administração) */
+body.mlp-sem-menu-tela .workspace > .sidebar { display: none !important; }
+body.mlp-sem-menu-tela .workspace { grid-template-columns: minmax(0, 1fr) !important; }
+/* Gerar DAV: janela com o Cotafrete (mesmo desenho da de Minhas cotações) e aviso */
+.mlp-dav { position: fixed; inset: 0; z-index: 2147483000; background: #05080dcc; backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; font: 13px/1.5 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.mlp-dav-caixa { width: 92vw; height: 90vh; display: flex; flex-direction: column; background: #1a2230; border: 1px solid #3a4a5e; border-radius: 16px; box-shadow: 0 30px 80px #000a; overflow: hidden; color: #f8fafc; }
+.mlp-dav-barra { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #2a3441; }
+.mlp-dav-barra span { flex: 1; }
+.mlp-dav-barra button { min-height: 34px; padding: 6px 12px; border: 1px solid #2a3441; border-radius: 7px; background: #161b22; color: #ccd8e5; font: inherit; font-weight: 550; cursor: pointer; }
+.mlp-dav-barra button:hover { background: #212b3d; }
+.mlp-dav-caixa iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+@media (max-width: 700px) { .mlp-dav-caixa { width: 100vw; height: 100dvh; border: 0; border-radius: 0; } }
+.mlp-toast { position: fixed; left: 50%; bottom: 24px; z-index: 2147483001; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    background: #1a2230; color: #f8fafc; border: 1px solid #3a4a5e; border-radius: 10px; padding: 10px 16px; font: 13px Inter, sans-serif; box-shadow: 0 10px 30px #0008; }
+.mlp-toast.ver { opacity: 1; transform: translate(-50%, 0); }

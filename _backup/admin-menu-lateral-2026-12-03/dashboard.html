@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contas e acessos — Maestro</title>
+  <meta name="description" content="Painel administrativo de contas, permissões, vendedores vinculados e variáveis de configuração do Maestro." />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="dashboard-cotacoes/style.css" />
+  <link rel="stylesheet" href="dashboard-comum/comum.css" />
+</head>
+<body data-dashboard="contas">
+  <a href="#main" class="skip-link">Pular para o conteúdo principal</a>
+  <div id="dash-topo"></div>
+  <div id="app" aria-busy="true">
+    <div class="page-wrap workspace">
+      <aside class="sidebar" aria-label="Navegação principal do Maestro">
+        <div class="eyebrow">Gestão comercial</div>
+        <nav class="subnav" aria-label="Gestão comercial">
+          <a href="dashboard2.html?view=overview"><span>Visão geral</span></a>
+          <a href="dashboard2.html?view=vendors"><span>Vendedores</span></a>
+          <a href="dashboard2.html?view=quotes"><span>Cotações</span></a>
+          <a href="dashboard2.html?view=history"><span>Histórico</span></a>
+        </nav>
+        <div class="eyebrow">Operação e robôs</div>
+        <nav class="subnav" aria-label="Operação e robôs">
+          <a href="monitoramento.html"><span>Monitoramento</span></a>
+          <a href="atividade.html"><span>Atividade</span></a>
+        </nav>
+        <div class="eyebrow">Pedidos e planilha</div>
+        <nav class="subnav" aria-label="Pedidos e planilha">
+          <a href="sync.html"><span>Sincronização planilha</span></a>
+          <a href="nfs.html"><span>Notas fiscais (NFs)</span></a>
+          <a href="planilha_vale.html"><span>Planilha Vale</span></a>
+          <a href="planilha_anmyna.html"><span>Planilha Anmyna</span></a>
+        </nav>
+        <div class="eyebrow">Controle e admin</div>
+        <nav class="subnav" aria-label="Controle e admin">
+          <a href="dashboard.html" class="selected" aria-current="page"><span>Contas e acessos</span></a>
+          <a href="dashboard2.html?view=audit"><span>Auditoria</span></a>
+          <a href="dashboard2.html?view=users"><span>Usuários e apelidos</span></a>
+          <a href="settings.html"><span>Configurações</span></a>
+        </nav>
+      </aside>
+      <main id="main" class="page-main dash-main">
+        <div class="empty-state">Carregando contas e permissões do Maestro…</div>
+      </main>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="dashboard-cotacoes/dados.js"></script>
+  <script src="dashboard-comum/saude.js"></script>
+  <script src="dashboard-comum/base.js"></script>
+  <script src="dashboard-comum/contas.js"></script>
+</body>
+</html>

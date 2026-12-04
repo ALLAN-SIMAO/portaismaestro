@@ -430,6 +430,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script src="dashboard-comum/captcha-global.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
     <script>
         const sessionAtual = localStorage.getItem('maestro_session');
@@ -616,6 +617,12 @@ socket.on("sessao_invalida", () => {
 
                 socket.emit('sou_frontend', { usuario: emailConta });
 
+                // Admin vai direto para o dashboard; o menu lateral dele tem planilhas, portais e o resto
+                if (String(resposta.admin) === 'true') {
+                    window.location.href = 'dashboard2.html';
+                    return;
+                }
+
                 if (resposta.setor === 'financeiro') {
                     window.location.href = 'financeiro.html';
                     return;
@@ -642,8 +649,11 @@ socket.on("sessao_invalida", () => {
             const vendSalvo = (localStorage.getItem('maestro_vendedor') || '').trim();
             const podePortais = localStorage.getItem('maestro_admin') === 'true' || localStorage.getItem('maestro_portais') === 'true' || localStorage.getItem('maestro_dashboard') === 'true';
 
-            // Só deixa abrir ?portais=1 se tiver permissão de Portais (ou Estatísticas ou for Admin)
-            if (localStorage.getItem('maestro_setor') === 'financeiro' && !(paramsUrl.get('portais') === '1' && podePortais)) {
+            // Admin não usa mais a tela de seleção de portais (nem com ?portais=1): vai para o dashboard.
+            // Só deixa abrir ?portais=1 se tiver permissão de Portais (ou Estatísticas)
+            if (localStorage.getItem('maestro_admin') === 'true') {
+                window.location.replace('dashboard2.html');
+            } else if (localStorage.getItem('maestro_setor') === 'financeiro' && !(paramsUrl.get('portais') === '1' && podePortais)) {
                 window.location.href = 'financeiro.html';
             } else if (vendSalvo && !(paramsUrl.get('portais') === '1' && podePortais)) {
                 window.location.href = 'minhas_cotacoes.html';

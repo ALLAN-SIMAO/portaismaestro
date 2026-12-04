@@ -1,6 +1,9 @@
 // ExcelJS 4.4.0: https://github.com/exceljs/exceljs (licença em vendor/).
 async function exportarPlanilhaFiltrada() {
-    const cotacoes = document.getElementById('view-cota').style.display !== 'none';
+    // a tabela nova diz a aba aberta; o view-cota fica para quem ainda tiver a tela antiga em cache
+    const cotacoes = typeof window.abaPlanilha === 'function'
+        ? window.abaPlanilha() === 'cota'
+        : document.getElementById('view-cota').style.display !== 'none';
     const registros = (cotacoes ? window.filteredCotacoes : window.filteredPedidos) || [];
     if (!registros.length) {
         alert('Nenhum registro para exportar. Confira os filtros aplicados.');
