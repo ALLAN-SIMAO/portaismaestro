@@ -129,6 +129,24 @@ body { background: #0b0f15 !important; }
 .pp-sec { font-size: 12px; font-weight: 600; color: var(--apagado); padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--linha); }
 .pd-desc { max-width: 1100px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--texto); }
 
+/* edição dentro do detalhe */
+.pe-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px 22px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--linha); }
+.pe-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pe-campo.longo { margin-top: 18px; }
+.pe-campo > span { color: var(--cinza); font-size: 12px; }
+.pd-editando .pe-inp { width: 100%; box-sizing: border-box; background: #0d131b; border: 1px solid #2a3544; border-radius: 8px; color: var(--texto);
+    padding: 8px 10px; font: inherit; font-size: 13.5px; transition: border-color .15s, box-shadow .15s; }
+.pd-editando textarea.pe-inp { resize: vertical; min-height: 84px; line-height: 1.5; max-width: 1100px; }
+.pd-editando .pe-inp:focus { outline: none; border-color: var(--adiante); box-shadow: 0 0 0 3px rgba(91, 140, 255, .18); }
+#pv .pp-acoes button.prim { background: var(--adiante); border-color: var(--adiante); color: #fff; font-weight: 600; }
+#pv .pp-acoes button.prim:hover { background: #4a7af0; }
+.pe-dica { margin: 14px 0 0; font-size: 12px; color: var(--apagado); }
+/* o seletor de vendedores (vendedores-cadastrados.js) perde a borda dos botões no reset do #pv */
+#pv .pd-editando .vend-multi-btn { border: 1px solid #444c56; background: #2d333b; color: #adbac7; }
+#pv .pd-editando .vend-multi-mais { color: #57ab5a; border-color: rgba(87, 171, 90, .55); background: rgba(87, 171, 90, .12); }
+#pv .pd-editando .vend-multi-mais:hover { background: rgba(87, 171, 90, .25); border-color: #57ab5a; }
+#pv .pd-editando .vend-multi-tirar:hover { color: #e5534b; border-color: #e5534b; background: rgba(229, 83, 75, .12); }
+
 /* filtro da coluna e menu de colunas: flutuam por cima da página */
 .pv-flut { --adiante: #5b8cff; --linha: #1e2733; --texto: #f5f8fc; --cinza: #8d9aab; --apagado: #566273;
     position: fixed; z-index: 1000; width: 290px; background: #151c27; border: 1px solid #263243; border-radius: 12px; box-shadow: 0 18px 40px #0009;

@@ -597,17 +597,6 @@
             </div>
         </div>
     </div>
-    <div id="modal-editar" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999999;">
-        <div style="background: #2d333b; border: 1px solid #444c56; border-radius: 12px; padding: 25px; width: 90%; max-width: 900px; max-height: 90vh; overflow-y: auto; position: relative; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);">
-            <button onclick="document.getElementById('modal-editar').style.display='none'" style="position: absolute; top: 15px; right: 15px; background: none; border: none; color: #768390; font-size: 1.5rem; cursor: pointer;">&times;</button>
-            <h2 id="modal-editar-titulo" style="margin-top: 0; margin-bottom: 20px; color: #cdd9e5; font-size: 1.5rem; border-bottom: 1px solid #444c56; padding-bottom: 10px;">Editar</h2>
-            <div id="modal-editar-corpo" style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 20px;">
-                <!-- Preenchido via JS -->
-            </div>
-            <button onclick="salvarEdicaoLinha()" style="width: 100%; background: #539bf5; color: #2d333b; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;"><i class="fa-solid fa-save"></i> SALVAR ALTERAÇÕES</button>
-        </div>
-    </div>
-
     <!-- Container para injetar os formulários (Modais) -->
     <div id="container-forms-modal" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999999; overflow-y: auto;">
         <div style="background: var(--bg-card); padding: 30px; border-radius: 12px; width: 90%; max-width: 900px; display: flex; flex-direction: column; gap: 20px;">
@@ -1429,33 +1418,12 @@
 
         window.dadosBanco = { cotacoes: [], pedidos: [] };
 
-        let itemEmEdicao = null;
-
         function apagarLinha(tipo, index) {
             const item = (tipo === 'cotacoes' ? window.filteredCotacoes : window.filteredPedidos)[index];
             const chave = tipo === 'cotacoes' ? item['COTAÇÃO'] : item['PEDIDO'];
             if (confirm(`Tem certeza que deseja apagar a linha (${chave})?`)) {
                 socket.emit('comando_apagar_linha', { tipo, chave });
             }
-        }
-
-        function editarLinha(tipo, index) {
-            const item = (tipo === 'cotacoes' ? window.filteredCotacoes : window.filteredPedidos)[index];
-            itemEmEdicao = { tipo, chave: tipo === 'cotacoes' ? item['COTAÇÃO'] : item['PEDIDO'], original: item };
-
-            let html = '';
-            for (let key in item) {
-                let val = item[key] ?? '';
-                html += `
-                    <div style="margin-bottom: 10px;">
-                        <label style="display: block; font-size: 0.75rem; color: #768390; text-transform: uppercase; margin-bottom: 4px; font-weight: bold;">${escHtml(key)}</label>
-                        <textarea data-key="${escHtml(key)}" style="width: 100%; box-sizing: border-box; background: #2d333b; border: 1px solid #444c56; color: #cdd9e5; padding: 8px; border-radius: 4px; font-size: 0.85rem; font-family: 'Inter'; resize: vertical; min-height: 35px;">${escHtml(val)}</textarea>
-                    </div>
-                `;
-            }
-            document.getElementById('modal-editar-corpo').innerHTML = html;
-            document.getElementById('modal-editar-titulo').innerText = `Editar ${tipo === 'cotacoes' ? 'Cotação' : 'Pedido'} ${itemEmEdicao.chave}`;
-            document.getElementById('modal-editar').style.display = 'flex';
         }
 
         // Campo que era número no JSON continua número (aceita "1.234,56" ou "1234.56")
@@ -1466,17 +1434,12 @@
             return t !== '' && Number.isFinite(n) ? n : texto;
         }
 
-        function salvarEdicaoLinha() {
-            if (!itemEmEdicao) return;
-            const inputs = document.querySelectorAll('#modal-editar-corpo textarea');
+        // Edição dentro do detalhe expandido (planilhas/tabela.js): chega só o que mudou.
+        function salvarEdicaoLinha(tipo, item, mudou) {
+            const chave = tipo === 'cotacoes' ? item['COTAÇÃO'] : item['PEDIDO'];
             const novos_dados = {};
-            inputs.forEach(input => {
-                const key = input.dataset.key;
-                novos_dados[key] = manterTipo(itemEmEdicao.original[key], input.value);
-            });
-            
-            socket.emit('comando_editar_linha', { tipo: itemEmEdicao.tipo, chave: itemEmEdicao.chave, novos_dados });
-            document.getElementById('modal-editar').style.display = 'none';
+            Object.keys(mudou).forEach(k => { novos_dados[k] = manterTipo(item[k], mudou[k]); });
+            socket.emit('comando_editar_linha', { tipo, chave, novos_dados });
         }
 
         socket.on('resposta_acao_linha', (res) => {
@@ -1582,9 +1545,9 @@
                     // filtro de vencimento sem ordem escolhida: menor número de cotação no topo (como antes)
                     ordemComPeriodo: r => parseInt(String(r['COTAÇÃO'] || '').replace(/\D/g, '')) || 0,
                     acoes: [['copiar', 'Copiar item'], ['editar', 'Editar'], ['apagar', 'Apagar', true]],
+                    editavel: { extras: ['VENDEDOR'], vendedor: 'VENDEDOR', salvar: (r, mudou) => salvarEdicaoLinha('cotacoes', r, mudou) },
                     aoAcao: (acao, r, i, botao) => {
                         if (acao === 'copiar') PlanilhaTabela.copiar(campoPl(r, 'ITEM', 'ITENS'), botao);
-                        if (acao === 'editar') editarLinha('cotacoes', i);
                         if (acao === 'apagar') apagarLinha('cotacoes', i);
                     },
                     colunas: [
@@ -1608,9 +1571,9 @@
                     busca: 'Buscar pedido, vendedor, requisitante, cidade ou NF',
                     chave: r => String(r['PEDIDO'] ?? ''), titulo: r => `Pedido ${r['PEDIDO'] || ''}`, json: r => r,
                     acoes: [['copiar', 'Copiar número'], ['editar', 'Editar'], ['apagar', 'Apagar', true]],
+                    editavel: { extras: ['VENDEDOR'], vendedor: 'VENDEDOR', salvar: (r, mudou) => salvarEdicaoLinha('pedidos', r, mudou) },
                     aoAcao: (acao, r, i, botao) => {
                         if (acao === 'copiar') PlanilhaTabela.copiar(campoPl(r, 'PEDIDO'), botao);
-                        if (acao === 'editar') editarLinha('pedidos', i);
                         if (acao === 'apagar') apagarLinha('pedidos', i);
                     },
                     colunas: [

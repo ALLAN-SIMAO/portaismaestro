@@ -54,6 +54,21 @@
     const ICO_FILTRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
     const ehTexto = k => { const l = k.trim().toLowerCase(); return l === 'item' || l === 'itens' || l.includes('descri') || l === 'produto' || l.includes('observa'); };
     const nomeCampo = k => k.trim().toLowerCase().replace(/^./, x => x.toUpperCase());
+    const mesmaChave = (a, b) => String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
+
+    // ---------- edição dentro do detalhe (sem página: os testes usam direto) ----------
+    // Campos do registro, mais os extras que ele ainda não tem (ex.: VENDEDOR num pedido sem vendedor).
+    function camposEdicao(json, extras = []) {
+        const ks = Object.keys(json).filter(k => k !== 'ORIGEM_PLANILHA' && (json[k] === null || typeof json[k] !== 'object'));
+        extras.forEach(x => { if (!ks.some(k => mesmaChave(k, x))) ks.push(x); });
+        return ks;
+    }
+    // Só o que mudou. Campo novo deixado vazio não entra.
+    function mudancasEdicao(json, lidos) {
+        const novos = {};
+        Object.keys(lidos).forEach(k => { if (String(json[k] ?? '') !== lidos[k]) novos[k] = lidos[k]; });
+        return novos;
+    }
 
     // ---------- filtrar e ordenar (sem página: os testes usam direto) ----------
     // estado: { filtro: atalho, filtros: { coluna: { sel: Set, periodo, de, ate } }, ordem: { col, dir } | null, recentes }
@@ -102,7 +117,7 @@
         const estados = {};
         const lsOcultas = v => `pv_ocultas_${cfg.nome}_${v.grupo || v.id}`;
         const est = v => (estados[v.id] ||= {
-            filtro: 'todas', filtros: {}, ordem: null, aberta: null, limite: POR_VEZ, recentes: true, lista: [],
+            filtro: 'todas', filtros: {}, ordem: null, aberta: null, editando: null, limite: POR_VEZ, recentes: true, lista: [],
             ocultas: new Set((() => { try { return JSON.parse(localStorage.getItem(lsOcultas(v)) || '[]'); } catch (e) { return []; } })()),
         });
         const visiveis = v => v.colunas.map((c, i) => [c, i]).filter(([, i]) => !est(v).ocultas.has(i));
@@ -150,7 +165,46 @@
         function linha(v, r, i, aberta, cols) {
             return `<tr class="${aberta ? 'aberta' : ''}" data-i="${i}" tabindex="0" aria-expanded="${aberta}">${cols.map(([c]) => `<td class="${c.cls || ''}">${c.cel(r)}</td>`).join('')}</tr>`;
         }
+        function detalheEdicao(v, r, i, ncols) {
+            const json = v.json(r), ed = v.editavel, campos = camposEdicao(json, ed.extras || []);
+            const ehVend = k => ed.vendedor && mesmaChave(k, ed.vendedor) && typeof window.htmlSeletorVendedores === 'function';
+            const caixa = k => ehVend(k)
+                ? `<div class="pe-campo" data-vend-k="${esc(k)}"><span>${esc(nomeCampo(k))}</span>${window.htmlSeletorVendedores('pe-vend', 'pe-inp', json[k] ?? '')}</div>`
+                : `<label class="pe-campo${ehTexto(k) ? ' longo' : ''}"><span>${esc(nomeCampo(k))}</span>${ehTexto(k)
+                    ? `<textarea class="pe-inp" data-k="${esc(k)}" rows="4">${esc(json[k] ?? '')}</textarea>`
+                    : `<input class="pe-inp" data-k="${esc(k)}" value="${esc(json[k] ?? '')}" autocomplete="off">`}</label>`;
+            return `<tr class="pv-det"><td colspan="${ncols}"><div class="pd pd-editando">
+                <div class="pd-cab"><span class="pp-rot">Editando ${esc(v.titulo(r))}</span>
+                    <div class="pp-acoes"><button type="button" class="prim" data-ed="salvar" data-i="${i}">Salvar</button><button type="button" data-ed="cancelar">Cancelar</button></div></div>
+                <div class="pe-grade">${campos.filter(k => !ehTexto(k)).map(caixa).join('')}</div>
+                ${campos.filter(ehTexto).map(caixa).join('')}
+                <p class="pe-dica">Ctrl+Enter salva, Esc cancela.</p>
+            </div></td></tr>`;
+        }
+        // o que está digitado agora (a tabela redesenha a cada 10 s com dados novos: nada se perde)
+        function lerEdicao() {
+            const lidos = {};
+            el.linhas.querySelectorAll('.pd-editando [data-k]').forEach(c => { lidos[c.dataset.k] = c.value; });
+            el.linhas.querySelectorAll('.pd-editando [data-vend-k]').forEach(c => { lidos[c.dataset.vendK] = window.lerVendedores(c.querySelector('.vend-multi')); });
+            return lidos;
+        }
+        function devolverEdicao(lidos, foco) {
+            el.linhas.querySelectorAll('.pd-editando [data-k]').forEach(c => { if (c.dataset.k in lidos) c.value = lidos[c.dataset.k]; });
+            el.linhas.querySelectorAll('.pd-editando [data-vend-k]').forEach(c => {
+                if (c.dataset.vendK in lidos) window.definirVendedores(c.querySelector('.vend-multi'), lidos[c.dataset.vendK]);
+            });
+            if (foco) { const c = el.linhas.querySelector(`.pd-editando [data-k="${CSS.escape(foco.k)}"]`); if (c) { c.focus(); try { c.setSelectionRange(foco.ini, foco.fim); } catch (er) { /* select */ } } }
+        }
+        function editar(k) { const e = est(atual); e.aberta = k; e.editando = k; linhas(); const c = el.linhas.querySelector('.pd-editando .pe-inp'); if (c) c.focus(); }
+        function pararEdicao() { est(atual).editando = null; linhas(); }
+        function salvarEdicao(i) {
+            const r = est(atual).lista[i]; if (!r) return pararEdicao();
+            const novos = mudancasEdicao(atual.json(r), lerEdicao());
+            if (Object.keys(novos).length) atual.editavel.salvar(r, novos);
+            pararEdicao();
+        }
         function detalhe(v, r, i, ncols) {
+            if (v.editavel && est(v).editando !== null && v.chave(r) === est(v).editando) return detalheEdicao(v, r, i, ncols);
             const json = v.json(r), chaves = Object.keys(json);
             const longos = chaves.filter(k => ehTexto(k) && !vazio(json[k])), outros = chaves.filter(k => !ehTexto(k) && k !== 'ORIGEM_PLANILHA');
             const valor = x => vazio(x) ? '<span class="pd-nada">-</span>' : esc(typeof x === 'object' ? JSON.stringify(x) : x).replace(/\n/g, '<br>');
@@ -174,6 +228,9 @@
                 el.mais.textContent = '';
                 return;
             }
+            const lidos = e.editando !== null ? lerEdicao() : null;
+            const ativo = document.activeElement, foco = ativo && ativo.dataset && ativo.dataset.k && el.linhas.contains(ativo)
+                ? { k: ativo.dataset.k, ini: ativo.selectionStart, fim: ativo.selectionEnd } : null;
             let html = '', achou = false;
             l.slice(0, e.limite).forEach((r, i) => {
                 const aberta = !achou && e.aberta !== null && v.chave(r) === e.aberta;
@@ -181,6 +238,7 @@
                 html += linha(v, r, i, aberta, cols) + (aberta ? detalhe(v, r, i, cols.length) : '');
             });
             el.linhas.innerHTML = html;
+            if (lidos) devolverEdicao(lidos, foco);
             const total = v.registros().length;
             el.mais.textContent = `Mostrando ${Math.min(e.limite, l.length).toLocaleString('pt-BR')} de ${l.length.toLocaleString('pt-BR')}${l.length !== total ? ` (${total.toLocaleString('pt-BR')} na planilha)` : ''}.${e.limite < l.length ? ' Role para ver mais.' : ''}`;
         }
@@ -258,16 +316,30 @@
             const i = Number(tr.dataset.i), r = est(atual).lista[i]; if (!r) return;
             const e = est(atual), k = atual.chave(r);
             e.aberta = e.aberta === k ? null : k;
+            if (e.editando !== null && e.aberta !== e.editando) e.editando = null;
             linhas();
         };
         el.linhas.addEventListener('click', ev => {
+            const ed = ev.target.closest('[data-ed]');
+            if (ed) { if (ed.dataset.ed === 'salvar') salvarEdicao(Number(ed.dataset.i)); else pararEdicao(); return; }
             const acao = ev.target.closest('[data-acao]');
-            if (acao) { const i = Number(acao.dataset.i); atual.aoAcao(acao.dataset.acao, est(atual).lista[i], i, acao); return; }
+            if (acao) {
+                const i = Number(acao.dataset.i), r = est(atual).lista[i];
+                if (acao.dataset.acao === 'editar' && atual.editavel && r) return editar(atual.chave(r));
+                atual.aoAcao(acao.dataset.acao, r, i, acao); return;
+            }
             if (ev.target.closest('[data-tira="tudo"]')) { const e = est(atual); e.filtros = {}; e.filtro = 'todas'; el.q.value = ''; rapidos(); aplicar(); return; }
             if (ev.target.closest('.pv-det')) return;
             const tr = ev.target.closest('tr[data-i]'); if (tr) alternar(tr);
         });
-        el.linhas.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('tr[data-i]')) alternar(ev.target); });
+        el.linhas.addEventListener('keydown', ev => {
+            if (ev.target.closest && ev.target.closest('.pd-editando')) {
+                if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); pararEdicao(); }
+                else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); const b = el.linhas.querySelector('.pd-editando [data-ed="salvar"]'); if (b) salvarEdicao(Number(b.dataset.i)); }
+                return;
+            }
+            if (ev.key === 'Enter' && ev.target.matches('tr[data-i]')) alternar(ev.target);
+        });
         el.cab.addEventListener('click', ev => {
             const b = ev.target.closest('.th-f'); if (!b) return;
             ev.stopPropagation();
@@ -336,7 +408,8 @@
                 if (colAberta !== null) return fecharFiltro();
                 if (el.menuColunas && !el.menuColunas.hidden) { el.menuColunas.hidden = true; return; }
                 if (document.querySelector('[role="dialog"][style*="flex"], [id^="modal"][style*="flex"], #container-forms-modal[style*="flex"]')) return;   // a janela aberta cuida do Esc
-                const e = est(atual); if (e.aberta !== null) { e.aberta = null; linhas(); }
+                const e = est(atual); if (e.editando !== null) return;
+                if (e.aberta !== null) { e.aberta = null; linhas(); }
                 return;
             }
             if (ev.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { ev.preventDefault(); el.q.focus(); }
@@ -381,5 +454,5 @@
         };
     }
 
-    window.PlanilhaTabela = { criar, cel, copiar, diasDe, esc, filtrarRegistros, passaColunas };
+    window.PlanilhaTabela = { criar, cel, copiar, diasDe, esc, filtrarRegistros, passaColunas, camposEdicao, mudancasEdicao };
 })();

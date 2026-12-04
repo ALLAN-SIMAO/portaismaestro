@@ -31,11 +31,12 @@ test('scripts inline têm sintaxe válida', () => {
 test('preserva menu de ações, robôs, Excel e janelas da versão boa', () => {
     const { html } = page();
     const source = html.replace(/\r\n/g, '\n');
-    // Janelas de NF, cadastro automático, formulários, detalhes e edição: iguais a 43b6c21 e seguintes.
+    // Janelas de NF, cadastro automático, formulários e detalhes: iguais a 43b6c21 e seguintes, sem o modal
+    // de edição (a edição agora é no detalhe expandido; ver planilha-editar.test.js).
     const from = source.indexOf('    <div id="modal-sync-nf"');
     const to = source.indexOf('    <script src=', from);
     assert.ok(from >= 0 && to > from, 'Bloco das janelas ausente');
-    assert.equal(createHash('sha256').update(source.slice(from, to)).digest('hex'), '52a5a3d8682dc3f9dc187b25ecbd6a9462e61ca1d07ebcecc6358484b860fb67');
+    assert.equal(createHash('sha256').update(source.slice(from, to)).digest('hex'), '86ff6a9b0d5bc68f127bf7b9a47d90a78f8aba474f87034fd687d95b4fa2a2b6');
     // Ações do topo: registro da aba aberta, NF, Sincronizar Excel (escondido até ter acesso) e Atualizar.
     for (const trecho of [
         `data-aba="cota" onclick="abrirForm('cotacao')"`, `data-aba="pedi" onclick="abrirForm('pedido')" hidden`,
