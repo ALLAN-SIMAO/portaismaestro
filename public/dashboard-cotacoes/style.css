@@ -455,6 +455,12 @@ tbody tr:hover { background: #ffffff04; }
 .aud-online { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: var(--dim); }
 .aud-online::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4a5a6e; }
 .aud-online.on { color: var(--green); }
+.aud-itens table { min-width: 0; }
+.aud-itens th, .aud-itens td { padding: 6px 8px; font-size: 11px; }
+.aud-prints { display: grid; gap: 10px; }
+.aud-prints figure { margin: 0; }
+.aud-prints img { display: block; width: 100%; border: 1px solid var(--border); border-radius: 6px; }
+.aud-prints figcaption { font-size: 10px; color: var(--dim); margin-top: 4px; }
 .aud-online.on::before { background: var(--green); box-shadow: 0 0 6px var(--green); }
 .sidebar .subnav + .eyebrow { margin-top: 6px; }
 @media (max-width: 1250px) { .metrics.aud-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
