@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Minhas cotações, menu lateral</title>
+    <base href="../">
+    <style>
+    /* ===== PROTÓTIPO: menu lateral (o resto é a tela real, sem mudança) ===== */
+    body { --ml-w: 244px; padding-left: var(--ml-w); transition: padding-left .18s ease; }
+    body.ml-recolhido { --ml-w: 68px; }
+    #topo { position: fixed; top: 0; bottom: 0; left: 0; width: var(--ml-w); z-index: 60; transition: width .18s ease; }
+    #topo .dash-nav.pc-nav { position: static; height: 100%; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
+        padding: 14px 12px; border-bottom: 0; border-right: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+    #topo .brand { padding: 4px 6px 4px; min-width: 0; }
+    .ml-cab { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .ml-recolher { width: 32px; height: 32px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; flex: none; }
+    .ml-recolher:hover { background: var(--panel-hover); color: var(--text); }
+    .ml-recolher svg { width: 16px; height: 16px; transition: transform .18s; }
+    body.ml-recolhido .ml-recolher svg { transform: rotate(180deg); }
+    .ml-tit { display: block; font-size: 10.5px; font-weight: 600; color: var(--dim); padding: 14px 10px 6px; white-space: nowrap; }
+    .ml-tit em { font-style: normal; color: var(--muted); font-weight: 500; }
+    #topo .dash-nav-links { flex: none; flex-direction: column; align-items: stretch; gap: 2px; overflow: visible; }
+    #topo .dash-nav-links > a, #topo .pc-nav-btn-planilhas { width: 100%; padding: 9px 10px !important; font-size: 12.5px !important; }
+    #topo .pc-nav-planilhas { display: block !important; }
+    #topo .pc-menu-planilhas { position: static !important; width: auto !important; box-shadow: none !important; margin: 2px 0 6px 14px; background: transparent !important; border: 0 !important; border-left: 1px solid var(--border) !important; border-radius: 0 !important; padding: 2px 0 2px 6px !important; max-height: none; }
+    .ml-acoes { display: flex; flex-direction: column; gap: 2px; }
+    .ml-btn { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+        color: #ccd8e5; font: inherit; font-size: 12.5px; font-weight: 550; text-align: left; cursor: pointer; white-space: nowrap; }
+    .ml-btn:hover { background: var(--panel-hover); color: var(--text); }
+    .ml-btn:focus-visible, .ml-recolher:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .ml-btn svg { width: 16px; height: 16px; flex: none; }
+    .ml-btn kbd { margin-left: auto; font: 10.5px 'JetBrains Mono', monospace; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+    /* página atual no menu: neutro, só um fundo leve e um traço à esquerda */
+    #topo .dash-nav-links a[aria-current="page"] { background: var(--panel); color: var(--text); box-shadow: inset 2px 0 var(--muted); }
+    .ml-btn[aria-pressed="true"] { background: var(--panel); color: var(--text); border-color: var(--border); }
+    .ml-btn[hidden] { display: none; }
+    /* perfil no canto inferior: avatar, nome, conexão e Sair numa linha só */
+    #topo .dash-nav-right { margin: auto 0 0 0; width: 100%; display: block; padding-top: 12px; border-top: 1px solid var(--border); }
+    .ml-perfil { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 6px 8px 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); }
+    .ml-perfil .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--panel-hover); color: var(--text); border: 1px solid var(--border); margin: 0; }
+    .ml-perfil-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ml-perfil-txt b { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ml-perfil-txt .source-pill { all: unset; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .ml-perfil-txt .source-pill .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+    .ml-perfil-txt .source-pill.off .status-dot { background: var(--amber); }
+    .ml-perfil-txt .source-pill.off { color: var(--amber); }
+    .ml-perfil .icon-button { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); }
+    .ml-perfil .icon-button:hover { background: var(--panel-hover); color: var(--red); }
+    .ml-perfil .icon-button svg { width: 16px; height: 16px; }
+    body.ml-recolhido .ml-perfil { grid-template-columns: 1fr; justify-items: center; padding: 8px 0; gap: 6px; }
+    body.ml-recolhido .ml-perfil-txt { display: none; }
+    .ml-atalhos { font-size: 10.5px; color: var(--dim); padding: 10px 10px 0; line-height: 1.9; }
+    .ml-atalhos kbd { font: 10px 'JetBrains Mono', monospace; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+    .ml-tit-sep { display: none; }
+    /* recolhido: só ícones */
+    body.ml-recolhido #topo .brand-texto, body.ml-recolhido #topo .ml-tit, body.ml-recolhido .ml-btn > span, body.ml-recolhido .ml-btn > kbd,
+    body.ml-recolhido #topo .dash-nav-links > a > span, body.ml-recolhido #topo .pc-nav-btn-planilhas > span, body.ml-recolhido #topo .pc-nav-btn-planilhas > svg:last-child,
+    body.ml-recolhido .ml-atalhos,
+    body.ml-recolhido .ml-perfil-x, body.ml-recolhido #topo .pc-menu-planilhas a span { display: none; }
+    body.ml-recolhido .ml-cab { flex-direction: column; }
+    body.ml-recolhido .ml-btn, body.ml-recolhido #topo .dash-nav-links > a, body.ml-recolhido #topo .pc-nav-btn-planilhas { justify-content: center; }
+    body.ml-recolhido #topo .pc-menu-planilhas { margin-left: 0; padding-left: 0 !important; border-left: 0 !important; }
+    body.ml-recolhido .ml-tit-sep { display: block; height: 1px; background: var(--border); margin: 10px 6px; }
+    /* o que foi para o menu sai da área central */
+    #main .dash-titulo .dash-estado, #main .pc-atalhos { display: none !important; }
+    /* Exportar fica numa linha própria, embaixo de Prioridade, alinhado à direita */
+    #main .pc-filtros .pc-exportar { flex-basis: 100%; display: flex; justify-content: flex-end; margin-left: 0; }
+    .ml-proto { position: fixed; right: 12px; bottom: 12px; z-index: 70; background: #f4bf68; color: #1a1205; font-size: 11px; font-weight: 600; padding: 6px 10px; border-radius: 7px; }
+    </style>
+    <script>
+    // ===== PROTÓTIPO: sessão e socket de mentira, com cotações de exemplo =====
+    localStorage.setItem('maestro_session', 'prototipo');
+    localStorage.setItem('maestro_vendedor', 'MARCOS');
+    localStorage.setItem('maestro_admin', 'true');
+    (function () {
+        const d = n => { const t = new Date(); t.setDate(t.getDate() + n); return t.toLocaleDateString('pt-BR'); };
+        const base = [
+            ['COTAÇÃO/ES (EDIVIT) > PPG0241188', 0, 'SERRA', '35001117 || MADEIRA SERRADA || CAIBRO DE EUCALIPTO 5X6', '120 UN', '', '', 'coupa'],
+            ['4500998123', 0, 'VITÓRIA', 'ROLAMENTO FIXO DE ESFERAS 6205\nRETENTOR SABÓ 02358', '10 UN\n20 UN', 'SKF\nSABÓ', '6205-2RSH\n02358', 'vale'],
+            ['COTAÇÃO/ES (FINDES) > 88213', 0, 'VITÓRIA', 'NOTEBOOK 15,6 POL CORE I5 16GB', '4 UN', 'DELL', 'INSPIRON 15', ''],
+            ['PPG0241203', 2, 'ARACRUZ', 'PARAFUSO SEXTAVADO M12X50\nPORCA M12', '100 UN\n100 UN', 'BELENUS', 'M12X50', 'coupa'],
+            ['4500998188', 3, 'TUBARÃO', 'MOTOR ELÉTRICO TRIFÁSICO 5CV', '2 UN', 'WEG', 'W22', 'vale'],
+            ['ME-771204', 5, 'LINHARES', 'CABO PP 3X2,5MM ROLO 100M', '6 RL', 'SIL', '', ''],
+            ['PPG0241250', 6, 'SERRA', 'LUVA NITRÍLICA TAM G CX 100', '30 CX', 'DANNY', '', 'coupa'],
+            ['4500998240', 9, 'ANCHIETA', 'BOMBA CENTRÍFUGA 3CV', '1 UN', 'SCHNEIDER', 'BC-92', 'vale'],
+            ['COTAÇÃO 2025/311', 12, 'CARIACICA', 'AR CONDICIONADO SPLIT 12000 BTU', '3 UN', 'LG', 'S3-Q12', ''],
+            ['PPG0241101', 1, 'VITÓRIA', 'CADEIRA GIRATÓRIA ESCRITÓRIO', '8 UN', 'FLEXFORM', '', 'coupa', 'RESPONDIDO'],
+            ['4500998001', 4, 'TUBARÃO', 'ESMERILHADEIRA ANGULAR 4.1/2 POL', '5 UN', 'BOSCH', 'GWS 850', 'vale', 'RESPONDIDO'],
+        ];
+        const cotacoes = base.map(r => ({ 'COTAÇÃO': r[0], 'VENCIMENTO': d(r[1]), 'LOCALIDADE': r[2], 'ITEM': r[3], 'QUANTIDADE': r[4], 'MARCAS ': r[5], 'MODELOS': r[6], 'RESPOSTA': r[8] || 'NÃO RESPONDIDO', 'VENDEDOR': 'MARCOS' }));
+        const portais = {};
+        base.forEach(r => { if (r[7]) portais[r[0]] = r[7]; });
+        window.io = function () {
+            const h = {};
+            const fire = (ev, dados) => (h[ev] || []).forEach(f => f(dados));
+            setTimeout(() => fire('connect'), 250);
+            return {
+                on(ev, fn) { (h[ev] = h[ev] || []).push(fn); },
+                emit(ev, dados) {
+                    if (ev === 'solicitar_planilha_json') setTimeout(() => fire('retorno_planilha_json', { sucesso: true, cotacoes: cotacoes.map(c => ({ ...c })), portais_robo: portais }), 350);
+                    if (ev === 'marcar_cotacao_respondida') {
+                        const c = cotacoes.find(x => x['COTAÇÃO'] === dados.identidade['COTAÇÃO']);
+                        if (c) c.RESPOSTA = c.RESPOSTA === 'RESPONDIDO' ? 'NÃO RESPONDIDO' : 'RESPONDIDO';
+                        setTimeout(() => fire('resposta_acao_linha', { sucesso: true }), 200);
+                    }
+                },
+            };
+        };
+    })();
+    </script>
+
+    <link rel="icon" type="image/png" href="favicon-32x32.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="dashboard-cotacoes/style.css">
+    <link rel="stylesheet" href="dashboard-comum/comum.css">
+    <link rel="stylesheet" href="minhas-cotacoes/tela.css">
+</head>
+<body>
+    <div id="topo"></div>
+    <main id="main" class="dash-main"></main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- socket.io trocado por um de mentira (protótipo) -->
+    <script src="vendor/jszip.min.js"></script>
+    <script>
+        if (typeof JSZip === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>');
+        }
+    </script>
+    <script src="vendor/exceljs-4.4.0.min.js"></script>
+    <script src="vendor/template_planilha_base.js"></script>
+    <script>
+        // Dados (socket) e exportações. A tela em si fica em minhas-cotacoes/tela.js.
+        const sessionAtual = localStorage.getItem('maestro_session');
+        const vendedorLogado = (localStorage.getItem('maestro_vendedor') || '').trim();
+
+        if (!sessionAtual) {
+            window.location.href = 'index.html';
+        }
+
+        const isAdmin = localStorage.getItem('maestro_admin') === 'true';
+        const temAcessoPlanilha = isAdmin || localStorage.getItem('maestro_planilha') === 'true';
+        const temAcessoPortais = isAdmin || localStorage.getItem('maestro_portais') === 'true' || localStorage.getItem('maestro_dashboard') === 'true';
+        const temAcessoEstatisticas = isAdmin || localStorage.getItem('maestro_dashboard') === 'true';
+        // Só evita pedir à toa: quem confere a permissão "Pesquisar cotações de outros vendedores" é o servidor
+        const podeBuscarOutrosVendedores = isAdmin || localStorage.getItem('maestro_busca_outros') === 'true';
+        // Cotabot (robô que cota): só aparece para quem tem a permissão "Cotabot" na tela de Contas
+        const temAcessoCotabot = isAdmin || localStorage.getItem('maestro_cotabot') === 'true';
+
+        const socket = io({ auth: { sessionId: sessionAtual }, transports: ['websocket'], upgrade: false });
+
+        socket.emit('sou_frontend', { sessionId: sessionAtual, usuario: localStorage.getItem('maestro_user') });
+
+        socket.on('sessao_invalida', () => {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        });
+
+        socket.on('planilha_atualizada', () => carregarMinhasCotacoes());
+        socket.on('planilha_anmyna_atualizada', () => carregarMinhasCotacoes());
+        socket.on('connect', () => window.Tela && window.Tela.conexao(true));
+        socket.on('disconnect', () => window.Tela && window.Tela.conexao(false));
+
+        let todasCotacoes = [];
+        let cotacoesFiltradas = [];
+        window.todasCotacoes = todasCotacoes;
+        window.cotacoesFiltradas = cotacoesFiltradas;
+        let portaisRobo = {};
+        window.portaisRobo = portaisRobo;
+        // ONDE ENCONTRAR? por cotação, calculado pelo robô com a mesma configuração do Word do robô
+        let ondeEncontrar = {};
+        window.ondeEncontrar = ondeEncontrar;
+        const ondeEncontrarOutros = {};   // das cotações de outro vendedor achadas pela busca exata
+        let printsRobo = {};
+        window.printsRobo = printsRobo;
+        let errosRobo = {};
+        window.errosRobo = errosRobo;
+
+        function clicarCaptchaGlobal(x, y) {
+            socket.emit('clique_no_captcha', { x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) });
+        }
+        window.clicarCaptchaGlobal = clicarCaptchaGlobal;
+
+        socket.on('clique_captcha_recusado', (dados) => {
+            if (window.Tela && typeof window.Tela.toast === 'function') {
+                const erro = String((dados && dados.erro) || 'Clique não aceito.').replace(/[&<>"']/g, '');
+                window.Tela.toast(`Clique no captcha não enviado: ${erro}`);
+            }
+        });
+
+        socket.on('nova_imagem', (dados) => {
+            if (dados && dados.imagem && window.Tela && typeof window.Tela.receberCaptcha === 'function') {
+                window.Tela.receberCaptcha(dados.imagem);
+            }
+        });
+
+        socket.on('captcha_resolvido', () => {
+            if (window.Tela && typeof window.Tela.fecharCaptcha === 'function') {
+                window.Tela.fecharCaptcha();
+            }
+        });
+
+        socket.on('retorno_prints_evento', (dados) => {
+            if (!dados || !dados.evento || !Array.isArray(dados.prints) || !dados.prints.length) return;
+            const chave = String(dados.evento).trim();
+            printsRobo[chave] = dados.prints;
+            const limpo = chave.replace(/\D+/g, '');
+            if (limpo) printsRobo[limpo] = dados.prints;
+            if (window.Tela && typeof window.Tela.receberPrintsEvento === 'function') {
+                window.Tela.receberPrintsEvento(chave, dados.prints);
+            }
+        });
+
+        socket.on('prints_evento_atualizados', (dados) => {
+            if (!dados || !dados.evento || !Array.isArray(dados.prints)) return;
+            printsRobo[String(dados.evento).trim()] = dados.prints;
+            if (window.Tela && typeof window.Tela.receberPrintsEvento === 'function') {
+                window.Tela.receberPrintsEvento(dados.evento, dados.prints);
+            }
+        });
+
+        socket.on('erro_evento_atualizado', (dados) => {
+            if (!dados || !dados.evento) return;
+            const chave = String(dados.evento).replace(/^Evento\s+/i, '').trim();
+            const limpo = chave.replace(/\D+/g, '');
+            if (dados.erro) {
+                errosRobo[chave] = dados.erro;
+                if (limpo) errosRobo[limpo] = dados.erro;
+                if (window.Tela && typeof window.Tela.receberErroResposta === 'function') {
+                    window.Tela.receberErroResposta(chave, dados.erro);
+                }
+            } else {
+                delete errosRobo[chave];
+                if (limpo) delete errosRobo[limpo];
+                if (window.Tela && typeof window.Tela.limparErroResposta === 'function') {
+                    window.Tela.limparErroResposta(chave);
+                }
+            }
+        });
+
+        // DAV pelo Cotafrete: gerando / erro / pronto (server.js, lib/dav-respostas.js)
+        socket.on('status_dav_atualizado', (dados) => {
+            if (!dados || !dados.evento) return;
+            if (window.Tela && typeof window.Tela.receberStatusDav === 'function') {
+                window.Tela.receberStatusDav(dados.evento, dados.status || null);
+            }
+        });
+
+        socket.on('relatar_progresso', (dados) => {
+            if (!dados || !dados.mensagem || !window.Tela || typeof window.Tela.toast !== 'function') return;
+            const msg = String(dados.mensagem).replace(/<[^>]+>/g, '').trim();
+            if (!msg) return;
+            if (msg.includes('🚀') || msg.includes('🔐') || msg.includes('🔄') || msg.includes('❌') || msg.includes('Erro')) {
+                window.Tela.toast(msg.replace(/[&<>"']/g, ''));
+            }
+        });
+
+        socket.on('tarefa_concluida', (dados) => {
+            if (!dados || !dados.evento) return;
+            const evId = String(dados.evento).replace(/^Evento\s+/i, '').trim();
+            if (Array.isArray(dados.prints) && dados.prints.length) {
+                printsRobo[evId] = dados.prints;
+                if (window.Tela && typeof window.Tela.receberPrintsEvento === 'function') {
+                    window.Tela.receberPrintsEvento(evId, dados.prints);
+                }
+            }
+            if (window.Tela) {
+                if (dados.sucesso) {
+                    if (typeof window.Tela.toast === 'function') window.Tela.toast(`✅ Evento <b>${evId.replace(/[&<>"']/g, '')}</b> respondido e salvo!`);
+                    if (typeof window.Tela.limparErroResposta === 'function') window.Tela.limparErroResposta(evId);
+                } else if (dados.erro) {
+                    if (typeof window.Tela.toast === 'function') window.Tela.toast(`❌ Falha ao responder evento ${evId.replace(/[&<>"']/g, '')}: ${String(dados.erro).replace(/[&<>"']/g, '')}`);
+                    if (typeof window.Tela.receberErroResposta === 'function') window.Tela.receberErroResposta(evId, dados.erro);
+                }
+            }
+        });
+
+        function carregarMinhasCotacoes() {
+            socket.emit('solicitar_planilha_json', { origem: 'todas', apenas_meu_vendedor: true, tela: 'minhas_cotacoes' });
+        }
+
+        // Busca exata de cotação de outro vendedor (tela.js chama ao digitar na busca)
+        function buscarCotacaoOutroVendedor(numero) {
+            if (!podeBuscarOutrosVendedores) return false;
+            socket.emit('buscar_cotacao_outro_vendedor', { numero: String(numero || '').trim() });
+            return true;
+        }
+        window.buscarCotacaoOutroVendedor = buscarCotacaoOutroVendedor;
+
+        socket.on('retorno_busca_cotacao_outro_vendedor', (res) => {
+            if (!res || !Array.isArray(res.cotacoes)) return;
+            // busca pelo número exato mostra a cotação de outro vendedor mesmo vencida (a lista própria segue sem vencidas)
+            const cotacoes = res.cotacoes;
+            // os mapas da página valem também para a cotação de fora (Responder, Word "ONDE ENCONTRAR?", prints)
+            if (res.onde_encontrar && typeof res.onde_encontrar === 'object') Object.assign(ondeEncontrarOutros, res.onde_encontrar);
+            if (res.prints_robo && typeof res.prints_robo === 'object') { printsRobo = { ...printsRobo, ...res.prints_robo }; window.printsRobo = printsRobo; }
+            if (res.erros_robo && typeof res.erros_robo === 'object') { errosRobo = { ...errosRobo, ...res.erros_robo }; window.errosRobo = errosRobo; }
+            window.ondeEncontrar = { ...ondeEncontrarOutros, ...ondeEncontrar };
+            if (window.Tela && window.Tela.receberOutros) window.Tela.receberOutros(res.numero, cotacoes, res.portais_robo || {});
+        });
+
+        function isRespondida(c) {
+            const resp = String(c['RESPOSTA'] || '').trim().toUpperCase();
+            return (resp.includes('RESPONDID')) && !resp.includes('NÃO') && !resp.includes('NAO');
+        }
+
+        function parseDataVenc(valor) {
+            if (!valor) return null;
+            const str = String(valor).trim();
+
+            const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (isoMatch) {
+                const yr = Number(isoMatch[1]), m = Number(isoMatch[2]), d = Number(isoMatch[3]);
+                const dt = new Date(yr, m - 1, d);
+                dt.setHours(0, 0, 0, 0);
+                if (dt.getFullYear() !== yr || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+                return dt.getTime();
+            }
+
+            const match = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (!match) return null;
+            const p1 = Number(match[1]), p2 = Number(match[2]), yr = Number(match[3]);
+            const d = p2 > 12 ? p2 : p1;
+            const m = p2 > 12 ? p1 : p2;
+            const dt = new Date(yr, m - 1, d);
+            dt.setHours(0, 0, 0, 0);
+            if (dt.getFullYear() !== yr || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+            return dt.getTime();
+        }
+
+        function getHojeMeiaNoite() {
+            const h = new Date();
+            h.setHours(0, 0, 0, 0);
+            return h.getTime();
+        }
+
+        function calcularPrioridadeVencimento(c) {
+            const tVenc = parseDataVenc(c['VENCIMENTO']);
+            if (tVenc === null) return { grupo: 4, ordem: Infinity, diffDias: null };
+
+            const hoje = getHojeMeiaNoite();
+            const umDia = 24 * 60 * 60 * 1000;
+            const diffDias = Math.round((tVenc - hoje) / umDia);
+
+            if (diffDias === 0) {
+                return { grupo: 1, ordem: 0, diffDias };
+            } else if (diffDias > 0 && diffDias <= 7) {
+                return { grupo: 2, ordem: tVenc, diffDias };
+            } else {
+                return { grupo: 3, ordem: tVenc, diffDias };
+            }
+        }
+
+        // vencidas ficam de fora: a tela mostra só o que ainda dá para responder
+        socket.on('retorno_planilha_json', (res) => {
+            if (!res.sucesso) {
+                if (window.Tela) window.Tela.falhou(res.erro);
+                return;
+            }
+
+            const hoje = getHojeMeiaNoite();
+            todasCotacoes = (res.cotacoes || []).filter(c => {
+                const tVenc = parseDataVenc(c['VENCIMENTO']);
+                return tVenc !== null && (tVenc >= hoje || c.ORIGEM_PLANILHA === 'anmyna');
+            });
+            window.todasCotacoes = todasCotacoes;
+            portaisRobo = (res.portais_robo && typeof res.portais_robo === 'object') ? res.portais_robo : {};
+            window.portaisRobo = portaisRobo;
+            ondeEncontrar = (res.onde_encontrar && typeof res.onde_encontrar === 'object') ? res.onde_encontrar : {};
+            window.ondeEncontrar = { ...ondeEncontrarOutros, ...ondeEncontrar };
+            if (res.prints_robo && typeof res.prints_robo === 'object') {
+                printsRobo = { ...printsRobo, ...res.prints_robo };
+                window.printsRobo = printsRobo;
+            }
+            if (res.erros_robo && typeof res.erros_robo === 'object') {
+                errosRobo = { ...errosRobo, ...res.erros_robo };
+                window.errosRobo = errosRobo;
+            }
+            if (res.dav_robo && typeof res.dav_robo === 'object') {
+                window.davRobo = { ...(window.davRobo || {}), ...res.dav_robo };
+            }
+            if (window.Tela) window.Tela.receber(todasCotacoes, portaisRobo, printsRobo, errosRobo);
+        });
+
+        function marcarComoRespondida(c) {
+            if (c && (c.ORIGEM_PLANILHA === 'anmyna' || c.origem_planilha === 'anmyna')) {
+                const novoStatus = isRespondida(c) ? 'NÃO' : 'SIM';
+                socket.emit('comando_marcar_respondida_anmyna', {
+                    aba: c.ABA_ANMYNA || 'COTAÇÕES 2025',
+                    chave: c['COTAÇÃO'],
+                    respondido: novoStatus
+                });
+                return;
+            }
+            const identidade = {
+                'COTAÇÃO': String(c['COTAÇÃO'] ?? ''),
+                'VENDEDOR': String(c['VENDEDOR'] ?? ''),
+                'LOCALIDADE': String(c['LOCALIDADE'] ?? ''),
+                'ITEM': String(c['ITEM'] ?? ''),
+                'VENCIMENTO': String(c['VENCIMENTO'] ?? '')
+            };
+            socket.emit('marcar_cotacao_respondida', { identidade });
+        }
+
+        // sucesso ou erro, recarrega: a tela marcou como respondida antes da confirmação do servidor
+        socket.on('resposta_acao_linha', (res) => {
+            if (!res.sucesso && window.Tela) {
+                window.Tela.toast('Não foi possível marcar como respondida: ' + String(res.erro || 'erro desconhecido').replace(/[&<>"']/g, ''));
+            }
+            carregarMinhasCotacoes();
+        });
+
+        socket.on('resposta_acao_linha_anmyna', (res) => {
+            if (!res.sucesso && window.Tela) {
+                window.Tela.toast('Não foi possível marcar como respondida: ' + String(res.erro || 'erro desconhecido').replace(/[&<>"']/g, ''));
+            }
+            carregarMinhasCotacoes();
+        });
+
+        function extrairQuantidadeNumero(val) {
+            if (typeof val === 'number') {
+                return isNaN(val) || val <= 0 ? 1 : val;
+            }
+            if (!val) return 1;
+            let s = String(val).trim();
+            // Remove prefixos de índice de item como '(Item 1)', 'Item 1 -', 'ITEM 2:' no início
+            s = s.replace(/^(?:\(\s*Item\s*\d+\s*\)|Item\s*\d+)\s*[:.\-–—]?\s*/i, '').trim();
+            if (/\d+\.\d+,\d+/.test(s)) {
+                s = s.replace(/\./g, '').replace(',', '.');
+            } else if (/\d+,\d+/.test(s)) {
+                s = s.replace(',', '.');
+            } else if (/\d+\.\d{3}/.test(s) && !/\./.test(s.slice(s.indexOf('.') + 4))) {
+                s = s.replace(/\./g, '');
+            }
+            const m = s.match(/-?\d+(?:\.\d+)?/);
+            if (m) {
+                const num = parseFloat(m[0]);
+                return (!isNaN(num) && num > 0) ? num : 1;
+            }
+            return 1;
+        }
+
+        function extrairListaQuantidades(val) {
+            if (val === undefined || val === null || val === '') return [];
+            if (typeof val === 'number') {
+                return (!isNaN(val) && val > 0) ? [val] : [];
+            }
+            const s = String(val).trim();
+            if (!s) return [];
+
+            let partes = s.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (partes.length <= 1) {
+                if (/(?:^|\s)\(\s*Item\s*\d+\s*\)/i.test(s)) {
+                    const splitItem = s.split(/(?=\(\s*Item\s*\d+\s*\))/i).map(l => l.trim()).filter(Boolean);
+                    if (splitItem.length > 1) partes = splitItem;
+                } else if (/(?:^|\s)Item\s*\d+\s*[:.\-–—]/i.test(s)) {
+                    const splitItem = s.split(/(?=(?:^|\s)Item\s*\d+\s*[:.\-–—])/i).map(l => l.trim()).filter(Boolean);
+                    if (splitItem.length > 1) partes = splitItem;
+                } else if (s.includes(';')) {
+                    const splitSemi = s.split(';').map(l => l.trim()).filter(Boolean);
+                    if (splitSemi.length > 1) partes = splitSemi;
+                }
+            }
+
+            return partes.map(p => extrairQuantidadeNumero(p));
+        }
+
+        function extrairValorPorItem(textoBruto) {
+            if (!textoBruto) return [];
+            const s = String(textoBruto).trim();
+            if (!s) return [];
+            let linhas = s.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (linhas.length <= 1 && /(?:^|\s)\(\s*Item\s*\d+\s*\)/i.test(s)) {
+                const partes = s.split(/(?=\(\s*Item\s*\d+\s*\))/i).map(l => l.trim()).filter(Boolean);
+                if (partes.length > 1) linhas = partes;
+            }
+            return linhas.map(l => l.replace(/^(?:\(\s*Item\s*\d+\s*\)|Item\s*\d+)\s*[:.\-–—]?\s*/i, '').trim()).filter(Boolean);
+        }
+
+        function extrairLinhasItens(textoBruto) {
+            if (!textoBruto) return [];
+            let s = String(textoBruto).trim();
+            if (!s) return [];
+
+            let linhas = s.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+            if (linhas.length <= 1) {
+                if (s.includes('•')) {
+                    linhas = s.split('•').map(l => l.trim()).filter(Boolean);
+                } else if (/(?:^|\s)\(\s*Item\s*\d+\s*\)/i.test(s)) {
+                    const partes = s.split(/(?=\(\s*Item\s*\d+\s*\))/i).map(l => l.trim()).filter(Boolean);
+                    if (partes.length > 1) linhas = partes;
+                } else if (/(?:^|\s)Item\s*\d+\s*[:.\-–—]/i.test(s)) {
+                    const partes = s.split(/(?=(?:^|\s)Item\s*\d+\s*[:.\-–—])/i).map(l => l.trim()).filter(Boolean);
+                    if (partes.length > 1) linhas = partes;
+                }
+            }
+            return linhas;
+        }
+
+        function parseLinhaItem(linhaStr, fallbackQtd = 1, opcoes = {}) {
+            let s = String(linhaStr || '').trim();
+            if (!s) return null;
+
+            const ignorarQtdInline = Boolean(opcoes && opcoes.ignorarQtdInline);
+            const codigosModelo = Array.isArray(opcoes && opcoes.codigosModelo)
+                ? opcoes.codigosModelo.map(c => String(c || '').trim()).filter(Boolean)
+                : [];
+
+            s = s.replace(/^[•\-\*\s]+/, '').trim();
+            // Remove '(Item 1)', 'Item 1 -', 'ITEM 2:', ou índice numérico simples '1 -' / '1.' no início da linha
+            s = s.replace(/^(?:\(\s*Item\s*\d+\s*\)|Item\s*\d+)\s*[:.\-–—]?\s*/i, '').trim();
+            s = s.replace(/^\d{1,3}\s*[:.\-–—]\s*/, '').trim();
+
+            let qtd = null;
+            let produto = s;
+
+            if (!ignorarQtdInline) {
+                // Exige unidade explícita no início (un, und, unid, pc, pç, ea, cx, etc.) para não confundir códigos de modelo/material (ex: 13091680 || MOUSE) com quantidade
+                const mQtdInicio = s.match(/^(\d+(?:\.\d{3})*(?:[.,]\d+)?)\s*(?:unid\.?|unidades?|und\.?|un\b|pcs?\b|pçs?\b|peças?\b|pecas?\b|ea\b|cx\b|caixas?\b|rolos?\b|kit\b|pares?\b|par\b|mt\b|metros?\b|kg\b|g\b|lt?\b|litros?\b|x\b)(?:-[a-zA-ZÀ-ÿ]+)?\s*[:.\-–—]?\s*/i);
+
+                if (mQtdInicio && mQtdInicio[0].length < s.length) {
+                    let qStr = mQtdInicio[1].trim();
+                    if (!codigosModelo.includes(qStr)) {
+                        if (/^\d+\.\d{3}$/.test(qStr)) qStr = qStr.replace(/\./g, '');
+                        else if (/\d+\.\d+,\d+/.test(qStr)) qStr = qStr.replace(/\./g, '').replace(',', '.');
+                        else if (/\d+,\d+/.test(qStr)) qStr = qStr.replace(',', '.');
+                        const num = parseFloat(qStr);
+                        if (!isNaN(num) && num > 0) {
+                            qtd = num;
+                            produto = s.slice(mQtdInicio[0].length).trim();
+                        }
+                    }
+                }
+
+                if (qtd === null) {
+                    // Captura quantidade no final apenas se houver parênteses com unidade/qtd, prefixo qtd/quantidade ou unidade explícita
+                    const mQtdFim = s.match(/(?:[\(\[]\s*(?:(?:qtd|quantidade)\s*[:.\-–—]?\s*)(\d+(?:\.\d{3})*(?:[.,]\d+)?)\s*(?:unid\.?|unidades?|und\.?|un\b|pcs?\b|pçs?\b|peças?\b|pecas?\b|ea\b|cx\b|caixas?\b|rolos?\b|kit\b|pares?\b|par\b|mt\b|metros?\b|kg\b|g\b|lt?\b|litros?\b)?\s*[\)\]]|[\(\[]\s*(\d+(?:\.\d{3})*(?:[.,]\d+)?)\s*(?:unid\.?|unidades?|und\.?|un\b|pcs?\b|pçs?\b|peças?\b|pecas?\b|ea\b|cx\b|caixas?\b|rolos?\b|kit\b|pares?\b|par\b|mt\b|metros?\b|kg\b|g\b|lt?\b|litros?\b)\s*[\)\]]|(?:(?:qtd|quantidade)\s*[:.\-–—]?\s*)(\d+(?:\.\d{3})*(?:[.,]\d+)?)\s*(?:unid\.?|unidades?|und\.?|un\b|pcs?\b|pçs?\b|peças?\b|pecas?\b|ea\b|cx\b|caixas?\b|rolos?\b|kit\b|pares?\b|par\b|mt\b|metros?\b|kg\b|g\b|lt?\b|litros?\b)?|(\d+(?:\.\d{3})*(?:[.,]\d+)?)\s*(?:unid\.?|unidades?|und\.?|un\b|pcs?\b|pçs?\b|peças?\b|pecas?\b|ea\b|cx\b|caixas?\b|rolos?\b|kit\b|pares?\b|par\b|mt\b|metros?\b|kg\b|g\b|lt?\b|litros?\b))\s*$/i);
+                    if (mQtdFim && mQtdFim.index > 0) {
+                        let qStr = (mQtdFim[1] || mQtdFim[2] || mQtdFim[3] || mQtdFim[4] || '').trim();
+                        if (!codigosModelo.includes(qStr)) {
+                            if (/^\d+\.\d{3}$/.test(qStr)) qStr = qStr.replace(/\./g, '');
+                            else if (/\d+\.\d+,\d+/.test(qStr)) qStr = qStr.replace(/\./g, '').replace(',', '.');
+                            else if (/\d+,\d+/.test(qStr)) qStr = qStr.replace(',', '.');
+                            const num = parseFloat(qStr);
+                            if (!isNaN(num) && num > 0) {
+                                qtd = num;
+                                produto = s.slice(0, mQtdFim.index).replace(/[-:;,]+$/, '').trim();
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (qtd === null) {
+                qtd = (typeof fallbackQtd === 'number' && fallbackQtd > 0) ? fallbackQtd : 1;
+            }
+
+            return {
+                produto: produto || s,
+                quantidade: qtd
+            };
+        }
+
+        function parseItensCotacao(cota) {
+            if (!cota) return [];
+            const rawTexto = cota['ITEM'] || cota['ITENS'] || cota['DESCRICAO'] || cota['PRODUTO'] || '';
+            const qtdGlobalRaw = cota['QUANTIDADE'] !== undefined ? cota['QUANTIDADE'] : (cota['QTD'] !== undefined ? cota['QTD'] : (cota['QUANT'] !== undefined ? cota['QUANT'] : ''));
+            const modelosRaw = cota['MODELOS'] !== undefined ? cota['MODELOS'] : (cota['MODELO'] !== undefined ? cota['MODELO'] : '');
+
+            const listaQtds = extrairListaQuantidades(qtdGlobalRaw);
+            const qtdGlobal = listaQtds.length > 0 ? listaQtds[0] : extrairQuantidadeNumero(qtdGlobalRaw);
+            const listaModelos = extrairValorPorItem(modelosRaw);
+
+            const linhas = extrairLinhasItens(rawTexto);
+            if (!linhas.length) {
+                return [{ produto: '', quantidade: qtdGlobal || 1 }];
+            }
+
+            // Se o campo QUANTIDADE possui uma quantidade para cada linha de item (ex: '05 und.\n10 und.'), cada item recebe sua respectiva quantidade na ordem
+            const temQtdPorLinha = listaQtds.length > 1;
+            const itens = [];
+
+            for (let i = 0; i < linhas.length; i++) {
+                const linha = linhas[i];
+                let fallbackPorItem = 1;
+                if (i < listaQtds.length) {
+                    fallbackPorItem = listaQtds[i];
+                } else if (linhas.length === 1) {
+                    fallbackPorItem = qtdGlobal;
+                }
+
+                const parsed = parseLinhaItem(linha, fallbackPorItem, {
+                    ignorarQtdInline: temQtdPorLinha && i < listaQtds.length,
+                    codigosModelo: listaModelos
+                });
+                if (parsed && parsed.produto) {
+                    itens.push(parsed);
+                }
+            }
+
+            if (!itens.length) {
+                itens.push({ produto: rawTexto, quantidade: qtdGlobal || 1 });
+            }
+
+            return itens;
+        }
+
+        async function obterBufferPlanilhaBase() {
+            const base64 = (typeof window !== 'undefined' && window.__TEMPLATE_PLANILHA_BASE_BASE64)
+                ? window.__TEMPLATE_PLANILHA_BASE_BASE64
+                : (typeof __TEMPLATE_PLANILHA_BASE_BASE64 !== 'undefined' ? __TEMPLATE_PLANILHA_BASE_BASE64 : null);
+
+            if (base64) {
+                const binStr = (typeof atob === 'function')
+                    ? atob(base64)
+                    : (typeof Buffer !== 'undefined' ? Buffer.from(base64, 'base64').toString('binary') : null);
+                if (binStr) {
+                    const len = binStr.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) {
+                        bytes[i] = binStr.charCodeAt(i);
+                    }
+                    return bytes.buffer;
+                }
+            }
+
+            if (typeof fetch === 'function') {
+                const resp = await fetch('PLANILHA BASE.xlsx');
+                if (!resp.ok) {
+                    throw new Error(`Falha ao obter PLANILHA BASE.xlsx (HTTP ${resp.status})`);
+                }
+                return await resp.arrayBuffer();
+            }
+
+            throw new Error('Template da Planilha Base não encontrado.');
+        }
+
+        const MAX_ITENS_PLANILHA_BASE = 24;
+        // O modelo é o mesmo arquivo do cotafrete (orcamento/modelo/PLANILHA-BASE-v3.xlsx): coluna A = Nº do item
+        // (=ROW()-1, travada), PRODUTO na B, QUANTIDADE na C e as respostas do rodapé na coluna C.
+        // Listas suspensas da Planilha Base v3, iguais ao modelo do cotafrete (scripts/validacoes_modelo.py):
+        // célula/intervalo, lista na aba LISTAS, avisa em vez de barrar, título e mensagem.
+        // Barra o que o robô recusaria; só avisa no que vem do HSE, porque a cópia em LISTAS envelhece.
+        const LISTAS_PLANILHA_BASE = [
+            ['C33', 'LISTAS!$A$2:$A$28', true, 'Vendedor', 'Este nome não está na lista. O robô confere no HSE: use o nome exato.'],
+            ['C34', 'LISTAS!$B$2:$B$8', false, 'Forma de pagamento', 'Escolha uma das formas de pagamento da lista.'],
+            ['C35', 'LISTAS!$C$2:$C$23', true, 'Parcelamento', 'Este parcelamento não está na lista. Confira antes de seguir.'],
+            ['C37', 'LISTAS!$E$2:$E$4', false, 'Filial', 'Escolha a filial 1, 2 ou 3 na lista.'],
+            ['C38', 'LISTAS!$H$2:$H$3', false, 'Frete', 'Escolha CIF ou FOB na lista.'],
+            ['N2:N25', 'LISTAS!$D$2:$D$10', false, 'Origem', 'Escolha a origem na lista (0 a 8).'],
+            ['Q2:Q25', 'LISTAS!$F$2:$F$500', true, 'Grupo', 'Este grupo não está na lista. O produto novo precisa de um grupo do HSE.'],
+            ['R2:R25', 'LISTAS!$G$2:$G$1409', true, 'Marca', 'Esta marca não está na lista. O produto novo precisa de uma marca do HSE.']
+        ];
+
+        async function exportarCotacaoPlanilhaBase(cota) {
+            if (!cota) {
+                alert('Nenhuma cotação selecionada para exportar.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-exportar-planilha-base');
+            if (btn) {
+                btn.disabled = true;
+                btn._origHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Exportando...';
+            }
+
+            try {
+                if (typeof ExcelJS === 'undefined') {
+                    throw new Error('Biblioteca ExcelJS não carregada.');
+                }
+
+                const bufferTemplate = await obterBufferPlanilhaBase();
+                const wb = new ExcelJS.Workbook();
+                await wb.xlsx.load(bufferTemplate);
+
+                const ws = wb.getWorksheet('ORÇAMENTO') || wb.worksheets[0];
+                if (!ws) {
+                    throw new Error('Aba ORÇAMENTO não encontrada na Planilha Base.');
+                }
+
+                const todosItens = parseItensCotacao(cota);
+                // v3: itens nas linhas 2..25 (24 itens); abaixo ficam OBSERVAÇÕES (26) e INFORMAÇÕES ESSENCIAIS (29+)
+                const itens = todosItens.slice(0, MAX_ITENS_PLANILHA_BASE);
+
+                // Linha 2 = item 1, linha 3 = item 2, etc. O Nº (coluna A) e as fórmulas I–K já vêm no template.
+                itens.forEach((item, idx) => {
+                    const rowNum = 2 + idx;
+                    ws.getCell('B' + rowNum).value = item.produto;
+                    ws.getCell('C' + rowNum).value = item.quantidade;
+                });
+
+                const obs = cota['OBSERVAÇÕES'] || cota['OBSERVACOES'];
+                if (obs) ws.getCell('C26').value = String(obs);
+
+                // ExcelJS descarta as listas suspensas da v3 (validações x14 que apontam para a aba LISTAS).
+                // Reaplica as mesmas listas do modelo do cotafrete; manter em sincronia com o template.
+                LISTAS_PLANILHA_BASE.forEach(([ref, intervalo, avisar, errorTitle, error]) => {
+                    ws.dataValidations.add(ref, {
+                        type: 'list', allowBlank: true, formulae: [intervalo], showErrorMessage: true,
+                        errorTitle, error, ...(avisar ? { errorStyle: 'warning' } : {})
+                    });
+                });
+
+                const idCotacao = String(cota['COTAÇÃO'] || cota['COTACAO'] || cota['NUMERO'] || cota['ID'] || 'cotacao')
+                    .replace(/[^a-zA-Z0-9_-]/g, '_') || 'cotacao';
+                const nomeArquivo = `planilha_base_cotacao_${idCotacao}.xlsx`;
+
+                const buffer = await wb.xlsx.writeBuffer();
+                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                baixarBlob(blob, nomeArquivo);
+
+                if (todosItens.length > MAX_ITENS_PLANILHA_BASE) {
+                    alert(`Esta cotação tem ${todosItens.length} itens, mas a planilha comporta ${MAX_ITENS_PLANILHA_BASE} itens: os ${todosItens.length - MAX_ITENS_PLANILHA_BASE} últimos ficaram de fora.`);
+                }
+            } catch (err) {
+                console.error('Erro ao exportar para Planilha Base:', err);
+                alert('Não foi possível exportar para a Planilha Base: ' + (err.message || 'Erro desconhecido'));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    if (btn._origHtml) btn.innerHTML = btn._origHtml;
+                }
+            }
+        }
+
+        function escaparXml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&apos;');
+        }
+
+        // Recomendações "ONDE ENCONTRAR?" de uma cotação: [{item, fornecedores:[{nome, url}], mesmo_que_item}].
+        // Vêm prontas do robô (retorno_planilha_json.onde_encontrar); a página não escolhe fornecedores.
+        function recomendacoesOndeEncontrar(ev) {
+            if (Array.isArray(ev['onde_encontrar'])) return ev['onde_encontrar'];
+            const mapa = (typeof window !== 'undefined' && window.ondeEncontrar) || {};
+            const numero = String(ev['COTAÇÃO'] || ev['COTACAO'] || ev['numero_evento'] || '').trim();
+            return Array.isArray(mapa[numero]) ? mapa[numero] : [];
+        }
+
+        // Seção discreta (8pt): "ONDE ENCONTRAR?" + até 5 fornecedores com link de busca, separados por " | ".
+        // links: Map url -> rId, compartilhado pelo documento (a mesma URL nunca gera duas relações).
+        function paragrafoOndeEncontrar(rec, links) {
+            const rotulo = '<w:r><w:rPr><w:b/><w:color w:val="234B73"/><w:sz w:val="16"/></w:rPr><w:t>ONDE ENCONTRAR?</w:t></w:r>';
+            const cinza = (texto, tam = 16) => `<w:r><w:rPr><w:i/><w:color w:val="737373"/><w:sz w:val="${tam}"/></w:rPr><w:t xml:space="preserve">${escaparXml(texto)}</w:t></w:r>`;
+            if (rec.mesmo_que_item) {
+                return `    <w:p><w:pPr><w:spacing w:before="40" w:after="20"/></w:pPr>${rotulo}${cinza(` mesmos fornecedores do item ${rec.mesmo_que_item}`)}</w:p>`;
+            }
+            const vistos = new Set();
+            const fornecedores = (rec.fornecedores || []).filter(f => {
+                const chave = String(f && f.nome || '').trim().toUpperCase();
+                if (!chave || vistos.has(chave)) return false;
+                vistos.add(chave);
+                return true;
+            }).slice(0, 5);
+            if (!fornecedores.length) return '';
+            const partes = fornecedores.map(f => {
+                const nome = escaparXml(f.nome);
+                const url = String(f.url || '');
+                if (!/^https:\/\//i.test(url)) {
+                    return `<w:r><w:rPr><w:color w:val="373737"/><w:sz w:val="16"/></w:rPr><w:t>${nome}</w:t></w:r>`;
+                }
+                if (!links.has(url)) links.set(url, `rId${links.size + 2}`);
+                return `<w:hyperlink r:id="${links.get(url)}" w:history="1"><w:r><w:rPr><w:color w:val="1F5A96"/><w:u w:val="single"/><w:sz w:val="16"/></w:rPr><w:t>${nome}</w:t></w:r></w:hyperlink>`;
+            });
+            const separador = '<w:r><w:rPr><w:color w:val="737373"/><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve"> | </w:t></w:r>';
+            return `    <w:p><w:pPr><w:spacing w:before="40" w:after="20"/></w:pPr>${rotulo}<w:r><w:br/></w:r>${partes.join(separador)}${cinza('  (links de busca; estoque e preço não confirmados)', 14)}</w:p>`;
+        }
+
+        function gerarDocxCotacaoCoupaXml(cotacoes) {
+            return montarDocxCotacaoCoupa(cotacoes).xml;
+        }
+
+        // Monta o document.xml e as relações de hyperlink (rId2 em diante; rId1 é o styles.xml).
+        function montarDocxCotacaoCoupa(cotacoes) {
+            const lista = Array.isArray(cotacoes) ? cotacoes : [cotacoes];
+            const paragraphs = [];
+            const links = new Map();
+
+            lista.forEach((ev, evIdx) => {
+                if (!ev) return;
+
+                // Separador entre eventos (se houver mais de um, conforme o robô Coupa)
+                if (evIdx > 0) {
+                    paragraphs.push(`    <w:p><w:pPr><w:spacing w:before="200" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:t>____________________________________________________________________________________________________</w:t></w:r></w:p>`);
+                }
+
+                // Alerta de marca bloqueada
+                const bloqueio = ev['marca_bloqueada'] || ev['bloqueado'] || ev['BLOQUEADO'];
+                if (bloqueio) {
+                    paragraphs.push(`    <w:p><w:r><w:rPr><w:b/><w:color w:val="FF0000"/></w:rPr><w:t xml:space="preserve">⚠️ BLOQUEADO: ${escaparXml(bloqueio)}</w:t></w:r></w:p>`);
+                }
+
+                // Cabeçalho: REQ: ... | EVENTO: ... ou COTAÇÃO: #...
+                const reqNum = ev['req_num'] || ev['REQ'] || ev['REQUISICAO'] || '';
+                const numEvento = ev['numero_evento'] || ev['COTAÇÃO'] || ev['COTACAO'] || ev['NUMERO'] || ev['ID'] || '-';
+                let textoEvento = '';
+                if (reqNum) {
+                    textoEvento = `REQ: ${reqNum} | EVENTO: ${numEvento}`;
+                } else {
+                    textoEvento = `COTAÇÃO: #${numEvento}`;
+                }
+                if (ev['tem_anexo'] || ev['anexo']) {
+                    textoEvento += ' *contem anexo*';
+                }
+
+                const dataVenc = ev['data_vencimento'] || ev['VENCIMENTO'] || '-';
+                paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escaparXml(textoEvento)}</w:t><w:tab/></w:r><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">VENCIMENTO: </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>${escaparXml(dataVenc)}</w:t></w:r></w:p>`);
+
+                // Linha de assinaturas padrão Coupa
+                paragraphs.push(`    <w:p><w:r><w:t>RESPONDIDO POR: ______________ CONFERIDO POR: ______________ PRECIFICADO POR:_____________</w:t></w:r></w:p>`);
+
+                // Frete
+                const frete = ev['tipo_frete'] || ev['FRETE'] || ev['LOCALIDADE'] || '-';
+                paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">FRETE: </w:t></w:r><w:r><w:t>${escaparXml(frete)}</w:t></w:r></w:p>`);
+
+                // Itens (separa múltiplos itens caso haja)
+                const itens = (Array.isArray(ev['itens']) && ev['itens'].length)
+                    ? ev['itens']
+                    : (typeof parseItensCotacao === 'function' ? parseItensCotacao(ev) : [{ produto: ev['ITEM'] || '-', quantidade: ev['QUANTIDADE'] || 1 }]);
+                const localEntrega = ev['local_entrega'] || ev['LOCALIDADE'] || '-';
+                const recsOnde = recomendacoesOndeEncontrar(ev);
+
+                itens.forEach((it, itIdx) => {
+                    const itemNum = it.item_num || (itIdx + 1);
+                    const titulo = it.titulo && it.titulo !== 'Não' ? it.titulo : '';
+                    const descricao = it.descricao || it.produto || '-';
+
+                    if (titulo) {
+                        paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">ITEM ${itemNum} (Título): </w:t></w:r><w:r><w:t>${escaparXml(titulo)}</w:t></w:r></w:p>`);
+                        paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">DESCRIÇÃO:\n</w:t></w:r><w:r><w:t>${escaparXml(descricao)}</w:t></w:r></w:p>`);
+                    } else {
+                        paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">ITEM ${itemNum}: </w:t></w:r><w:r><w:t>${escaparXml(descricao)}</w:t></w:r></w:p>`);
+                    }
+
+                    const textoItem = it['texto_item'];
+                    if (textoItem && String(textoItem).trim().toLowerCase() !== String(descricao).trim().toLowerCase()) {
+                        paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">TEXTO DO ITEM:\n</w:t></w:r><w:r><w:t>${escaparXml(textoItem)}</w:t></w:r></w:p>`);
+                    }
+
+                    const textoCompra = it['texto_compra'];
+                    if (textoCompra && String(textoCompra).trim().toLowerCase() !== String(descricao).trim().toLowerCase()) {
+                        paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">TEXTO DE COMPRA DO MATERIAL:\n</w:t></w:r><w:r><w:t>${escaparXml(textoCompra)}</w:t></w:r></w:p>`);
+                    }
+
+                    const qtd = it.quantidade !== undefined ? it.quantidade : (ev['QUANTIDADE'] || 1);
+                    const local = it.local_entrega || localEntrega;
+                    paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">QTD: </w:t></w:r><w:r><w:t>${escaparXml(qtd)} - LOCAL: ${escaparXml(local)}</w:t></w:r></w:p>`);
+
+                    paragraphs.push(`    <w:p><w:r><w:t>VALOR DE VENDA: R$ __________________ CUSTO UNIT: R$__________________</w:t></w:r></w:p>`);
+
+                    const marca = it.marca || ev['MARCA'] || ev['MARCAS'] || ev['MARCAS '];
+                    const modelo = it.modelo || ev['MODELO'] || ev['MODELOS'];
+                    if (marca || modelo) {
+                        let info = '';
+                        if (marca && modelo) info = `MARCA: ${marca} | MODELO: ${modelo}`;
+                        else if (marca) info = `MARCA: ${marca}`;
+                        else info = `MODELO: ${modelo}`;
+                        paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escaparXml(info)}</w:t></w:r></w:p>`);
+                    }
+
+                    if (it['historico_match'] || ev['historico_match'] || ev['HISTORICO_MATCH']) {
+                        const hist = it['historico_match'] || ev['historico_match'] || ev['HISTORICO_MATCH'];
+                        paragraphs.push(`    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escaparXml(hist)}</w:t></w:r></w:p>`);
+                    }
+
+                    const recOnde = recsOnde.find(r => String(r && r.item) === String(itemNum));
+                    if (recOnde) {
+                        const xmlOnde = paragrafoOndeEncontrar(recOnde, links);
+                        if (xmlOnde) paragraphs.push(xmlOnde);
+                    }
+                });
+            });
+
+            const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+${paragraphs.join('\n')}
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="567" w:right="567" w:bottom="567" w:left="567" w:header="720" w:footer="720" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+            return { xml, links };
+        }
+
+        function criarZipStorePuro(arquivos) {
+            const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+            function stringToUint8(str) {
+                if (encoder) return encoder.encode(str);
+                if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(str, 'utf-8'));
+                const arr = new Uint8Array(str.length);
+                for (let i = 0; i < str.length; i++) arr[i] = str.charCodeAt(i) & 0xff;
+                return arr;
+            }
+
+            const crcTable = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                crcTable[i] = c;
+            }
+            function calcCrc32(bytes) {
+                let crc = 0xFFFFFFFF;
+                for (let i = 0; i < bytes.length; i++) {
+                    crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[i]) & 0xFF];
+                }
+                return (crc ^ 0xFFFFFFFF) >>> 0;
+            }
+
+            const partesLocal = [];
+            const partesCentral = [];
+            let offset = 0;
+
+            for (const arq of arquivos) {
+                const nomeBytes = stringToUint8(arq.nome);
+                const dataBytes = (typeof arq.conteudo === 'string')
+                    ? stringToUint8(arq.conteudo)
+                    : (arq.conteudo instanceof Uint8Array ? arq.conteudo : new Uint8Array(arq.conteudo));
+                const crc = calcCrc32(dataBytes);
+                const tamanho = dataBytes.length;
+
+                const localHeader = new Uint8Array(30);
+                const lhView = new DataView(localHeader.buffer, localHeader.byteOffset, localHeader.byteLength);
+                lhView.setUint32(0, 0x04034b50, true);
+                lhView.setUint16(4, 20, true);
+                lhView.setUint16(6, 0x0800, true);
+                lhView.setUint16(8, 0, true);
+                lhView.setUint16(10, 0, true);
+                lhView.setUint16(12, 0, true);
+                lhView.setUint32(14, crc, true);
+                lhView.setUint32(18, tamanho, true);
+                lhView.setUint32(22, tamanho, true);
+                lhView.setUint16(26, nomeBytes.length, true);
+                lhView.setUint16(28, 0, true);
+
+                partesLocal.push(localHeader, nomeBytes, dataBytes);
+
+                const centralHeader = new Uint8Array(46);
+                const chView = new DataView(centralHeader.buffer, centralHeader.byteOffset, centralHeader.byteLength);
+                chView.setUint32(0, 0x02014b50, true);
+                chView.setUint16(4, 20, true);
+                chView.setUint16(6, 20, true);
+                chView.setUint16(8, 0x0800, true);
+                chView.setUint16(10, 0, true);
+                chView.setUint16(12, 0, true);
+                chView.setUint16(14, 0, true);
+                chView.setUint32(16, crc, true);
+                chView.setUint32(20, tamanho, true);
+                chView.setUint32(24, tamanho, true);
+                chView.setUint16(28, nomeBytes.length, true);
+                chView.setUint16(30, 0, true);
+                chView.setUint16(32, 0, true);
+                chView.setUint16(34, 0, true);
+                chView.setUint16(36, 0, true);
+                chView.setUint32(38, 0, true);
+                chView.setUint32(42, offset, true);
+
+                partesCentral.push(centralHeader, nomeBytes);
+                offset += 30 + nomeBytes.length + tamanho;
+            }
+
+            const centralOffset = offset;
+            let centralSize = 0;
+            for (const p of partesCentral) centralSize += p.length;
+
+            const eocd = new Uint8Array(22);
+            const eocdView = new DataView(eocd.buffer, eocd.byteOffset, eocd.byteLength);
+            eocdView.setUint32(0, 0x06054b50, true);
+            eocdView.setUint16(4, 0, true);
+            eocdView.setUint16(6, 0, true);
+            eocdView.setUint16(8, arquivos.length, true);
+            eocdView.setUint16(10, arquivos.length, true);
+            eocdView.setUint32(12, centralSize, true);
+            eocdView.setUint32(16, centralOffset, true);
+            eocdView.setUint16(20, 0, true);
+
+            const todasPartes = [...partesLocal, ...partesCentral, eocd];
+            let totalLen = 0;
+            for (const p of todasPartes) totalLen += p.length;
+
+            const resultado = new Uint8Array(totalLen);
+            let pos = 0;
+            for (const p of todasPartes) {
+                resultado.set(p, pos);
+                pos += p.length;
+            }
+            return resultado;
+        }
+
+        async function obterJSZip() {
+            if (typeof JSZip !== 'undefined') return JSZip;
+            if (typeof window !== 'undefined' && window.JSZip) return window.JSZip;
+
+            if (typeof document !== 'undefined') {
+                const fontes = [
+                    'vendor/jszip.min.js',
+                    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+                    'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+                ];
+                for (const src of fontes) {
+                    try {
+                        await new Promise((resolve, reject) => {
+                            const s = document.createElement('script');
+                            s.src = src;
+                            s.onload = () => resolve();
+                            s.onerror = () => reject();
+                            document.head.appendChild(s);
+                        });
+                        if (typeof JSZip !== 'undefined') return JSZip;
+                        if (typeof window !== 'undefined' && window.JSZip) return window.JSZip;
+                    } catch (_) {}
+                }
+            }
+            return null;
+        }
+
+        async function gerarDocxCotacaoCoupaBlob(cotacoes, options = {}) {
+            let ZipClass = null;
+            try {
+                ZipClass = await obterJSZip();
+            } catch (_) {}
+
+            const montado = montarDocxCotacaoCoupa(cotacoes);
+            const relacoesLinks = Array.from(montado.links, ([url, id]) =>
+                `
+  <Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escaparXml(url)}" TargetMode="External"/>`).join('');
+            const arquivosDocx = [
+                {
+                    nome: '[Content_Types].xml',
+                    conteudo: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`
+                },
+                {
+                    nome: '_rels/.rels',
+                    conteudo: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`
+                },
+                {
+                    nome: 'word/_rels/document.xml.rels',
+                    conteudo: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${relacoesLinks}
+</Relationships>`
+                },
+                {
+                    nome: 'word/styles.xml',
+                    conteudo: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+        <w:sz w:val="18"/>
+        <w:szCs w:val="18"/>
+        <w:lang w:val="pt-BR"/>
+      </w:rPr>
+    </w:rPrDefault>
+    <w:pPrDefault>
+      <w:pPr>
+        <w:spacing w:after="0" w:line="240" w:lineRule="auto"/>
+      </w:pPr>
+    </w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr>
+      <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+      <w:sz w:val="18"/>
+      <w:szCs w:val="18"/>
+    </w:rPr>
+    <w:pPr>
+      <w:spacing w:after="0" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+  </w:style>
+</w:styles>`
+                },
+                {
+                    nome: 'word/document.xml',
+                    conteudo: montado.xml
+                }
+            ];
+
+            if (ZipClass) {
+                const zip = new ZipClass();
+                for (const arq of arquivosDocx) {
+                    zip.file(arq.nome, arq.conteudo);
+                }
+
+                let outputType = options.type;
+                if (!outputType) {
+                    if (ZipClass.support && ZipClass.support.blob) {
+                        outputType = 'blob';
+                    } else if (typeof window !== 'undefined' && typeof Blob !== 'undefined') {
+                        outputType = 'uint8array';
+                    } else {
+                        outputType = 'nodebuffer';
+                    }
+                }
+
+                const rawData = await zip.generateAsync({
+                    type: outputType,
+                    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                });
+
+                if (outputType === 'uint8array' && typeof Blob !== 'undefined') {
+                    return new Blob([rawData], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+                }
+                return rawData;
+            }
+
+            // Fallback imediato: gerador ZIP nativo puro, sem necessidade de JSZip nem rede externa
+            const bytes = criarZipStorePuro(arquivosDocx);
+            if (options.type === 'nodebuffer' && typeof Buffer !== 'undefined') {
+                return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            }
+            if (options.type === 'uint8array') {
+                return bytes;
+            }
+            if (typeof Blob !== 'undefined') {
+                return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+            }
+            if (typeof Buffer !== 'undefined') {
+                return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            }
+            return bytes;
+        }
+
+        async function exportarCotacaoWordCore(cota, btnTrigger) {
+            let origHtml = null;
+            if (btnTrigger) {
+                btnTrigger.disabled = true;
+                origHtml = btnTrigger.innerHTML;
+                btnTrigger.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Word';
+            }
+
+            try {
+                const idCotacao = String(cota['COTAÇÃO'] || cota['COTACAO'] || cota['NUMERO'] || cota['ID'] || 'cotacao')
+                    .replace(/[^a-zA-Z0-9_-]/g, '_') || 'cotacao';
+                const nomeArquivo = `Cotacao_${idCotacao}.docx`;
+
+                const blob = await gerarDocxCotacaoCoupaBlob(cota);
+                baixarBlob(blob, nomeArquivo);
+            } catch (err) {
+                console.error('Erro ao exportar cotação para Word:', err);
+                alert('Não foi possível gerar o documento Word: ' + (err.message || 'Erro desconhecido'));
+            } finally {
+                if (btnTrigger) {
+                    btnTrigger.disabled = false;
+                    if (origHtml) btnTrigger.innerHTML = origHtml;
+                }
+            }
+        }
+
+        async function exportarMinhasCotacoesWord() {
+            const registros = Array.isArray(window.cotacoesFiltradas)
+                ? window.cotacoesFiltradas
+                : (cotacoesFiltradas || []);
+            if (!registros.length) {
+                alert('Nenhuma cotação encontrada para exportar com os filtros atuais.');
+                return;
+            }
+            const btn = document.getElementById('btn-top-exportar-word');
+            let origHtml = null;
+            if (btn) {
+                btn.disabled = true;
+                origHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gerando...';
+            }
+            try {
+                const vendedorSanitizado = String(vendedorLogado || 'vendedor').trim().toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]/g, '_') || 'vendedor';
+                const hojeIso = new Date().toISOString().slice(0, 10);
+                const blob = await gerarDocxCotacaoCoupaBlob(registros);
+                baixarBlob(blob, `cotacoes_${vendedorSanitizado}_${hojeIso}.docx`);
+            } catch (err) {
+                console.error('Erro ao exportar cotações para Word:', err);
+                alert('Não foi possível gerar o documento Word: ' + (err.message || 'Erro desconhecido'));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    if (origHtml) btn.innerHTML = origHtml;
+                }
+            }
+        }
+
+        window.extrairQuantidadeNumero = extrairQuantidadeNumero;
+        window.extrairListaQuantidades = extrairListaQuantidades;
+        window.extrairValorPorItem = extrairValorPorItem;
+        window.extrairLinhasItens = extrairLinhasItens;
+        window.parseLinhaItem = parseLinhaItem;
+        window.parseItensCotacao = parseItensCotacao;
+        window.obterBufferPlanilhaBase = obterBufferPlanilhaBase;
+        window.exportarCotacaoPlanilhaBase = exportarCotacaoPlanilhaBase;
+        window.escaparXml = escaparXml;
+        window.criarZipStorePuro = criarZipStorePuro;
+        window.obterJSZip = obterJSZip;
+        window.gerarDocxCotacaoCoupaXml = gerarDocxCotacaoCoupaXml;
+        window.gerarDocxCotacaoCoupaBlob = gerarDocxCotacaoCoupaBlob;
+        function portalRoboDaCotacao(c) {
+            if (!c) return '';
+            const mapa = (typeof window !== 'undefined' && window.portaisRobo) || portaisRobo || {};
+            const bruto = String(c['COTAÇÃO'] ?? '').trim();
+            const limpo = bruto.split('>').pop().replace(/^\s*cota[çc][ãa]o\s*[:/\-]?\s*/i, '').trim();
+            const p = String(mapa[bruto] || mapa[limpo] || c.PORTAL || c.portal || '').trim().toLowerCase();
+            return (p === 'coupa' || p === 'vale') ? p : '';
+        }
+
+        function extrairValorCelulaExcel(cell) {
+            if (!cell || cell.value === null || cell.value === undefined) return null;
+            const v = cell.value;
+            if (typeof v === 'object') {
+                if (v.result !== undefined && v.result !== null && typeof v.result !== 'object') return v.result;
+                if (Array.isArray(v.richText)) return v.richText.map(t => t.text || '').join('');
+                if (v.text !== undefined) return v.text;
+                if (v.formula || v.sharedFormula) return null;
+            }
+            return v;
+        }
+
+        function converterNumeroExcel(val) {
+            if (typeof val === 'number') return isFinite(val) ? val : null;
+            if (val === null || val === undefined) return null;
+            let s = String(val).replace(/R\$\s*/gi, '').replace(/%/g, '').trim();
+            if (!s) return null;
+            if (/\d+\.\d+,\d+/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+            else if (/\d+,\d+/.test(s)) s = s.replace(',', '.');
+            const n = parseFloat(s);
+            return isFinite(n) ? n : null;
+        }
+
+        function formatarMoedaBr(num) {
+            if (typeof num !== 'number' || !isFinite(num) || num <= 0) return '';
+            return num.toFixed(2).replace('.', ',');
+        }
+
+        function formatarNcmPadrao(val) {
+            let s = String(val ?? '').trim();
+            if (!s) return '';
+            s = s.replace(/^(\d{5,})[.,]0+$/, '$1');
+            if (/^\d+\.\d{2}\.\d{2}$/.test(s)) return s;
+            const digitos = s.replace(/\D/g, '');
+            if (digitos.length >= 5) {
+                return `${digitos.slice(0, -4)}.${digitos.slice(-4, -2)}.${digitos.slice(-2)}`;
+            }
+            return s;
+        }
+        window.formatarNcmPadrao = formatarNcmPadrao;
+
+        async function lerPlanilhaBaseResposta(arquivoOuBuffer, cota = null) {
+            if (typeof ExcelJS === 'undefined') {
+                throw new Error('Biblioteca ExcelJS não carregada.');
+            }
+            let buffer = arquivoOuBuffer;
+            if (arquivoOuBuffer && typeof arquivoOuBuffer.arrayBuffer === 'function') {
+                buffer = await arquivoOuBuffer.arrayBuffer();
+            }
+            const wb = new ExcelJS.Workbook();
+            await wb.xlsx.load(buffer);
+
+            const ws = wb.getWorksheet('ORÇAMENTO') || wb.worksheets[0];
+            if (!ws) {
+                throw new Error('Aba ORÇAMENTO não encontrada na planilha.');
+            }
+
+            // Descobre colunas na linha 1 (mantendo padrão da Planilha Base v3)
+            let colProduto = 1, colQtd = 2, colCusto = 3, colFreteVir = 4, colFreteDella = 5,
+                colMadeira = 6, colMargem = 7, colVendaUnit = 10, colNcm = 12, colOrigem = 13, colIcms = 14, colPrazoItem = 0;
+
+            const rowHeader = ws.getRow(1);
+            for (let c = 1; c <= Math.max(ws.columnCount || 17, 17); c++) {
+                const h = String(extrairValorCelulaExcel(rowHeader.getCell(c)) || '').trim().toUpperCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                if (!h) continue;
+                if (h === 'PRODUTO' || h === 'ITEM' || h === 'DESCRICAO') colProduto = c;
+                else if (h.startsWith('QUANT')) colQtd = c;
+                else if (h === 'CUSTO') colCusto = c;
+                else if (h.includes('FRETE PARA VIR')) colFreteVir = c;
+                else if (h.includes('FRETE DELLA')) colFreteDella = c;
+                else if (h === 'MADEIRA') colMadeira = c;
+                else if (h.startsWith('MARGEM')) colMargem = c;
+                else if (h.includes('VENDA UNITARIO') || h.includes('UNITARIO DE VENDA') || h === 'VALOR UNITARIO') colVendaUnit = c;
+                else if (h === 'NCM' || h.startsWith('NCM')) colNcm = c;
+                else if (h.startsWith('ORIGEM')) colOrigem = c;
+                else if (h.startsWith('ICMS')) colIcms = c;
+                else if (h.startsWith('PRAZO')) colPrazoItem = c;
+            }
+
+            // Busca o Prazo de entrega (Dias) nas Informações Essenciais (ex: linha 32 -> B32)
+            let prazoGlobal = '';
+            for (let r = 26; r <= 45; r++) {
+                const rotulo = String(extrairValorCelulaExcel(ws.getRow(r).getCell(colProduto)) || '').trim().toLowerCase()   // rótulo na coluna do PRODUTO (B no modelo com o Nº)
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                if (rotulo.includes('prazo')) {
+                    for (let c = colProduto + 1; c <= colProduto + 5; c++) {
+                        const v = extrairValorCelulaExcel(ws.getRow(r).getCell(c));
+                        if (v !== null && v !== undefined && String(v).trim() !== '') {
+                            const m = String(v).trim().match(/\d+/);
+                            prazoGlobal = m ? m[0] : String(v).trim();
+                            break;
+                        }
+                    }
+                    if (prazoGlobal) break;
+                }
+            }
+
+            const itensCotacao = cota ? parseItensCotacao(cota) : [];
+            const linhasExtraidas = [];
+            let ultimoIndiceComDados = -1;
+
+            for (let idx = 0; idx < MAX_ITENS_PLANILHA_BASE; idx++) {
+                const r = 2 + idx;
+                const row = ws.getRow(r);
+
+                const prodPlanilha = String(extrairValorCelulaExcel(row.getCell(colProduto)) ?? '').trim();
+                const qtdNum = converterNumeroExcel(extrairValorCelulaExcel(row.getCell(colQtd)));
+                const custoNum = converterNumeroExcel(extrairValorCelulaExcel(row.getCell(colCusto)));
+                const freteVirNum = converterNumeroExcel(extrairValorCelulaExcel(row.getCell(colFreteVir))) || 0;
+                const freteDellaNum = converterNumeroExcel(extrairValorCelulaExcel(row.getCell(colFreteDella))) || 0;
+                const madeiraNum = converterNumeroExcel(extrairValorCelulaExcel(row.getCell(colMadeira))) || 0;
+
+                const cellMargem = row.getCell(colMargem);
+                let margemNum = converterNumeroExcel(extrairValorCelulaExcel(cellMargem));
+                if (margemNum !== null && margemNum > 0 && margemNum < 1 && String(cellMargem.numFmt || '').includes('%')) {
+                    margemNum = margemNum * 100;
+                }
+
+                // Valor Unitário de Venda: usa resultado da coluna J ou calcula pela fórmula da Planilha Base
+                const cellUnit = row.getCell(colVendaUnit);
+                let vendaUnitNum = converterNumeroExcel(extrairValorCelulaExcel(cellUnit));
+                if ((vendaUnitNum === null || vendaUnitNum <= 0) && (custoNum !== null && custoNum > 0)) {
+                    const q = (qtdNum !== null && qtdNum > 0) ? qtdNum : 1;
+                    const m = (margemNum !== null) ? margemNum : 45;
+                    const custoTotal = (custoNum * q) + freteVirNum + freteDellaNum + madeiraNum;
+                    const valorTotalVenda = custoTotal * (1 + m / 100);
+                    vendaUnitNum = valorTotalVenda / q;
+                }
+
+                const rawNcm = extrairValorCelulaExcel(row.getCell(colNcm));
+                const ncmStr = (rawNcm !== null && rawNcm !== undefined) ? formatarNcmPadrao(rawNcm) : '';
+
+                const rawOrigem = extrairValorCelulaExcel(row.getCell(colOrigem));
+                const origemStr = (rawOrigem !== null && rawOrigem !== undefined) ? String(rawOrigem).trim() : '';
+
+                const cellIcms = row.getCell(colIcms);
+                const rawIcms = extrairValorCelulaExcel(cellIcms);
+                let icmsStr = '';
+                if (typeof rawIcms === 'number' && isFinite(rawIcms)) {
+                    const valIcms = (rawIcms > 0 && rawIcms < 1 && String(cellIcms.numFmt || '').includes('%'))
+                        ? Math.round(rawIcms * 10000) / 100
+                        : rawIcms;
+                    icmsStr = String(valIcms).replace('.', ',');
+                } else if (rawIcms !== null && rawIcms !== undefined) {
+                    icmsStr = String(rawIcms).replace(/%/g, '').trim();
+                }
+
+                let prazoItemStr = '';
+                if (colPrazoItem > 0) {
+                    const rawPrazo = extrairValorCelulaExcel(row.getCell(colPrazoItem));
+                    if (rawPrazo !== null && rawPrazo !== undefined && String(rawPrazo).trim() !== '') {
+                        const mp = String(rawPrazo).trim().match(/\d+/);
+                        prazoItemStr = mp ? mp[0] : String(rawPrazo).trim();
+                    }
+                }
+
+                const temDadoNaLinha = Boolean(
+                    prodPlanilha ||
+                    (custoNum !== null && custoNum > 0) ||
+                    (vendaUnitNum !== null && vendaUnitNum > 0) ||
+                    ncmStr !== '' ||
+                    origemStr !== '' ||
+                    icmsStr !== '' ||
+                    prazoItemStr !== ''
+                );
+                if (temDadoNaLinha) ultimoIndiceComDados = idx;
+
+                const fallbackItem = itensCotacao[idx] || null;
+                const precoFormatado = formatarMoedaBr(vendaUnitNum);
+                const temValorVendaOuDados = Boolean(precoFormatado || ncmStr || origemStr || icmsStr || prazoItemStr);
+                linhasExtraidas.push({
+                    n: idx + 1,
+                    produto: prodPlanilha || (fallbackItem ? fallbackItem.produto : `Item ${idx + 1}`),
+                    quantidade: (qtdNum !== null && qtdNum > 0) ? qtdNum : (fallbackItem ? fallbackItem.quantidade : 1),
+                    preco: precoFormatado,
+                    prazo: prazoItemStr || (temValorVendaOuDados ? prazoGlobal : '') || '',
+                    ncm: precoFormatado ? ncmStr : (ncmStr || ''),
+                    origem: precoFormatado ? origemStr : (origemStr || ''),
+                    icms: precoFormatado ? icmsStr : (icmsStr || '')
+                });
+            }
+
+            const totalItens = Math.max(itensCotacao.length, ultimoIndiceComDados + 1, 1);
+            return {
+                prazoGlobal,
+                itens: linhasExtraidas.slice(0, Math.min(totalItens, MAX_ITENS_PLANILHA_BASE))
+            };
+        }
+
+        async function enviarRespostaCotacaoPortal(dados) {
+            const itens = Array.isArray(dados && dados.itens) ? dados.itens : [];
+            const algumComPreco = itens.some(it => String(it.preco ?? '').trim() !== '');
+            const precos = itens.map(it => String(it.preco ?? '').trim());
+            const prazos = itens.map(it => {
+                const temPreco = String(it.preco ?? '').trim() !== '';
+                const p = String(it.prazo ?? '').trim();
+                return (!algumComPreco || temPreco) ? p : '';
+            });
+            const ncms = itens.map(it => formatarNcmPadrao(it.ncm));
+            const origens = itens.map(it => String(it.origem ?? '').trim());
+            const icms = itens.map(it => String(it.icms ?? '').trim());
+            const datasheetPorLinha = Boolean(dados && dados.datasheetPorLinha);
+
+            const formData = new FormData();
+            formData.append('sessionId', localStorage.getItem('maestro_session') || '');
+            formData.append('portal', (dados && dados.portal) || 'coupa');
+            formData.append('evento', String((dados && dados.evento) || '').trim());
+            formData.append('precos', JSON.stringify(precos));
+            formData.append('prazos', JSON.stringify(prazos));
+            formData.append('ncms', JSON.stringify(ncms));
+            formData.append('origens', JSON.stringify(origens));
+            formData.append('icms', JSON.stringify(icms));
+            formData.append('datasheet_por_linha', datasheetPorLinha ? 'true' : 'false');
+
+            const datasheets = Array.isArray(dados && dados.datasheets) ? dados.datasheets : [];
+            const davs = Array.isArray(dados && dados.davs) ? dados.davs : [];
+            if (!datasheetPorLinha) {
+                datasheets.forEach(f => formData.append('datasheet', f));
+            } else {
+                const dsPorItem = Array.isArray(dados && dados.datasheetsPorItem) ? dados.datasheetsPorItem : [];
+                const indicesDsItem = [];
+                dsPorItem.forEach((listaArqItem, itemIdx) => {
+                    if (Array.isArray(listaArqItem)) {
+                        listaArqItem.forEach(f => {
+                            if (f) {
+                                formData.append('datasheet_item', f);
+                                indicesDsItem.push(itemIdx);
+                            }
+                        });
+                    }
+                });
+                formData.append('datasheet_item_indices', JSON.stringify(indicesDsItem));
+            }
+            davs.forEach(f => formData.append('dav', f));
+            // Sem DAV anexado, a Planilha Base vai junto e o Cotafrete gera o DAV (server.js: gerar_dav)
+            if (!davs.length && dados && dados.planilha) formData.append('planilha', dados.planilha);
+
+            const resp = await fetch('/api/responder', { method: 'POST', body: formData });
+            const json = await resp.json().catch(() => ({}));
+            if (!resp.ok || json.error || json.sucesso === false) {
+                throw new Error(json.error || json.erro || `Falha ao enviar resposta (HTTP ${resp.status})`);
+            }
+            return json;
+        }
+
+        window.exportarMinhasCotacoesWord = exportarMinhasCotacoesWord;
+        window.portalRoboDaCotacao = portalRoboDaCotacao;
+        window.lerPlanilhaBaseResposta = lerPlanilhaBaseResposta;
+        window.enviarRespostaCotacaoPortal = enviarRespostaCotacaoPortal;
+
+        function obterTextoStatus(c) {
+            if (isRespondida(c)) return 'Respondida';
+            const info = calcularPrioridadeVencimento(c);
+            if (info.diffDias === 0) return 'Pendente (Vence Hoje)';
+            if (info.diffDias === 1) return 'Pendente (Vence Amanhã)';
+            if (info.diffDias > 1 && info.diffDias <= 7) return `Pendente (Em ${info.diffDias}d)`;
+            if (info.diffDias !== null && info.diffDias < 0) return 'Vencida';
+            return 'Pendente';
+        }
+
+        function baixarBlob(blob, nomeArquivo) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = nomeArquivo;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function exportarCsvFallback(registros, nomeArquivo) {
+            const colunas = ['COTAÇÃO', 'STATUS', 'VENCIMENTO', 'LOCALIDADE', 'ITEM', 'QUANTIDADE', 'MODELOS', 'MARCAS', 'RESPOSTA', 'VENDEDOR'];
+            const linhas = [colunas.join(';')];
+
+            registros.forEach(r => {
+                const valores = [
+                    r['COTAÇÃO'] ?? '',
+                    obterTextoStatus(r),
+                    r['VENCIMENTO'] ?? '',
+                    r['LOCALIDADE'] ?? '',
+                    (r['ITEM'] || r['ITENS'] || '').replace(/\r?\n/g, ' '),
+                    r['QUANTIDADE'] || r['QTD'] || '',
+                    r['MODELOS'] || r['MODELO'] || '',
+                    r['MARCAS '] || r['MARCAS'] || r['MARCA'] || '',
+                    r['RESPOSTA'] ?? '',
+                    r['VENDEDOR'] ?? ''
+                ];
+                const linhaEscapada = valores.map(v => {
+                    const s = String(v ?? '').replace(/"/g, '""');
+                    return /[;"\n]/.test(s) ? `"${s}"` : s;
+                }).join(';');
+                linhas.push(linhaEscapada);
+            });
+
+            const csvConteudo = '\uFEFF' + linhas.join('\r\n');
+            const blob = new Blob([csvConteudo], { type: 'text/csv;charset=utf-8;' });
+            baixarBlob(blob, nomeArquivo);
+        }
+
+        async function exportarMinhasCotacoesExcel() {
+            const registros = Array.isArray(window.cotacoesFiltradas)
+                ? window.cotacoesFiltradas
+                : (cotacoesFiltradas || []);
+            if (!registros.length) {
+                alert('Nenhuma cotação encontrada para exportar com os filtros atuais.');
+                return;
+            }
+
+            const botoes = [
+                document.getElementById('btn-exportar-excel'),
+                document.getElementById('btn-top-exportar')
+            ].filter(Boolean);
+
+            botoes.forEach(b => {
+                b.disabled = true;
+                b._origHtml = b.innerHTML;
+                b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gerando...';
+            });
+
+            try {
+                const vendedorNome = (vendedorLogado || 'vendedor').trim();
+                const vendedorSanitizado = vendedorNome.toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]/g, '_') || 'vendedor';
+                const hojeIso = new Date().toISOString().slice(0, 10);
+                const nomeArquivo = `cotacoes_${vendedorSanitizado}_${hojeIso}.xlsx`;
+
+                if (typeof ExcelJS !== 'undefined') {
+                    const normalizar = nome => String(nome || '').trim().toUpperCase()
+                        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
+
+                    const padraoColunas = [
+                        { nome: 'COTAÇÃO', largura: 22, campos: ['COTAÇÃO', 'COTACAO', 'NUMERO', 'ID'] },
+                        { nome: 'STATUS', largura: 22, ehStatus: true },
+                        { nome: 'VENCIMENTO', largura: 16, campos: ['VENCIMENTO', 'DATA_VENCIMENTO'] },
+                        { nome: 'LOCALIDADE', largura: 24, campos: ['LOCALIDADE', 'CIDADE'] },
+                        { nome: 'ITEM', largura: 55, campos: ['ITEM', 'ITENS', 'DESCRICAO', 'PRODUTO'] },
+                        { nome: 'QUANTIDADE', largura: 14, campos: ['QUANTIDADE', 'QTD'] },
+                        { nome: 'MODELOS', largura: 22, campos: ['MODELOS', 'MODELO'] },
+                        { nome: 'MARCAS', largura: 22, campos: ['MARCAS', 'MARCA', 'MARCAS '] },
+                        { nome: 'RESPOSTA', largura: 20, campos: ['RESPOSTA'] },
+                        { nome: 'VENDEDOR', largura: 20, campos: ['VENDEDOR'] }
+                    ];
+
+                    const todasChaves = [...new Set(registros.flatMap(r => Object.keys(r || {})))];
+                    const chavesUsadas = new Set();
+
+                    const colunasFinais = padraoColunas.map(col => {
+                        if (col.ehStatus) return col;
+                        const nomesNorm = (col.campos || []).map(normalizar);
+                        const camposReais = todasChaves.filter(k => nomesNorm.includes(normalizar(k)));
+                        camposReais.forEach(k => chavesUsadas.add(k));
+                        return { ...col, camposReais };
+                    });
+
+                    todasChaves.filter(k => !chavesUsadas.has(k)).forEach(k => {
+                        colunasFinais.push({ nome: k.trim().toUpperCase(), largura: 24, camposReais: [k] });
+                    });
+
+                    const wb = new ExcelJS.Workbook();
+                    wb.creator = 'Maestro';
+                    wb.lastModifiedBy = vendedorNome || 'Maestro';
+                    wb.created = new Date();
+
+                    const ws = wb.addWorksheet('Minhas Cotações', {
+                        views: [{ state: 'frozen', ySplit: 1 }]
+                    });
+
+                    ws.columns = colunasFinais.map(c => ({
+                        header: c.nome,
+                        width: c.largura || 20
+                    }));
+
+                    registros.forEach(r => {
+                        const linhaValores = colunasFinais.map(col => {
+                            if (col.ehStatus) return obterTextoStatus(r);
+                            const campoEncontrado = (col.camposReais || []).find(k => r[k] != null && r[k] !== '');
+                            const val = campoEncontrado !== undefined ? r[campoEncontrado] : '';
+                            return typeof val === 'number' || typeof val === 'boolean' ? val : String(val ?? '');
+                        });
+                        ws.addRow(linhaValores);
+                    });
+
+                    const bordaFina = { style: 'thin', color: { argb: 'FFD1D5DB' } };
+
+                    ws.eachRow((row, rowNumber) => {
+                        if (rowNumber === 1) {
+                            row.height = 30;
+                            row.eachCell({ includeEmpty: true }, cell => {
+                                cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+                                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+                                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: false };
+                                cell.border = { top: bordaFina, left: bordaFina, bottom: bordaFina, right: bordaFina };
+                            });
+                        } else {
+                            row.height = 26;
+                            const cota = registros[rowNumber - 2];
+                            const statusStr = cota ? obterTextoStatus(cota) : '';
+
+                            row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                                cell.font = { name: 'Calibri', size: 10.5 };
+                                const colDef = colunasFinais[colNumber - 1];
+                                const ehCentralizado = colDef && (
+                                    colDef.ehStatus || 
+                                    ['COTAÇÃO', 'VENCIMENTO', 'QUANTIDADE', 'RESPOSTA'].includes(colDef.nome)
+                                );
+
+                                cell.alignment = {
+                                    vertical: 'middle',
+                                    horizontal: ehCentralizado ? 'center' : 'left',
+                                    wrapText: colDef && colDef.nome === 'ITEM'
+                                };
+                                cell.border = { top: bordaFina, left: bordaFina, bottom: bordaFina, right: bordaFina };
+
+                                if (colDef && colDef.ehStatus) {
+                                    if (statusStr.includes('Respondida')) {
+                                        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF047857' } };
+                                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+                                    } else if (statusStr.includes('Hoje')) {
+                                        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFB45309' } };
+                                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+                                    }
+                                }
+                            });
+                        }
+                    });
+
+                    ws.autoFilter = {
+                        from: { row: 1, column: 1 },
+                        to: { row: registros.length + 1, column: colunasFinais.length }
+                    };
+
+                    const buffer = await wb.xlsx.writeBuffer();
+                    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    baixarBlob(blob, nomeArquivo);
+                } else {
+                    exportarCsvFallback(registros, nomeArquivo.replace(/\.xlsx$/, '.csv'));
+                }
+            } catch (err) {
+                console.error('Erro ao exportar cotações para Excel:', err);
+                alert('Não foi possível gerar a planilha Excel: ' + (err.message || 'Erro desconhecido'));
+            } finally {
+                botoes.forEach(b => {
+                    b.disabled = false;
+                    if (b._origHtml) b.innerHTML = b._origHtml;
+                });
+            }
+        }
+
+        function fazerLogout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => carregarMinhasCotacoes());
+    </script>
+    <script src="minhas-cotacoes/tela.js"></script>
+    <script>
+    // ===== PROTÓTIPO: monta o menu lateral com os botões da tela =====
+    (function () {
+        const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+        const I = {
+            dav: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/>',
+            atualizar: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+            excel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 8 8 8M16 8l-8 8"/>',
+            word: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/>',
+            visao: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+            busca: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+            limpar: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/><path d="m16 3 5 5M21 3l-5 5"/>',
+            recolher: '<path d="m15 18-6-6 6-6"/>',
+        };
+        const nav = document.querySelector('#topo .dash-nav');
+        if (!nav) return;
+        const brand = nav.querySelector('.brand');
+        const cab = document.createElement('div');
+        cab.className = 'ml-cab';
+        brand.replaceWith(cab);
+        cab.append(brand);
+        cab.insertAdjacentHTML('beforeend', `<button type="button" class="ml-recolher" id="ml-recolher" title="Recolher menu" aria-label="Recolher menu">${svg(I.recolher)}</button>`);
+
+        const links = nav.querySelector('.dash-nav-links');
+        links.insertAdjacentHTML('beforebegin', '<span class="ml-tit">Navegar</span>');
+        links.insertAdjacentHTML('afterend', `<div class="ml-acoes">
+            <span class="ml-tit">Ações</span><span class="ml-tit-sep"></span>
+            <button type="button" class="ml-btn" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">${svg(I.dav)}<span>Gerar DAV</span></button>
+            <button type="button" class="ml-btn" data-acao="atualizar" title="Buscar de novo na planilha">${svg(I.atualizar)}<span>Atualizar</span></button>
+            <button type="button" class="ml-btn" data-acao="limpar-filtros" id="ml-limpar" hidden title="Limpar todos os filtros">${svg(I.limpar)}<span>Limpar filtros</span></button>
+            <div class="ml-atalhos"><kbd>←</kbd> <kbd>→</kbd> cotação anterior e próxima<br><kbd>Esc</kbd> fechar</div>
+        </div>`);
+
+        // perfil: avatar + nome + conexão + Sair num bloco só (o #mc-conexao segue sendo atualizado pela tela)
+        const dir = nav.querySelector('.dash-nav-right');
+        const conta = dir.querySelector('.admin-account'), pill = dir.querySelector('#mc-conexao'), sair = dir.querySelector('[data-acao="sair"]');
+        const nome = conta.querySelector('span:last-child').textContent;
+        const perfil = document.createElement('div');
+        perfil.className = 'ml-perfil';
+        perfil.title = conta.title;
+        const txt = document.createElement('div');
+        txt.className = 'ml-perfil-txt';
+        txt.innerHTML = '<b></b>';
+        txt.firstChild.textContent = nome;
+        txt.append(pill);
+        perfil.append(conta.querySelector('.avatar'), txt, sair);
+        dir.replaceChildren(perfil);
+
+        document.body.insertAdjacentHTML('beforeend', '<div class="ml-proto">Protótipo: dados de exemplo</div>');
+
+        try { if (localStorage.getItem('ml_recolhido') === '1') document.body.classList.add('ml-recolhido'); } catch (e) {}
+        document.getElementById('ml-recolher').addEventListener('click', () => {
+            const r = document.body.classList.toggle('ml-recolhido');
+            try { localStorage.setItem('ml_recolhido', r ? '1' : '0'); } catch (e) {}
+        });
+
+        // o menu acompanha a tela: Limpar filtros só aparece com filtro ativo
+        function sincronizar() {
+            const main = document.getElementById('main');
+            document.getElementById('ml-limpar').hidden = !main.querySelector('.pc-filtros [data-acao="limpar-filtros"]');
+        }
+        new MutationObserver(sincronizar).observe(document.getElementById('main'), { childList: true, subtree: true });
+        document.addEventListener('toggle', sincronizar, true);
+        sincronizar();
+    })();
+    </script>
+
+</body>
+</html>

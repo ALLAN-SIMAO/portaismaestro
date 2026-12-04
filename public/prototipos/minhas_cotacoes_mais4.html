@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minhas cotações — mais 4 telas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* ================= temas (um por conceito) ================= */
+body[data-tema=D]{--bg:#F6F7FB;--surface:#FFFFFF;--sunk:#EEF0F6;--ink:#1A1D2B;--muted:#5D6275;--line:#E0E3EC;--accent:#4B48D6;--accent-soft:#ECEBFC;--on-accent:#fff;--urg:#E5484D;--urg-soft:#FDECEC;--warn:#C9711B;--warn-soft:#FDF1E4;--ok:#2F9E6B;--ok-soft:#E4F5EC;--late:#80869A;--font:'Lexend',system-ui,sans-serif;--r:18px}
+body[data-tema=E]{--bg:#EEF4F2;--surface:#FFFFFF;--sunk:#F3F7F6;--ink:#18302B;--muted:#587069;--line:#D7E3DF;--accent:#12806E;--accent-soft:#DFF1EC;--on-accent:#fff;--urg:#D2412F;--urg-soft:#FCEBE8;--warn:#B5700A;--warn-soft:#FCF1DF;--ok:#12806E;--ok-soft:#DFF1EC;--late:#7C8E89;--font:'Nunito Sans',system-ui,sans-serif;--r:18px}
+body[data-tema=F]{--bg:#D9E0E8;--surface:#FFFFFF;--sunk:#EDF1F5;--ink:#1C2733;--muted:#5B6878;--line:#D3DAE2;--accent:#2457C5;--accent-soft:#E5ECFA;--on-accent:#fff;--urg:#D93B30;--urg-soft:#FCEBE9;--warn:#C27A06;--warn-soft:#FDF2DD;--ok:#20895C;--ok-soft:#E1F3EA;--late:#7A8696;--font:'Barlow',system-ui,sans-serif;--r:6px}
+body[data-tema=G]{--bg:#F7F8F6;--surface:#FFFFFF;--sunk:#F0F2EE;--ink:#1F2A24;--muted:#5E6A63;--line:#DFE3DC;--accent:#2D5BFF;--accent-soft:#E8EDFF;--on-accent:#fff;--urg:#D63A2F;--urg-soft:#FBEAE8;--warn:#B8740A;--warn-soft:#FCF2DF;--ok:#1E8A55;--ok-soft:#E2F3E9;--late:#7D877F;--font:'Public Sans',system-ui,sans-serif;--r:12px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg{width:18px;height:18px;flex:none}
+h1,h2,h3,h4,p{margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ================= barra do protótipo ================= */
+.proto{position:sticky;top:0;z-index:90;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:#1d1f24;color:#c9ced6;font:13px/1.4 system-ui,sans-serif}
+.proto .opts{display:flex;gap:6px;flex-wrap:wrap}
+.proto .opts button{padding:7px 14px;border-radius:99px;border:1px solid #3a3e46;color:#c9ced6}
+.proto .opts button[aria-pressed=true]{background:#fff;color:#1d1f24;border-color:#fff}
+.proto label{margin-left:auto;display:flex;gap:6px;align-items:center}
+.proto .nota{width:100%;color:#9aa1ab}
+
+/* ================= peças comuns ================= */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--sunk)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.quiet:hover{color:var(--ink);background:var(--sunk)}
+.btn:disabled{opacity:.45;cursor:default}
+.ib{width:38px;height:38px;border-radius:10px;display:inline-grid;place-items:center;color:var(--muted)}
+.ib:hover{background:var(--sunk);color:var(--ink)}
+.muted{color:var(--muted)}
+.num{font-weight:700;letter-spacing:.2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.urg{background:var(--urg-soft);color:var(--urg)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
+.pill svg{width:14px;height:14px}
+.novo{font-size:11px;font-weight:700;color:var(--on-accent);background:var(--accent);padding:2px 8px;border-radius:99px}
+
+.pop-wrap{position:relative;display:inline-flex}
+.pop{position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:280px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px #0f1b2a2e;padding:6px}
+.pop.left{left:0;right:auto}
+.pop .hint{font-size:12.5px;color:var(--muted);padding:6px 10px 8px}
+.mi{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px;border-radius:8px}
+.mi:hover{background:var(--sunk)}
+.mi b{display:block;font-weight:600;font-size:14px}
+.mi small{display:block;color:var(--muted);font-size:12.5px}
+.mi svg{color:var(--accent);margin-top:2px}
+
+.alerta{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:14px;margin-bottom:10px}
+.alerta svg{margin-top:2px}
+.alerta.urg{background:var(--urg-soft);color:#7a1d14}
+.alerta.urg svg{color:var(--urg)}
+.alerta.warn{background:var(--warn-soft);color:#6a4200}
+.alerta.warn svg{color:var(--warn)}
+.alerta.ok{background:var(--ok-soft);color:#0f5136}
+.alerta.ok svg{color:var(--ok)}
+
+.prods{display:flex;flex-direction:column}
+.prod{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}
+.prod:first-child{border-top:0}
+.prod b{font-weight:600}
+.prod small{display:block;color:var(--muted);font-size:13px}
+.prod .q{font-weight:700;white-space:nowrap;align-self:center}
+
+.prints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.print{border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left;background:var(--surface)}
+.print img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover}
+.print span{display:block;padding:8px 10px;font-size:13px}
+.print span small{color:var(--muted)}
+
+.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 20px;margin:12px 0 0}
+.campos dt{font-size:12.5px;color:var(--muted)}
+.campos dd{margin:0;font-weight:500}
+
+/* passos de resposta (usado nos 3 conceitos) */
+.drop{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:2px dashed var(--line);border-radius:12px;text-align:left;background:var(--sunk)}
+.drop:hover{border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:26px;height:26px;color:var(--accent)}
+.drop b{display:block;font-weight:600}
+.drop small{color:var(--muted);font-size:13px}
+.arq{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--ok-soft);color:#0f5136;font-weight:600}
+.arq svg{color:var(--ok)}
+.arq span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.troca{display:flex;align-items:center;gap:10px;font-weight:500;margin:4px 0 12px;cursor:pointer}
+.troca input{width:20px;height:20px;accent-color:var(--accent)}
+.itens-resp{display:flex;flex-direction:column;gap:10px}
+.item-resp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.item-resp header{display:flex;gap:10px;justify-content:space-between;font-weight:600;margin-bottom:10px}
+.item-resp header small{color:var(--muted);font-weight:500}
+.campos-resp{display:grid;grid-template-columns:repeat(5,minmax(90px,1fr));gap:8px}
+.campos-resp label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.campos-resp input{height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--ink)}
+.campos-resp input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+
+/* filtros (painel) */
+.filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-bottom:18px}
+.filtros h4{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.filtros .ops{display:flex;flex-direction:column;gap:2px}
+.filtros .op{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:14px;text-align:left;cursor:pointer}
+.filtros .op:hover{background:var(--sunk)}
+.filtros .op[aria-pressed=true]{color:var(--accent);font-weight:600;background:var(--accent-soft)}
+.filtros .op input{accent-color:var(--accent);width:16px;height:16px}
+.filtros .op small{margin-left:auto;color:var(--muted)}
+.filtros .periodo{display:flex;gap:8px;margin-top:8px}
+.filtros .periodo input{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink);font-size:13px}
+
+.busca{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);flex:1;min-width:240px}
+.busca input{border:0;outline:0;background:none;flex:1;min-width:0;color:var(--ink);font-size:15px}
+.busca:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.busca kbd{font:12px var(--font);border:1px solid var(--line);border-radius:5px;padding:0 6px}
+
+.captcha{display:flex;gap:18px;align-items:center;padding:16px 18px;border-radius:var(--r);background:var(--urg-soft);color:#7a1d14;margin-bottom:18px;flex-wrap:wrap}
+.captcha .img{width:240px;height:90px;border-radius:8px;background:#fff;border:1px dashed var(--urg);display:grid;place-items:center;color:var(--urg);font-size:13px;cursor:crosshair}
+.captcha h3{font-size:16px}
+.captcha div:nth-child(2){flex:1;min-width:220px}
+
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 20px;opacity:0;background:#1b2430;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;transition:.2s;pointer-events:none}
+.toast.show{translate:-50% 0;opacity:1}
+.cortina{position:fixed;inset:0;background:#0d1622a6;z-index:100;display:flex}
+.janela-dav{margin:auto;width:min(1100px,94vw);height:min(760px,90vh);background:var(--surface);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.janela-dav header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 20px;border-bottom:1px solid var(--line);font-weight:600}
+.janela-dav div{flex:1;display:grid;place-items:center;color:var(--muted);background:var(--sunk)}
+.luz{margin:auto;width:min(900px,94vw);background:var(--surface);border-radius:16px;padding:12px}
+.luz header{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.luz header b{margin-right:auto;padding-left:6px}
+.luz img{width:100%;border-radius:10px;display:block}
+
+
+/* ---- peças que antes ficavam nos conceitos A/B/C ---- */
+.conex{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ok)}
+.conex i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.eu{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.eu span:first-child{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:13px}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--sunk)}
+.seg button{padding:8px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0f1b2a1f}
+.seg button small{color:var(--muted);font-weight:500;margin-left:4px}
+.passos{display:flex;flex-direction:column;gap:18px}
+.passo{display:grid;grid-template-columns:34px 1fr;gap:14px}
+.passo .n{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:grid;place-items:center;font-size:14px}
+.passo .n.ok{background:var(--ok);color:#fff}
+.passo h4{font-size:15px;font-weight:700}
+.passo p{font-size:13.5px;color:var(--muted);margin:2px 0 10px}
+.enviar{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.topo{display:flex;align-items:center;gap:20px;padding:0 28px;height:62px;background:var(--surface);border-bottom:1px solid var(--line)}
+.topo .logo{font-weight:700;font-size:18px}
+.topo nav{display:flex;gap:4px;flex:1}
+.topo nav a{padding:8px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px}
+.topo nav a[aria-current]{color:var(--ink);background:var(--sunk)}
+.ferr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+
+/* ---- janela de detalhe (D e F) ---- */
+.M-fundo{position:fixed;inset:0;z-index:70;background:#141a2899;display:flex;padding:24px;overflow:auto}
+.M-caixa{margin:auto;width:min(780px,100%);background:var(--surface);border-radius:var(--r);box-shadow:0 30px 80px #0b122033;animation:sobe .2s ease-out}
+@keyframes sobe{from{opacity:0;transform:translateY(10px)}}
+.M-cab{padding:20px 24px 0}
+.M-cab .l1{display:flex;align-items:center;gap:6px}
+.M-cab .l1 .grow{flex:1}
+.M-cab h2{font-size:26px;font-weight:700;display:flex;align-items:center;gap:6px}
+.M-acoes{display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line)}
+.M-corpo{padding:18px 24px 28px}
+.M-corpo section{margin-bottom:24px}
+.M-corpo section>h3{font-size:16px;font-weight:700;margin-bottom:8px}
+
+/* ================================================================
+   D — TRÊS PORTAS (início com caminhos)
+   ================================================================ */
+.D-page{max-width:1180px;margin:0 auto;padding:40px 28px 80px}
+.D-ola{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.D-ola h1{font-size:30px;font-weight:600;letter-spacing:-.6px}
+.D-ola p{color:var(--muted);font-size:16px;margin-top:4px}
+.D-ola .acts{display:flex;gap:8px}
+.D-portas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:34px}
+.D-porta{position:relative;text-align:left;border-radius:var(--r);padding:22px 22px 20px;background:var(--tint);color:var(--tone);border:2px solid transparent;min-height:190px;display:flex;flex-direction:column;transition:transform .15s}
+.D-porta:hover{transform:translateY(-2px)}
+.D-porta[aria-pressed=true]{border-color:var(--tone);background:var(--surface);box-shadow:0 14px 34px #1a1d2b14}
+.D-porta .qt{font-size:76px;font-weight:300;line-height:1;letter-spacing:-3px}
+.D-porta b{font-size:18px;font-weight:600;margin-top:auto;color:var(--ink)}
+.D-porta small{font-size:13.5px;color:var(--muted)}
+.D-porta .ab{position:absolute;right:18px;top:20px;opacity:.6}
+.D-sec h2{font-size:22px;font-weight:600;letter-spacing:-.3px;margin-bottom:14px}
+.D-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.D-card{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;position:relative}
+.D-card:hover{border-color:#c3c7d6;box-shadow:0 8px 22px #1a1d2b0f}
+.D-card .l1{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.D-card b{font-weight:500;font-size:16px;line-height:1.35}
+.D-card .sub{font-size:13.5px;color:var(--muted)}
+.D-card .mk{display:flex;gap:6px;flex-wrap:wrap}
+.D-card .sel{position:absolute;right:12px;bottom:12px;width:18px;height:18px;accent-color:var(--accent)}
+.D-card.feita{opacity:.65}
+
+/* ================================================================
+   E — ASSISTENTE (conversa)
+   ================================================================ */
+.E-wrap{max-width:820px;margin:0 auto;padding:28px 20px 210px}
+.E-topo{display:flex;align-items:center;gap:14px;padding:0 24px;height:60px;background:var(--surface);border-bottom:1px solid var(--line)}
+.E-topo .logo{font-weight:800;font-size:18px;color:var(--accent)}
+.E-topo .grow{flex:1}
+.E-topo a{color:var(--muted);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:8px}
+.E-topo a:hover{background:var(--sunk)}
+.msg{display:flex;gap:12px;margin-bottom:18px;animation:sobe .2s ease-out}
+.msg .av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
+.msg .bal{background:var(--surface);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:14px 18px;max-width:100%;min-width:0;flex:1}
+.msg .bal>p{font-size:16px;line-height:1.55}
+.msg .bal>p b{font-weight:800}
+.msg.eu{justify-content:flex-end}
+.msg.eu .bal{background:var(--accent);color:#fff;border-color:var(--accent);border-radius:18px 4px 18px 18px;flex:0 1 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{padding:9px 14px;border-radius:99px;border:1.5px solid var(--accent);color:var(--accent);font-weight:700;font-size:14px;background:var(--surface)}
+.chip:hover{background:var(--accent-soft)}
+.chip.on{background:var(--accent);color:#fff}
+.E-lista{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.E-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:12px;background:var(--sunk);border:1px solid transparent}
+.E-item:hover{border-color:var(--accent)}
+.E-item .bar{width:4px;align-self:stretch;border-radius:4px;background:var(--cor)}
+.E-item b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.E-item .sub{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--muted)}
+.E-item .r{text-align:right;font-weight:700;font-size:14px;white-space:nowrap}
+.E-item.feita{opacity:.6}
+.E-det h3{font-size:15px;font-weight:800;margin:16px 0 6px}
+.E-det .acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.E-barra{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--bg) 75%,transparent);padding:24px 20px 20px;z-index:30}
+.E-barra .in{max-width:820px;margin:0 auto}
+.E-barra .sug{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.E-barra .sug .chip{border-width:1px;font-weight:600;font-size:13.5px;padding:7px 12px}
+.E-barra .busca{height:56px;border-radius:16px;box-shadow:0 10px 30px #18302b14}
+.E-barra .filtros{position:absolute;bottom:calc(100% - 10px);left:50%;translate:-50% 0;width:min(820px,calc(100% - 40px));box-shadow:0 20px 50px #18302b26}
+
+/* ================================================================
+   F — FICHAS QUE VIRAM
+   ================================================================ */
+.F-page{max-width:1300px;margin:0 auto;padding:30px 28px 80px}
+.F-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.F-cab h1{font:700 40px/1 'Barlow Condensed',sans-serif;letter-spacing:.2px}
+.F-cab p{color:var(--muted);margin-top:4px}
+.F-cab .acts{display:flex;gap:8px;flex-wrap:wrap}
+.F-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.F-ficha{perspective:1200px;height:300px;position:relative}
+.F-in{position:absolute;inset:0;transition:transform .45s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.F-ficha.virada .F-in{transform:rotateY(180deg)}
+.F-lado{position:absolute;inset:0;backface-visibility:hidden;background:var(--surface);border-radius:var(--r);box-shadow:0 2px 0 #b9c3cf,0 10px 24px #1c27331a;display:flex;flex-direction:column;overflow:hidden}
+.F-verso{transform:rotateY(180deg);padding:12px 14px;gap:5px}
+.F-frente{cursor:pointer;text-align:left;width:100%;height:100%}
+.F-frente .tira{height:8px;background:var(--cor)}
+.F-frente .c{padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:6px}
+.F-frente .nr{font:700 30px/1 'Barlow Condensed',sans-serif;letter-spacing:.5px}
+.F-frente .pr{font-weight:600;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.F-frente .sub{font-size:13.5px;color:var(--muted)}
+.F-frente .mk{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.F-picote{position:relative;border-top:2px dashed var(--line);margin:0 12px}
+.F-picote::before,.F-picote::after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.F-picote::before{left:-21px}.F-picote::after{right:-21px}
+.F-canhoto{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 12px;font-weight:700;font-size:14px}
+.F-canhoto small{color:var(--muted);font-weight:500}
+.F-verso .t{display:flex;justify-content:space-between;align-items:center;font:700 20px 'Barlow Condensed',sans-serif;margin-bottom:4px}
+.F-verso .btn{justify-content:flex-start;min-height:34px;font-size:13.5px;width:100%}
+.F-ficha.feita .F-frente{opacity:.65}
+.F-sel{position:absolute;z-index:3;right:12px;top:18px;width:18px;height:18px;accent-color:var(--accent)}
+
+/* ================================================================
+   G — RASTREIO (como rastrear uma entrega)
+   ================================================================ */
+.G-page{max-width:1180px;margin:0 auto;padding:32px 28px 80px}
+.G-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.G-cab h1{font-size:30px;font-weight:800;letter-spacing:-.8px}
+.G-cab p{color:var(--muted);margin-top:4px}
+.G-cab .acts{display:flex;gap:8px;flex-wrap:wrap}
+.G-etapas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:18px;overflow:hidden}
+.G-et{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 16px;border-left:1px solid var(--line);position:relative}
+.G-et:first-child{border-left:0}
+.G-et:hover{background:var(--sunk)}
+.G-et[aria-pressed=true]{background:var(--accent-soft);box-shadow:inset 0 -3px 0 var(--accent)}
+.G-et strong{font-size:28px;font-weight:800;line-height:1.1}
+.G-et span{font-size:13.5px;color:var(--muted);font-weight:500}
+.G-et .alerta-n{color:var(--urg);font-size:12.5px;font-weight:700}
+.G-lista{display:flex;flex-direction:column;gap:10px}
+.G-row{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.G-row.aberta{border-color:#b9c0b4;box-shadow:0 10px 28px #1f2a2410}
+.G-line{display:grid;grid-template-columns:auto minmax(220px,1fr) minmax(360px,1.4fr);gap:22px;align-items:center;padding:16px 20px;cursor:pointer}
+.G-line input{width:18px;height:18px;accent-color:var(--accent)}
+.G-info b{display:block;font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.G-info .sub{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--muted);margin-top:2px}
+.G-trk{display:grid;grid-template-columns:repeat(var(--n),1fr);position:relative}
+.G-st{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;text-align:center}
+.G-st::before{content:"";position:absolute;top:9px;left:-50%;right:50%;height:3px;background:var(--line)}
+.G-st:first-child::before{display:none}
+.G-st.feito::before,.G-st.atual::before{background:var(--ok)}
+.G-st i{width:20px;height:20px;border-radius:50%;background:var(--surface);border:3px solid var(--line);position:relative;z-index:1;display:grid;place-items:center}
+.G-st.feito i{background:var(--ok);border-color:var(--ok)}
+.G-st.atual i{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.G-st.erro i{border-color:var(--urg);background:var(--urg);box-shadow:0 0 0 4px var(--urg-soft)}
+.G-st.erro::before{background:var(--ok)}
+.G-st span{font-size:12px;color:var(--muted);line-height:1.25}
+.G-st.atual span{color:var(--accent);font-weight:700}
+.G-st.erro span{color:var(--urg);font-weight:700}
+.G-body{border-top:1px solid var(--line);padding:18px 20px 22px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px}
+.G-prox{background:var(--accent-soft);border-radius:12px;padding:16px;margin-bottom:14px}
+.G-prox.urg{background:var(--urg-soft)}
+.G-prox.ok{background:var(--ok-soft)}
+.G-prox h3{font-size:13px;font-weight:600;color:var(--muted)}
+.G-prox p{font-size:17px;font-weight:700;margin:2px 0 12px}
+.G-side{display:flex;flex-direction:column;gap:8px}
+.G-side .btn{justify-content:flex-start;width:100%}
+.G-body h3.t{font-size:15px;font-weight:700;margin:4px 0 6px}
+
+@media (max-width:980px){
+  .topo nav,.E-topo a{display:none}
+  .D-portas{grid-template-columns:1fr 1fr}
+  .D-page,.F-page,.G-page{padding:22px 16px 60px}
+  .G-etapas{grid-template-columns:repeat(3,1fr)}
+  .G-line{grid-template-columns:auto 1fr;gap:12px}
+  .G-trk{grid-column:1/-1}
+  .G-body{grid-template-columns:1fr}
+  .filtros{grid-template-columns:1fr 1fr}
+  .campos-resp{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.F-in{transition:none}}
+</style>
+</head>
+<body data-tema="D">
+<div class="proto">
+  <span>Protótipo, escolha a tela:</span>
+  <div class="opts" id="opts"></div>
+  <label><input type="checkbox" id="cap"> Simular captcha</label>
+  <div class="nota" id="nota"></div>
+</div>
+<div id="app"></div>
+<div id="camada"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------------- dados fictícios ---------------- */
+const P=['Rolamento rígido de esferas 6205-2RS','Retentor 25x52x7 NBR','Graxa de lítio EP2, cartucho 400g','Anel elástico externo 25mm','Bucha de bronze 30x40x25','Arruela lisa M12 zincada'];
+const Q=[
+ {id:1,num:'PPG0241188',origem:'Edivit',portal:'Coupa',prod:'Rolamento rígido de esferas 6205-2RS',n:3,cid:'Vitória',marca:'SKF',cod:'35001117',d:0,resp:false,novo:true},
+ {id:2,num:'4500998123',origem:'Vale',portal:'Vale',prod:'Luva de raspa cano longo',n:1,cid:'Serra',marca:'',cod:'10022871',d:0,resp:false,erro:'O portal recusou: o item 2 está sem preço na planilha.'},
+ {id:3,num:'PPG0241201',origem:'Edivit',portal:'Coupa',prod:'Mangueira hidráulica 1/2" R2',n:6,cid:'Vitória',marca:'Parker',cod:'35001502',d:0,resp:true,prints:3,dav:{estado:'pronto',numero:'88412'}},
+ {id:4,num:'ME-77812',origem:'Mercado Eletrônico',portal:'',prod:'Disjuntor tripolar 63A curva C',n:2,cid:'Cariacica',marca:'WEG',cod:'',d:1,resp:false},
+ {id:5,num:'4500998340',origem:'Vale',portal:'Vale',prod:'Óleo hidráulico ISO VG 68, balde 20L',n:4,cid:'Anchieta',marca:'Lubrax',cod:'10023340',d:2,resp:false,dav:{estado:'gerando'}},
+ {id:6,num:'PPG0241250',origem:'Edivit',portal:'Coupa',prod:'Parafuso sextavado M12x50 aço inox',n:12,cid:'Vitória',marca:'Ciser',cod:'35001988',d:3,resp:false,dav:{estado:'erro',mensagem:'Produto sem NCM no cadastro do Cotafrete.'}},
+ {id:7,num:'ARI-55120',origem:'Planilha Anmyna',portal:'',prod:'Cabo flexível 4mm² preto, rolo 100m',n:1,cid:'Linhares',marca:'Sil',cod:'',d:5,resp:true},
+ {id:8,num:'4500998512',origem:'Vale',portal:'Vale',prod:'Correia em V perfil B-54',n:2,cid:'Serra',marca:'Gates',cod:'10024512',d:6,resp:false},
+ {id:9,num:'FIN-3341',origem:'Findes',portal:'',prod:'Notebook 15" i5 16GB SSD 512GB',n:2,cid:'Vitória',marca:'Dell',cod:'',d:11,resp:false},
+ {id:10,num:'PPG0241302',origem:'Edivit',portal:'Coupa',prod:'Válvula esfera 2" tripartida',n:1,cid:'Aracruz',marca:'Genebre',cod:'35002210',d:14,resp:false},
+ {id:11,num:'PPG0239910',origem:'Edivit',portal:'Coupa',prod:'Filtro de ar para compressor',n:2,cid:'Vitória',marca:'Atlas Copco',cod:'35000911',d:-3,resp:false,outro:'Marcos'},
+];
+
+/* ---------------- estado ---------------- */
+const E={opc:'A',filtro:'pend',busca:'',aberta:1,respondendo:null,confirm:null,sel:new Set(),selecionar:false,pop:null,filtros:false,dia:null,
+  prazoF:'',locais:new Set(),marcas:new Set(),ordem:'prio',captcha:false,dav:false,luz:null,resp:{},passoC:{}};
+const R=q=>(E.resp[q.id]||={planilha:'',gerarDav:true,dav:'',ds:'',dsLinha:false});
+
+/* ---------------- ícones ---------------- */
+const IC={busca:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',ok:'<path d="m5 12 4 4L19 6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',
+ seta:'<path d="m6 9 6 6 6-6"/>',dir:'<path d="m9 6 6 6-6 6"/>',esq:'<path d="m15 6-6 6 6 6"/>',copiar:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+ baixar:'<path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/>',excel:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 8 8 8M16 8l-8 8"/>',
+ word:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/>',base:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+ enviar:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/>',alerta:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+ dav:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/>',upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+ foto:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/>',atualizar:'<path d="M20 7a8.1 8.1 0 0 0-14-2L3 8M3 3v5h5M4 17a8.1 8.1 0 0 0 14 2l3-3M16 16h5v5"/>',
+ filtro:'<path d="M3 5h18M6 12h12M10 19h4"/>',local:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ sair:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ tabela:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',robo:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
+ grafico:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',pdf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+
+/* ---------------- regras ---------------- */
+const dataDe=d=>{const t=new Date();t.setDate(t.getDate()+d);return t;};
+const semana=d=>dataDe(d).toLocaleDateString('pt-BR',{weekday:'long'});
+const curtoDia=d=>dataDe(d).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
+function prazo(q){
+  if(q.resp) return {txt:'Respondida',tom:'ok',cor:'var(--ok)'};
+  if(q.d<0) return {txt:`Venceu há ${-q.d} dias`,tom:'',cor:'var(--late)'};
+  if(q.d===0) return {txt:'Vence hoje',sub:'faltam 5 horas',tom:'urg',cor:'var(--urg)'};
+  if(q.d===1) return {txt:'Vence amanhã',tom:'warn',cor:'var(--warn)'};
+  return {txt:`Vence em ${q.d} dias`,sub:dataDe(q.d).toLocaleDateString('pt-BR'),tom:q.d<=7?'warn':'',cor:q.d<=7?'var(--warn)':'var(--late)'};
+}
+const tituloDav=s=>s.estado==='pronto'?`DAV ${s.numero} pronto`:s.estado==='erro'?'DAV com erro':'Gerando DAV';
+function marcadores(q){
+  const m=[];
+  if(q.novo) m.push('<span class="novo">Nova</span>');
+  if(q.erro) m.push(`<span class="pill urg">${ic('alerta')}Não foi enviada</span>`);
+  if(q.dav) m.push(`<span class="pill ${q.dav.estado==='pronto'?'ok':q.dav.estado==='erro'?'urg':'warn'}">${ic('dav')}${tituloDav(q.dav)}</span>`);
+  if(q.prints) m.push(`<span class="pill info">${ic('foto')}${q.prints} prints</span>`);
+  if(q.outro) m.push(`<span class="pill info">${ic('pessoa')}De ${esc(q.outro)}</span>`);
+  return m.join('');
+}
+function filtradas(){
+  const b=E.busca.trim().toLowerCase();
+  let l=Q.filter(q=>{
+    if(q.outro) return b && q.num.toLowerCase()===b;   // outro vendedor: só com o número exato
+    if(E.filtro==='pend'&&q.resp) return false;
+    if(E.filtro==='resp'&&!q.resp) return false;
+    if(E.dia!==null&&q.d!==E.dia) return false;
+    if(E.prazoF==='hoje'&&q.d!==0) return false;
+    if(['7','15','30'].includes(E.prazoF)&&!(q.d>=0&&q.d<=+E.prazoF)) return false;
+    if(E.locais.size&&!E.locais.has(q.cid)) return false;
+    if(E.marcas.size&&!E.marcas.has(q.marca)) return false;
+    if(b&&!Object.values(q).some(v=>String(v).toLowerCase().includes(b))) return false;
+    return true;
+  });
+  l.sort(E.ordem==='desc'?(a,z)=>z.d-a.d:(a,z)=>a.d-z.d||a.resp-z.resp);
+  return l;
+}
+const N={pend:Q.filter(q=>!q.resp&&!q.outro).length,resp:Q.filter(q=>q.resp).length,todas:Q.filter(q=>!q.outro).length,hoje:Q.filter(q=>q.d===0&&!q.resp).length,hojeT:Q.filter(q=>q.d===0).length};
+const nFiltros=()=>(E.prazoF?1:0)+E.locais.size+E.marcas.size+(E.ordem!=='prio'?1:0);
+
+/* ---------------- peças compartilhadas ---------------- */
+const busca=()=>`<label class="busca">${ic('busca')}<input id="busca" type="search" value="${esc(E.busca)}" placeholder="Buscar pelo número, produto, código, marca ou cidade" aria-label="Buscar"><kbd>/</kbd></label>`;
+function seg(){
+  return `<div class="seg" role="group" aria-label="Mostrar">${[['pend','Para responder',N.pend],['resp','Respondidas',N.resp],['todas','Todas',N.todas]].map(([k,t,n])=>`<button type="button" data-a="filtro" data-v="${k}" aria-pressed="${E.filtro===k}">${t}<small>${n}</small></button>`).join('')}</div>`;
+}
+const btnFiltros=()=>`<button type="button" class="btn ${E.filtros?'pri':''}" data-a="filtros" aria-expanded="${E.filtros}">${ic('filtro')}Filtros${nFiltros()?` (${nFiltros()})`:''}</button>`;
+function painelFiltros(){
+  if(!E.filtros) return '';
+  const op=(grupo,v,t)=>`<button type="button" class="op" data-a="${grupo}" data-v="${v}" aria-pressed="${(grupo==='prazoF'?E.prazoF:E.ordem)===v}">${t}</button>`;
+  const chk=(set,nome,v)=>`<label class="op"><input type="checkbox" data-chk="${nome}" value="${esc(v)}" ${set.has(v)?'checked':''}>${esc(v)}<small>${Q.filter(q=>q.cid===v||q.marca===v).length}</small></label>`;
+  return `<div class="filtros">
+    <div><h4>Vencimento</h4><div class="ops">${op('prazoF','','Qualquer data')}${op('prazoF','hoje','Vence hoje')}${op('prazoF','7','Até 7 dias')}${op('prazoF','15','Até 15 dias')}${op('prazoF','30','Até 30 dias')}</div>
+      <div class="periodo"><input type="date" aria-label="De"><input type="date" aria-label="Até"></div></div>
+    <div><h4>Cidade</h4><div class="ops">${[...new Set(Q.map(q=>q.cid))].map(v=>chk(E.locais,'locais',v)).join('')}</div></div>
+    <div><h4>Marca</h4><div class="ops">${[...new Set(Q.map(q=>q.marca).filter(Boolean))].map(v=>chk(E.marcas,'marcas',v)).join('')}</div></div>
+    <div><h4>Ordem</h4><div class="ops">${op('ordem','prio','Mais urgente primeiro')}${op('ordem','desc','Vence por último')}</div>
+      ${nFiltros()?'<button type="button" class="btn sm quiet" data-a="limpar" style="margin-top:12px">Limpar filtros</button>':''}</div>
+  </div>`;
+}
+function exportarGeral(){
+  const n=E.sel.size||filtradas().length,alvo=E.sel.size?`${n} selecionada${n>1?'s':''}`:`as ${n} da lista`;
+  return `<div class="pop-wrap"><button type="button" class="btn" data-a="pop" data-v="exp">${ic('baixar')}Exportar</button>
+    ${E.pop==='exp'?`<div class="pop" role="menu"><p class="hint">Exportar ${alvo}</p>
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Planilha Excel gerada">${ic('excel')}<span><b>Planilha Excel</b><small>Uma linha por cotação, com situação e prazo</small></span></button>
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Word gerado">${ic('word')}<span><b>Word padrão Coupa</b><small>Todas as cotações com os itens</small></span></button>
+      <button type="button" class="mi" role="menuitem" data-a="selecionar">${ic('lista')}<span><b>${E.selecionar?'Parar de escolher':'Escolher quais cotações'}</b><small>Marque só as que quer exportar</small></span></button>
+    </div>`:''}</div>`;
+}
+const btnGerarDav=(cls='btn')=>`<button type="button" class="${cls}" data-a="gerar-dav">${ic('dav')}Gerar DAV</button>`;
+const btnAtualizar=(cls='btn')=>`<button type="button" class="${cls}" data-a="feito" data-v="Lista atualizada" title="Buscar de novo na planilha">${ic('atualizar')}Atualizar</button>`;
+function captcha(){
+  if(!E.captcha) return '';
+  return `<div class="captcha" role="alert">${ic('alerta')}<div><h3>O portal pediu um captcha</h3><p>Clique na imagem para responder e liberar o robô. Qualquer vendedor pode fazer isso.</p></div>
+    <div class="img" data-a="feito" data-v="Clique enviado ao robô">imagem do captcha</div><button type="button" class="btn sm quiet" data-a="captcha-off">Ocultar</button></div>`;
+}
+function exportarUma(q,id){
+  return `<div class="pop-wrap"><button type="button" class="btn" data-a="pop" data-v="${id}">${ic('baixar')}Exportar${ic('seta')}</button>
+    ${E.pop===id?`<div class="pop" role="menu">
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Word Coupa gerado">${ic('word')}<span><b>Word Coupa</b><small>Documento no padrão Coupa</small></span></button>
+      <button type="button" class="mi" role="menuitem" data-a="feito" data-v="Planilha Base gerada">${ic('base')}<span><b>Planilha Base</b><small>Aba ORÇAMENTO com os ${q.n} produtos</small></span></button></div>`:''}</div>`;
+}
+function alertas(q){
+  let h='';
+  if(q.erro) h+=`<div class="alerta urg" role="alert">${ic('alerta')}<div><b>Não foi enviada ao portal.</b> ${esc(q.erro)}</div></div>`;
+  if(q.dav){const t=q.dav.estado==='pronto'?'ok':q.dav.estado==='erro'?'urg':'warn';
+    h+=`<div class="alerta ${t}" role="status">${ic('dav')}<div><b>${tituloDav(q.dav)}.</b> ${q.dav.estado==='gerando'?'O Cotafrete está montando o DAV desta cotação.':esc(q.dav.mensagem||'Já pode anexar na resposta.')}</div></div>`;}
+  return h;
+}
+function produtos(q){
+  return `<div class="prods">${Array.from({length:q.n},(_,i)=>`<div class="prod"><div><b>${esc(i?P[i%P.length]:q.prod)}</b><small>${q.cod?`Código ${+q.cod+i*13}`:'Sem código'}${q.marca?`, marca ${esc(q.marca)}`:''}</small></div><span class="q">${(i+1)*2} un</span></div>`).join('')}</div>`;
+}
+function campos(q){
+  const c={'Cotação na planilha':`COTAÇÃO/ES (${q.origem}) > ${q.num}`,'Vencimento':dataDe(q.d).toLocaleDateString('pt-BR'),'Cidade':q.cid,'Vendedor':q.outro||'João Silva','Comprador':'Ana Paula','Condição de pagamento':'28 dias','Observação':'Entregar no almoxarifado central'};
+  return `<dl class="campos">${Object.entries(c).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+}
+const imgPrint=n=>`data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='500' height='300'><rect width='500' height='300' fill='#f1f4f8'/><rect x='24' y='24' width='452' height='36' rx='4' fill='#d7dee8'/><rect x='24' y='84' width='300' height='16' rx='3' fill='#d7dee8'/><rect x='24' y='112' width='380' height='16' rx='3' fill='#d7dee8'/><text x='24' y='260' font-family='sans-serif' font-size='24' fill='#56657a'>Item ${n} no portal</text></svg>`)}`;
+function prints(q){
+  return `<div class="prints">${Array.from({length:q.prints},(_,i)=>`<button type="button" class="print" data-a="luz" data-v="${i+1}"><img src="${imgPrint(i+1)}" alt="Print do item ${i+1}"><span><b>Item ${i+1}</b> <small>R$ ${(120+i*37).toFixed(2).replace('.',',')}, 15 dias</small></span></button>`).join('')}</div>`;
+}
+/* os 4 passos de resposta; cada conceito mostra de um jeito */
+function passoPlanilha(q){const r=R(q);return r.planilha?`<div class="arq">${ic('excel')}<span>${esc(r.planilha)}</span><button type="button" class="ib" data-a="rem" data-v="planilha" aria-label="Remover planilha">${ic('x')}</button></div>`:`<button type="button" class="drop" data-a="arq" data-v="planilha">${ic('upload')}<span><b>Arraste a Planilha Base aqui</b><small>ou clique para escolher o arquivo .xlsx</small></span></button>`;}
+function passoDav(q){const r=R(q);return `<label class="troca"><input type="checkbox" data-a="gerar-dav-chk" ${r.gerarDav?'checked':''}>Gerar o DAV pelo Cotafrete, com base na planilha</label>${r.gerarDav?'':r.dav?`<div class="arq">${ic('pdf')}<span>${esc(r.dav)}</span><button type="button" class="ib" data-a="rem" data-v="dav" aria-label="Remover DAV">${ic('x')}</button></div>`:`<button type="button" class="drop" data-a="arq" data-v="dav">${ic('upload')}<span><b>Arraste o DAV aqui</b><small>ou clique para escolher o .pdf</small></span></button>`}`;}
+function passoDs(q){const r=R(q);return `<label class="troca"><input type="checkbox" data-a="ds-linha" ${r.dsLinha?'checked':''}>Um datasheet diferente para cada item</label>${r.dsLinha?'<p class="muted" style="font-size:13.5px">Anexe cada datasheet no próprio item, no passo seguinte.</p>':r.ds?`<div class="arq">${ic('pdf')}<span>${esc(r.ds)}</span><button type="button" class="ib" data-a="rem" data-v="ds" aria-label="Remover datasheet">${ic('x')}</button></div>`:`<button type="button" class="drop" data-a="arq" data-v="ds">${ic('upload')}<span><b>Arraste o datasheet aqui</b><small>pode ser mais de um .pdf</small></span></button>`}`;}
+function passoItens(q){
+  const r=R(q);
+  if(!r.planilha) return '<p class="muted" style="font-size:13.5px">Os itens aparecem aqui assim que você anexar a Planilha Base.</p>';
+  return `<div class="itens-resp">${Array.from({length:q.n},(_,i)=>`<div class="item-resp"><header><span>${i+1}. ${esc(i?P[i%P.length]:q.prod)}</span><small>${(i+1)*2} un</small></header>
+    <div class="campos-resp">${[['Preço unitário (R$)',(120+i*37).toFixed(2).replace('.',',')],['Prazo (dias)','15'],['NCM','8482.10.10'],['Origem','0'],['ICMS (%)','17']].map(([l,v])=>`<label>${l}<input value="${v}"></label>`).join('')}</div>
+    ${r.dsLinha?`<button type="button" class="drop" style="margin-top:10px;padding:10px" data-a="feito" data-v="Datasheet do item ${i+1} anexado">${ic('upload')}<span><b>Datasheet do item ${i+1}</b><small>arraste ou clique (.pdf)</small></span></button>`:''}</div>`).join('')}</div>`;
+}
+const PASSOS=[['Planilha Base','Preços, prazos e NCM saem dela.',passoPlanilha],['DAV','Gere pelo Cotafrete ou anexe um pronto.',passoDav],['Datasheet','Um para tudo ou um por item.',passoDs],['Conferir os itens','Confira e corrija antes de enviar.',passoItens]];
+const passoFeito=(q,i)=>{const r=R(q);return [!!r.planilha,r.gerarDav||!!r.dav,r.dsLinha||!!r.ds,!!r.planilha][i];};
+
+/* ---------------- topo comum ---------------- */
+const links=()=>`<a href="#" aria-current="page">Minhas cotações</a><a href="#">Planilhas</a><a href="#">Portais</a><a href="#">Cotabot</a><a href="#">Estatísticas</a>`;
+const eu=()=>`<span class="conex" title="Conectado ao servidor"><i></i>Conectado</span><span class="eu"><span>JS</span><span>João Silva</span></span><button type="button" class="ib" aria-label="Sair" title="Sair">${ic('sair')}</button>`;
+
+
+/* ---------------- ajustes de estado para estas telas ---------------- */
+E.opc='D'; E.aberta=null; E.filtro='todas'; E.porta='hoje'; E.fala='hoje'; E.virada=null; E.etapa=null;
+const comTodas=fn=>{const f=E.filtro;E.filtro='todas';const l=filtradas().filter(fn);E.filtro=f;return l;};
+const precisaAtencao=q=>!q.resp&&(q.erro||q.dav?.estado==='erro');
+const qtd=q=>`${q.n} ${q.n>1?'itens':'item'}`;
+function proximaBtn(q){
+  const prox=filtradas().find(x=>!x.resp&&x.id!==q.id);
+  return prox?`<button type="button" class="btn pri" data-a="abrir" data-id="${prox.id}">Próxima: ${prox.num}${ic('dir')}</button>`:'';
+}
+const passosHtml=q=>`<div class="passos">${PASSOS.map(([t,s,f],i)=>`<div class="passo"><span class="n ${passoFeito(q,i)?'ok':''}">${passoFeito(q,i)?ic('ok'):i+1}</span><div><h4>${t}</h4><p>${s}</p>${f(q)}</div></div>`).join('')}</div>
+  <div class="enviar"><button type="button" class="btn quiet" data-a="fechar-resp">Cancelar</button><button type="button" class="btn pri" data-a="enviar" data-id="${q.id}" ${R(q).planilha?'':'disabled'}>${ic('enviar')}Enviar resposta</button></div>`;
+function acoesPrincipais(q){
+  let h='';
+  if(q.resp) return E.feitaAgora===q.id?proximaBtn(q):`<span class="pill ok">${ic('ok')}Respondida</span>`;
+  if(q.portal) h+=`<button type="button" class="btn pri" data-a="responder" data-id="${q.id}">${ic('enviar')}Responder no ${q.portal}</button>`;
+  h+=E.confirm===q.id
+    ?`<button type="button" class="btn ${q.portal?'':'pri'}" data-a="confirmar" data-id="${q.id}">${ic('ok')}Confirmar: respondida</button><button type="button" class="btn quiet" data-a="cancelar">Cancelar</button>`
+    :`<button type="button" class="btn ${q.portal?'':'pri'}" data-a="marcar" data-id="${q.id}">${ic('ok')}Marcar como respondida</button>`;
+  return h;
+}
+/* janela de detalhe usada em D e F */
+function janela(q){
+  if(!q) return '';
+  const p=prazo(q),l=filtradas(),i=l.indexOf(q);
+  return `<div class="M-fundo" data-a="fechar"><div class="M-caixa" role="dialog" aria-modal="true" aria-label="Cotação ${q.num}">
+    <div class="M-cab"><div class="l1"><span class="muted" style="font-size:13.5px">${i>=0?`${i+1} de ${l.length}`:''}</span><span class="grow"></span>
+      <button type="button" class="ib" data-a="nav" data-v="-1" aria-label="Anterior" title="Anterior (←)">${ic('esq')}</button><button type="button" class="ib" data-a="nav" data-v="1" aria-label="Próxima" title="Próxima (→)">${ic('dir')}</button><button type="button" class="ib" data-a="fechar" aria-label="Fechar" title="Fechar (Esc)">${ic('x')}</button></div>
+      <h2>${q.num}<button type="button" class="ib" data-a="feito" data-v="Número copiado" aria-label="Copiar número">${ic('copiar')}</button></h2>
+      <p class="muted">${esc(q.origem)}, ${esc(q.cid)}. <b style="color:${p.cor}">${p.txt}</b>${p.sub&&q.d===0?`, ${p.sub}`:''}</p></div>
+    <div class="M-acoes">${acoesPrincipais(q)}<button type="button" class="btn" data-a="feito" data-v="Itens copiados">${ic('copiar')}Copiar itens</button>${exportarUma(q,'expM')}</div>
+    <div class="M-corpo">${alertas(q)}
+      ${E.respondendo===q.id?`<section><h3>Responder no ${q.portal}</h3>${passosHtml(q)}</section>`:''}
+      <section><h3>Produtos (${q.n})</h3>${produtos(q)}</section>
+      ${q.prints?`<section><h3>Prints do que foi enviado</h3>${prints(q)}</section>`:''}
+      <section><h3>Dados da planilha</h3>${campos(q)}</section></div>
+  </div></div>`;
+}
+const topo=()=>`<header class="topo"><span class="logo">Maestro</span><nav>${links()}</nav>${eu()}</header>`;
+
+/* =================================================================
+   D — TRÊS PORTAS
+   ================================================================= */
+const PORTAS=[
+  ['hoje','Vencem hoje','responda primeiro','var(--urg)','var(--urg-soft)',q=>!q.resp&&q.d===0],
+  ['proximos','Próximos dias','de amanhã em diante','var(--warn)','var(--warn-soft)',q=>!q.resp&&q.d>0],
+  ['atencao','Precisam de atenção','erro no envio ou no DAV','var(--accent)','var(--accent-soft)',precisaAtencao],
+  ['feitas','Respondidas','já resolvidas','var(--ok)','var(--ok-soft)',q=>q.resp],
+];
+function D(){
+  const porta=PORTAS.find(p=>p[0]===E.porta), l=comTodas(porta[5]);
+  return `${topo()}<main class="D-page">${captcha()}
+    <div class="D-ola"><div><h1>Olá, João. Por onde quer começar?</h1><p>Escolha um caminho; as cotações dele aparecem logo abaixo.</p></div>
+      <div class="acts">${btnAtualizar()}${btnGerarDav('btn pri')}</div></div>
+    <div class="D-portas">${PORTAS.map(([k,t,s,tone,tint,fn])=>`<button type="button" class="D-porta" style="--tone:${tone};--tint:${tint}" data-a="porta" data-v="${k}" aria-pressed="${E.porta===k}">
+      <span class="qt">${comTodas(fn).length}</span><b>${t}</b><small>${s}</small><span class="ab">${ic('dir')}</span></button>`).join('')}</div>
+    <section class="D-sec"><h2>${porta[1]}</h2>
+      <div class="ferr">${busca()}${btnFiltros()}${exportarGeral()}</div>${painelFiltros()}
+      ${E.selecionar?`<div class="alerta ok" style="justify-content:space-between;align-items:center">${E.sel.size?`${E.sel.size} escolhida(s) para exportar.`:'Marque as cotações que quer exportar.'}<button type="button" class="btn sm" data-a="selecionar">Pronto</button></div>`:''}
+      ${l.length?`<div class="D-grade">${l.map(q=>{const p=prazo(q);return `<div class="D-card ${q.resp?'feita':''}" data-a="abrir" data-id="${q.id}" tabindex="0" role="button">
+        <div class="l1"><span class="pill ${p.tom}">${p.txt}</span><span class="num">${q.num}</span></div>
+        <b>${esc(q.prod)}</b><span class="sub">${esc(q.origem)}, ${esc(q.cid)}, ${qtd(q)}</span>
+        <div class="mk">${marcadores(q)}</div>
+        ${E.selecionar?`<input type="checkbox" class="sel" data-sel="${q.id}" ${E.sel.has(q.id)?'checked':''} aria-label="Escolher ${q.num}">`:''}</div>`;}).join('')}</div>`
+        :`<p class="muted" style="padding:30px 0">Nada aqui. ${E.porta==='hoje'?'Nenhuma cotação vence hoje.':''}</p>`}
+    </section></main>${E.aberta?janela(Q.find(q=>q.id===E.aberta)):''}`;
+}
+
+/* =================================================================
+   E — ASSISTENTE
+   ================================================================= */
+const FALAS={
+  hoje:['Me mostre as que vencem hoje',q=>!q.resp&&q.d===0,n=>n?`Estas <b>${n}</b> vencem hoje. Comece pela primeira:`:'Nenhuma cotação vence hoje.'],
+  atencao:['O que deu erro?',precisaAtencao,n=>n?`<b>${n}</b> precisam de atenção. Abra para ver o motivo:`:'Nada com erro agora.'],
+  pend:['Todas as que faltam responder',q=>!q.resp,n=>`Faltam <b>${n}</b>, das mais urgentes para as mais tranquilas:`],
+  feitas:['As que já respondi',q=>q.resp,n=>`Você já respondeu <b>${n}</b>:`],
+};
+function E_(){
+  const f=FALAS[E.fala], l=E.busca?comTodas(()=>true):comTodas(f[1]), q=E.aberta&&Q.find(x=>x.id===E.aberta);
+  const hoje=Q.filter(x=>!x.resp&&x.d===0).length, aten=Q.filter(precisaAtencao).length;
+  const item=x=>{const p=prazo(x);return `<button type="button" class="E-item ${x.resp?'feita':''}" style="--cor:${p.cor}" data-a="abrir" data-id="${x.id}">
+    <span class="bar"></span><span><b>${esc(x.prod)}</b><span class="sub"><span class="num" style="color:var(--ink)">${x.num}</span>${esc(x.cid)}, ${qtd(x)} ${marcadores(x)}</span></span><span class="r" style="color:${p.cor}">${p.txt}</span></button>`;};
+  return `<header class="E-topo"><span class="logo">Maestro</span><span class="grow"></span>${links()}${eu()}</header>
+  <main class="E-wrap">${captcha()}
+    <div class="msg"><span class="av">M</span><div class="bal"><p>Bom dia, João. Hoje vencem <b>${hoje} cotações</b>${aten?` e <b>${aten}</b> precisa${aten>1?'m':''} da sua atenção`:''}. O que quer ver?</p>
+      <div class="chips">${Object.entries(FALAS).map(([k,[t]])=>`<button type="button" class="chip ${E.fala===k&&!E.busca?'on':''}" data-a="fala" data-v="${k}">${t}</button>`).join('')}</div></div></div>
+    <div class="msg eu"><div class="bal"><p>${E.busca?`Procurar “${esc(E.busca)}”`:f[0]}</p></div></div>
+    <div class="msg"><span class="av">M</span><div class="bal"><p>${E.busca?(l.length?`Achei <b>${l.length}</b>:`:'Não achei nenhuma cotação com isso. Tente o número completo ou outra palavra.'):f[2](l.length)}</p>
+      ${E.selecionar?`<p class="muted" style="font-size:14px;margin-top:6px">Marque as que quer exportar: ${l.map(x=>`<label style="margin-right:10px;white-space:nowrap"><input type="checkbox" data-sel="${x.id}" ${E.sel.has(x.id)?'checked':''}> ${x.num}</label>`).join('')}</p>`:''}
+      <div class="E-lista">${l.map(item).join('')}</div></div></div>
+    ${q?`<div class="msg eu"><div class="bal"><p>Abrir a ${q.num}</p></div></div>
+    <div class="msg" id="E-det"><span class="av">M</span><div class="bal E-det">
+      <p>A <b>${q.num}</b> é da ${esc(q.origem)}, em ${esc(q.cid)}. <b style="color:${prazo(q).color||prazo(q).cor}">${prazo(q).txt}</b>${q.portal&&!q.resp?`. Dá para responder no ${q.portal} por aqui mesmo.`:'.'}</p>
+      <div class="acts">${acoesPrincipais(q)}<button type="button" class="btn" data-a="feito" data-v="Itens copiados">${ic('copiar')}Copiar itens</button><button type="button" class="btn" data-a="feito" data-v="Número copiado">${ic('copiar')}Copiar número</button>${exportarUma(q,'expE')}</div>
+      ${alertas(q)}
+      ${E.respondendo===q.id?`<h3>Vamos responder no ${q.portal}</h3>${passosHtml(q)}`:''}
+      <h3>Produtos</h3>${produtos(q)}
+      ${q.prints?`<h3>Prints do que foi enviado</h3>${prints(q)}`:''}
+      <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Todos os dados da planilha</summary>${campos(q)}</details>
+    </div></div>`:''}
+  </main>
+  <div class="E-barra"><div class="in" style="position:relative">${painelFiltros()}
+    <div class="sug">${btnGerarDav('chip')}${btnAtualizar('chip')}<button type="button" class="chip" data-a="filtros">${ic('filtro')} Filtros${nFiltros()?` (${nFiltros()})`:''}</button>${exportarGeral().replace('class="btn"','class="chip"')}</div>
+    ${busca()}</div></div>`;
+}
+
+/* =================================================================
+   F — FICHAS QUE VIRAM
+   ================================================================= */
+function F(){
+  const l=filtradas();
+  return `${topo()}<main class="F-page">${captcha()}
+    <div class="F-cab"><div><h1>Minhas cotações</h1><p>Clique numa ficha para virar e ver o que dá para fazer.</p></div>
+      <div class="acts">${btnAtualizar()}${exportarGeral()}${btnGerarDav('btn pri')}</div></div>
+    <div class="ferr">${seg()}${busca()}${btnFiltros()}</div>${painelFiltros()}
+    <div class="F-grade">${l.map(q=>{const p=prazo(q),v=E.virada===q.id;return `<div class="F-ficha ${v?'virada':''} ${q.resp?'feita':''}" style="--cor:${p.cor}">
+      ${E.selecionar&&!v?`<input type="checkbox" class="F-sel" data-sel="${q.id}" ${E.sel.has(q.id)?'checked':''} aria-label="Escolher ${q.num}">`:''}
+      <div class="F-in">
+        <button type="button" class="F-lado F-frente" data-a="virar" data-id="${q.id}" aria-label="Virar a ficha ${q.num}" ${v?'tabindex="-1"':''}>
+          <span class="tira"></span>
+          <span class="c"><span class="nr">${q.num}</span><span class="pr">${esc(q.prod)}</span><span class="sub">${esc(q.origem)}, ${esc(q.cid)}, ${qtd(q)}</span><span class="mk">${marcadores(q)}</span></span>
+          <span class="F-picote"></span>
+          <span class="F-canhoto" style="color:${p.cor}">${p.txt}<small>${p.sub&&q.d===0?p.sub:'virar'}</small></span>
+        </button>
+        <div class="F-lado F-verso" ${v?'':'aria-hidden="true"'}>
+          <div class="t">${q.num}<button type="button" class="ib" data-a="virar" data-id="${q.id}" aria-label="Desvirar">${ic('x')}</button></div>
+          ${q.resp?`<span class="pill ok" style="align-self:flex-start">${ic('ok')}Respondida</span>`:`${q.portal?`<button type="button" class="btn pri" data-a="abrir-resp" data-id="${q.id}">${ic('enviar')}Responder no ${q.portal}</button>`:''}
+            <button type="button" class="btn ${q.portal?'':'pri'}" data-a="abrir-marcar" data-id="${q.id}">${ic('ok')}Marcar como respondida</button>`}
+          <button type="button" class="btn" data-a="feito" data-v="Itens copiados">${ic('copiar')}Copiar itens</button>
+          <button type="button" class="btn" data-a="feito" data-v="Word Coupa gerado">${ic('word')}Word Coupa</button>
+          <button type="button" class="btn" data-a="feito" data-v="Planilha Base gerada">${ic('base')}Planilha Base</button>
+          <button type="button" class="btn quiet" data-a="abrir" data-id="${q.id}">Ver tudo da cotação${ic('dir')}</button>
+        </div>
+      </div></div>`;}).join('')||'<p class="muted">Nenhuma cotação com esses filtros.</p>'}</div>
+  </main>${E.aberta?janela(Q.find(q=>q.id===E.aberta)):''}`;
+}
+
+/* =================================================================
+   G — RASTREIO
+   ================================================================= */
+const ETAPAS_ROBO=['Recebida','Planilha','DAV','Enviada ao portal','Respondida'];
+const ETAPAS_MAO=['Recebida','Responder no portal','Respondida'];
+function rastreio(q){
+  // devolve {n: etapa atual, erro: bool, prox: texto do próximo passo, acao}
+  if(!q.portal){
+    if(q.resp) return {n:2,et:ETAPAS_MAO,prox:'Nada a fazer. Está respondida.',tom:'ok'};
+    return {n:1,et:ETAPAS_MAO,prox:`Responda direto no portal ${q.origem} e depois marque aqui.`,acao:'marcar'};
+  }
+  if(q.resp) return {n:4,et:ETAPAS_ROBO,prox:'Nada a fazer. Está respondida.',tom:'ok'};
+  if(q.erro) return {n:3,et:ETAPAS_ROBO,erro:true,prox:'Corrigir a planilha e enviar de novo.',acao:'responder',tom:'urg'};
+  if(q.dav?.estado==='erro') return {n:2,et:ETAPAS_ROBO,erro:true,prox:'Corrigir o DAV: '+q.dav.mensagem,acao:'gerar-dav',tom:'urg'};
+  if(q.dav?.estado==='gerando') return {n:2,et:ETAPAS_ROBO,prox:'Aguarde: o Cotafrete está gerando o DAV.'};
+  if(q.dav?.estado==='pronto'||R(q).planilha) return {n:3,et:ETAPAS_ROBO,prox:'Enviar a resposta para o portal.',acao:'responder'};
+  return {n:1,et:ETAPAS_ROBO,prox:'Anexar a Planilha Base.',acao:'responder'};
+}
+const GRUPOS_G=[['nova','Ainda não começadas',q=>rastreio(q).n<=1&&!q.resp],['dav','No DAV',q=>!q.resp&&q.portal&&rastreio(q).n===2],['envio','Prontas para enviar',q=>!q.resp&&q.portal&&rastreio(q).n===3],['erro','Com erro',q=>rastreio(q).erro],['feitas','Respondidas',q=>q.resp]];
+function G(){
+  const g=E.etapa&&GRUPOS_G.find(x=>x[0]===E.etapa);
+  const l=g?comTodas(g[2]):filtradas();
+  return `${topo()}<main class="G-page">${captcha()}
+    <div class="G-cab"><div><h1>Onde está cada cotação</h1><p>Como rastrear uma entrega: veja em que etapa ela está e o que falta.</p></div>
+      <div class="acts">${btnAtualizar()}${exportarGeral()}${btnGerarDav('btn pri')}</div></div>
+    <div class="G-etapas" role="group" aria-label="Filtrar por etapa">${GRUPOS_G.map(([k,t,fn])=>{const n=comTodas(fn).length;return `<button type="button" class="G-et" data-a="etapa" data-v="${k}" aria-pressed="${E.etapa===k}"><strong style="${k==='erro'&&n?'color:var(--urg)':''}">${n}</strong><span>${t}</span></button>`;}).join('')}</div>
+    <div class="ferr">${g?`<button type="button" class="btn" data-a="etapa" data-v="${E.etapa}">${ic('x')}Mostrar todas as etapas</button>`:seg()}${busca()}${btnFiltros()}</div>${painelFiltros()}
+    <div class="G-lista">${l.map(linhaG).join('')||'<p class="muted">Nenhuma cotação aqui.</p>'}</div>
+  </main>`;
+}
+function linhaG(q){
+  const p=prazo(q),r=rastreio(q),ab=E.aberta===q.id;
+  return `<div class="G-row ${ab?'aberta':''}">
+    <div class="G-line" data-a="abrir" data-id="${q.id}" tabindex="0" role="button" aria-expanded="${ab}">
+      <input type="checkbox" data-sel="${q.id}" ${E.sel.has(q.id)?'checked':''} aria-label="Escolher ${q.num} para exportar" title="Escolher para exportar">
+      <div class="G-info"><b>${esc(q.prod)}</b><div class="sub"><span class="num" style="color:var(--ink)">${q.num}</span>${esc(q.cid)} <span style="color:${p.cor};font-weight:700">${p.txt}</span>${q.novo?'<span class="novo">Nova</span>':''}${q.outro?`<span class="pill info">De ${esc(q.outro)}</span>`:''}</div></div>
+      <div class="G-trk" style="--n:${r.et.length}">${r.et.map((t,i)=>{const cls=i<r.n?'feito':i===r.n?(r.erro?'erro':q.resp?'feito':'atual'):'';return `<div class="G-st ${cls}"><i>${cls==='feito'?`<svg viewBox="0 0 24 24" style="width:12px;height:12px;color:#fff" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"/></svg>`:''}</i><span>${t}</span></div>`;}).join('')}</div>
+    </div>
+    ${ab?`<div class="G-body"><div>
+      <div class="G-prox ${r.tom||''}"><h3>O que falta</h3><p>${esc(r.prox)}</p>
+        ${r.acao==='responder'&&E.respondendo!==q.id?`<button type="button" class="btn pri" data-a="responder" data-id="${q.id}">${ic('enviar')}${q.erro?'Corrigir e reenviar':'Responder no '+q.portal}</button>`:''}
+        ${r.acao==='gerar-dav'?btnGerarDav('btn pri'):''}
+        ${r.acao==='marcar'?(E.confirm===q.id?`<button type="button" class="btn pri" data-a="confirmar" data-id="${q.id}">Sim, foi respondida</button> <button type="button" class="btn quiet" data-a="cancelar">Cancelar</button>`:`<button type="button" class="btn pri" data-a="marcar" data-id="${q.id}">${ic('ok')}Marcar como respondida</button>`):''}
+        ${q.resp&&E.feitaAgora===q.id?proximaBtn(q):''}</div>
+      ${alertas(q)}
+      ${E.respondendo===q.id?`<h3 class="t">Responder no ${q.portal}</h3>${passosHtml(q)}`:''}
+      <h3 class="t">Produtos</h3>${produtos(q)}
+      ${q.prints?`<h3 class="t" style="margin-top:14px">Prints do que foi enviado</h3>${prints(q)}`:''}
+      <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Todos os dados da planilha</summary>${campos(q)}</details></div>
+      <div class="G-side">
+        <button type="button" class="btn" data-a="feito" data-v="Itens copiados">${ic('copiar')}Copiar itens</button>
+        <button type="button" class="btn" data-a="feito" data-v="Número copiado">${ic('copiar')}Copiar número</button>
+        <button type="button" class="btn" data-a="feito" data-v="Word Coupa gerado">${ic('word')}Baixar Word Coupa</button>
+        <button type="button" class="btn" data-a="feito" data-v="Planilha Base gerada">${ic('base')}Baixar Planilha Base</button>
+        ${q.portal&&!q.resp&&r.acao!=='marcar'?(E.confirm===q.id?`<button type="button" class="btn" data-a="confirmar" data-id="${q.id}">Confirmar: respondida</button><button type="button" class="btn quiet" data-a="cancelar">Cancelar</button>`:`<button type="button" class="btn quiet" data-a="marcar" data-id="${q.id}">Já respondi por fora</button>`):''}
+      </div></div>`:''}
+  </div>`;
+}
+
+/* ---------------- controle ---------------- */
+const OPC={
+ D:{nome:'D. Caminhos',f:D,nota:'A tela começa com 4 caminhos grandes: Vencem hoje, Próximos dias, Precisam de atenção e Respondidas. O vendedor escolhe um e vê só aquelas cotações.'},
+ E:{nome:'E. Assistente',f:E_,nota:'Funciona como uma conversa: o Maestro diz o que há para hoje e oferece respostas prontas. Embaixo, a caixa de busca e os atalhos (Gerar DAV, Exportar, Filtros).'},
+ F:{nome:'F. Fichas',f:F,nota:'Cada cotação é uma ficha, como um bilhete. Clique e ela vira: atrás estão todas as ações. "Ver tudo" abre a cotação completa.'},
+ G:{nome:'G. Rastreio',f:G,nota:'Cada cotação mostra em que etapa está, como rastrear uma entrega: Recebida, Planilha, DAV, Enviada, Respondida. Ao abrir, diz exatamente o que falta fazer.'},
+};
+function render(){
+  document.body.dataset.tema=E.opc;
+  document.getElementById('opts').innerHTML=Object.entries(OPC).map(([k,o])=>`<button type="button" data-opc="${k}" aria-pressed="${E.opc===k}">${o.nome}</button>`).join('');
+  document.getElementById('nota').textContent=OPC[E.opc].nota;
+  const foco=document.activeElement&&document.activeElement.id==='busca';
+  document.getElementById('app').innerHTML=OPC[E.opc].f();
+  if(foco){const b=document.getElementById('busca');b.focus();b.setSelectionRange(b.value.length,b.value.length);}
+  const c=document.getElementById('camada');
+  c.innerHTML=E.dav?`<div class="cortina" data-a="dav-off"><div class="janela-dav" role="dialog" aria-label="Gerar DAV"><header>Gerar DAV no Cotafrete<button type="button" class="ib" data-a="dav-off" aria-label="Fechar">${ic('x')}</button></header><div>O Cotafrete abre aqui, já logado</div></div></div>`
+    :E.luz?`<div class="cortina" data-a="luz-off"><figure class="luz" role="dialog"><header><b>Item ${E.luz}</b><button type="button" class="btn sm">Diminuir</button><button type="button" class="btn sm">Aumentar</button><button type="button" class="btn sm">Abrir em nova aba</button><button type="button" class="btn sm">${ic('baixar')}Baixar</button><button type="button" class="ib" data-a="luz-off" aria-label="Fechar">${ic('x')}</button></header><img src="${imgPrint(E.luz)}" alt=""></figure></div>`:'';
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200);}
+function abrir(id){id=+id; E.aberta=(E.opc==='G'&&E.aberta===id)?null:id; E.confirm=null; E.respondendo=null; E.pop=null; E.virada=null; if(E.feitaAgora!==id) E.feitaAgora=null;
+  if(E.opc==='E') requestAnimationFrame(()=>document.getElementById('E-det')?.scrollIntoView({behavior:'smooth',block:'start'}));}
+
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-sel]');
+  if(s){e.stopPropagation(); s.checked?E.sel.add(+s.dataset.sel):E.sel.delete(+s.dataset.sel); render(); return;}
+  const ck=e.target.closest('[data-chk]');
+  if(ck){const set=ck.dataset.chk==='locais'?E.locais:E.marcas; ck.checked?set.add(ck.value):set.delete(ck.value); render(); return;}
+  const o=e.target.closest('button[data-opc]'); if(o){E.opc=o.dataset.opc;E.aberta=null;E.pop=null;E.respondendo=null;E.virada=null;E.filtro=E.opc==='F'?'pend':'todas';render();window.scrollTo(0,0);return;}
+  const t=e.target.closest('[data-a]');
+  if(!t){ if(E.pop){E.pop=null;render();} return; }
+  const a=t.dataset.a,v=t.dataset.v,q=Q.find(x=>x.id===+(t.dataset.id||E.aberta));
+  // clique dentro da caixa não fecha a janela
+  if((a==='fechar'||a==='dav-off'||a==='luz-off')&&e.target.closest('.M-caixa,.janela-dav,.luz')&&!e.target.closest('.ib')) return;
+  switch(a){
+    case 'abrir': abrir(t.dataset.id); break;
+    case 'fechar': E.aberta=null; break;
+    case 'nav':{const l=filtradas(),i=l.indexOf(q),n=l[(i+ +v+l.length)%l.length]; if(n) abrir(n.id); break;}
+    case 'porta': E.porta=v; break;
+    case 'fala': E.fala=v; E.busca=''; E.aberta=null; break;
+    case 'virar': E.virada=E.virada===+t.dataset.id?null:+t.dataset.id; break;
+    case 'abrir-resp': abrir(t.dataset.id); E.respondendo=+t.dataset.id; break;
+    case 'abrir-marcar': abrir(t.dataset.id); E.confirm=+t.dataset.id; break;
+    case 'etapa': E.etapa=E.etapa===v?null:v; break;
+    case 'filtro': E.filtro=v; break;
+    case 'filtros': E.filtros=!E.filtros; break;
+    case 'prazoF': E.prazoF=v; break;
+    case 'ordem': E.ordem=v; break;
+    case 'limpar': E.prazoF='';E.locais.clear();E.marcas.clear();E.ordem='prio';E.busca=''; break;
+    case 'pop': e.stopPropagation(); E.pop=E.pop===v?null:v; break;
+    case 'selecionar': E.selecionar=!E.selecionar; E.pop=null; break;
+    case 'marcar': e.stopPropagation(); E.confirm=q.id; break;
+    case 'cancelar': E.confirm=null; break;
+    case 'confirmar': q.resp=true; E.confirm=null; E.feitaAgora=q.id; E.respondendo=null; toast(`${q.num} marcada como respondida`); break;
+    case 'responder': E.respondendo=q.id; break;
+    case 'fechar-resp': E.respondendo=null; break;
+    case 'arq':{const r=R(q); if(v==='planilha') r.planilha=`Planilha Base ${q.num}.xlsx`; if(v==='dav') r.dav=`DAV ${q.num}.pdf`; if(v==='ds') r.ds='Datasheet.pdf'; break;}
+    case 'rem': R(q)[v]=''; break;
+    case 'gerar-dav-chk': R(q).gerarDav=t.checked; break;
+    case 'ds-linha': R(q).dsLinha=t.checked; break;
+    case 'enviar': toast(`Resposta da ${q.num} foi para a fila do robô`); E.respondendo=null; break;
+    case 'gerar-dav': E.dav=true; break;
+    case 'dav-off': E.dav=false; break;
+    case 'luz': E.luz=v; break;
+    case 'luz-off': E.luz=null; break;
+    case 'captcha-off': E.captcha=false; document.getElementById('cap').checked=false; break;
+    case 'feito': e.stopPropagation(); toast(v); E.pop=null; break;
+    default: return;
+  }
+  render();
+});
+document.addEventListener('input',e=>{ if(e.target.id==='busca'){E.busca=e.target.value;render();} });
+document.getElementById('cap').addEventListener('change',e=>{E.captcha=e.target.checked;render();});
+document.addEventListener('keydown',e=>{
+  const dig=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if(e.key==='/'&&!dig){e.preventDefault();document.getElementById('busca')?.focus();}
+  else if(e.key==='Escape'){ if(E.dav)E.dav=false; else if(E.luz)E.luz=null; else if(E.pop)E.pop=null; else if(E.virada)E.virada=null; else if(dig)document.activeElement.blur(); else E.aberta=null; render(); }
+  else if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='abrir'){abrir(e.target.dataset.id);render();}
+  else if(!dig&&E.aberta&&(E.opc==='D'||E.opc==='F')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const l=filtradas(),i=l.findIndex(x=>x.id===E.aberta),n=l[(i+(e.key==='ArrowRight'?1:-1)+l.length)%l.length]; if(n){abrir(n.id);render();}}
+});
+render();
+})();
+</script>
+</body>
+</html>

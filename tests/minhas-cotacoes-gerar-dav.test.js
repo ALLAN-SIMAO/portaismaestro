@@ -344,11 +344,24 @@ test('exportar cotacao de 2 itens: v3 com Nº na A, itens em B2:B3, L1, B33 e ab
     assert.equal(ws.getCell('C26').value, 'entregar cedo');
     assert.ok(ws.getCell('I2').value.formula, 'H mantem formula v3');
     assert.equal(ws.getCell('J26').value.formula, 'SUM(J2:J25)');
-    for (const c of ['L2', 'M2', 'R2', 'C30', 'C33', 'C37']) assert.equal(ws.getCell(c).value, null, c + ' nao e escrita');
+    for (const c of ['L2', 'M2', 'R2', 'C30', 'C31', 'C33', 'C37']) assert.equal(ws.getCell(c).value, null, c + ' nao e escrita');
     assert.ok(wb.getWorksheet('LISTAS'), 'aba LISTAS existe');
     // ExcelJS 4.4 descarta as validacoes x14 da v3: a exportacao reaplica as listas
     assert.equal(ws.getCell('C33').dataValidation?.type, 'list', 'B33 com lista suspensa no arquivo exportado');
     assert.ok(!alerts.some(a => a.includes('listas de seleção')));
+});
+
+test('exportar com CNPJ ENTREGA salvo: Cliente (C31) ja vem com o CNPJ, como texto', async () => {
+    const { context, downloads } = setupMinhasCotacoesEnv();
+    await context.exportarCotacaoPlanilhaBase({
+        'COTAÇÃO': '5553', 'ITEM': 'Item 01 : 01 unid. Cadeira',
+        'CNPJ ENTREGA': '33592510005547\n33931478000275'
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(downloads[0].buffer);
+    const ws = wb.getWorksheet('ORÇAMENTO');
+    assert.match(ws.getCell('B31').value, /^Cliente/);
+    assert.strictEqual(ws.getCell('C31').value, '33592510005547');
 });
 
 test('exportar mais de 24 itens: so 24 vao e a tela avisa, sem sobrescrever as linhas 26+', async () => {

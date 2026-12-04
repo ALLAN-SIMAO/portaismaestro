@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo | Planilha Vale</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;550;600;650;700&display=swap">
+<link rel="stylesheet" href="../dashboard-cotacoes/style.css">
+<link rel="stylesheet" href="../dashboard-comum/comum.css">
+<link rel="stylesheet" href="../minhas-cotacoes/tela.css">
+<link rel="stylesheet" href="../minhas-cotacoes/menu-lateral.css">
+<style>
+body { background: #0b0f15; }
+#topo { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; }
+
+#pv {
+    --hoje: #ff5a6e; --semana: #ffb340; --adiante: #5b8cff; --feita: #2fd39f; --vencida: #6b7a8c;
+    --linha: #1e2733; --fundo-linha: #131a24; --texto: #f5f8fc; --cinza: #8d9aab; --apagado: #566273;
+    font-family: 'Geist', 'Segoe UI', sans-serif; font-size: 14px; color: var(--texto); -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+}
+#pv button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+#pv :focus-visible { outline: 2px solid var(--adiante); outline-offset: 2px; border-radius: 4px; }
+.pv-miolo { padding: 36px 44px 80px; min-width: 0; }
+
+/* cabeçalho: nome da planilha e as abas, com o número de registros */
+.pv-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.pv-topo small { color: var(--cinza); font-size: 13px; }
+.pv-topo h1 { font-size: 44px; font-weight: 600; letter-spacing: -1.8px; line-height: 1.05; margin: 6px 0 0; }
+.pv-acoes { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.pv-acoes .txt { color: var(--cinza); font-size: 13.5px; }
+.pv-acoes .txt:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 4px; }
+.pv-acoes .pri { background: var(--adiante) !important; color: #fff !important; font-weight: 600; font-size: 13.5px; padding: 9px 18px !important; border-radius: 99px; }
+.pv-acoes .pri:hover { background: #7aa2ff !important; }
+
+.pv-abas { display: flex; gap: 34px; margin-top: 26px; border-bottom: 1px solid var(--linha); }
+.pv-aba { position: relative; padding: 0 0 14px !important; display: flex; align-items: baseline; gap: 10px; color: var(--cinza) !important; font-size: 17px !important; font-weight: 600; }
+.pv-aba b { font-weight: 500; font-size: 13px; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.pv-aba[aria-selected="true"] { color: var(--texto) !important; }
+.pv-aba[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--texto); }
+
+/* aviso dos robôs: uma linha, não uma caixa */
+.pv-aviso { display: flex; align-items: center; gap: 10px; margin-top: 18px; color: #ffb4bd; font-size: 13px; }
+.pv-aviso i { width: 8px; height: 8px; border-radius: 50%; background: var(--hoje); box-shadow: 0 0 10px var(--hoje); flex: none; }
+.pv-aviso button { color: var(--cinza) !important; text-decoration: underline; text-underline-offset: 3px; }
+
+/* atalhos de filtro com contagem */
+.pv-rapidos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+.pv-rap { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px !important; border-radius: 99px; border: 1px solid var(--linha) !important; color: var(--cinza) !important; font-size: 13px !important; }
+.pv-rap b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pv-rap i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.pv-rap:hover { border-color: #2c3848 !important; color: var(--texto) !important; }
+.pv-rap[aria-pressed="true"] { background: var(--texto) !important; border-color: var(--texto) !important; color: #0b0f15 !important; }
+.pv-rap[aria-pressed="true"] b { color: #0b0f15; }
+
+/* busca e ferramentas */
+.pv-ferr { display: flex; align-items: center; gap: 22px; margin-top: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--linha); flex-wrap: wrap; }
+.pv-busca { flex: 1 1 320px; display: flex; align-items: center; gap: 10px; color: var(--cinza); }
+.pv-busca svg { width: 18px; height: 18px; flex: none; }
+.pv-busca input { flex: 1; background: transparent; border: 0; outline: 0; font: inherit; font-size: 15px; color: var(--texto); padding: 8px 0; }
+.pv-busca input::placeholder { color: var(--apagado); }
+.pv-ferr .f { color: var(--cinza) !important; font-size: 13.5px !important; display: inline-flex; gap: 6px; align-items: center; }
+.pv-ferr .f:hover { color: var(--texto) !important; }
+.pv-ferr .f::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.pv-ferr .f.sem::after { display: none; }
+
+/* a tabela: só linhas finas, item visível, vendedor e prazo legíveis de longe */
+.pv-tab { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.pv-tab th { position: sticky; top: 0; z-index: 2; background: #0b0f15; text-align: left; font-weight: 500; font-size: 12px; color: var(--apagado); padding: 12px 14px 10px 0; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+.pv-tab td { padding: 14px 14px 14px 0; border-bottom: 1px solid var(--linha); vertical-align: top; }
+.pv-tab tbody tr { cursor: pointer; }
+.pv-tab tbody tr:hover td { background: var(--fundo-linha); }
+.pv-tab tbody tr.sel td { background: #151d29; }
+.pv-tab tbody tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--adiante); }
+.pv-tab td:first-child, .pv-tab th:first-child { padding-left: 12px; }
+.c-num { font-size: 16px; font-weight: 600; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-cod { display: block; font-size: 12px; color: var(--apagado); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.c-item { max-width: 460px; }
+.c-item b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.c-item span { display: block; margin-top: 3px; font-size: 12.5px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
+.c-qtd { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.c-local b { display: block; font-weight: 500; white-space: nowrap; }
+.c-local span { font-size: 12px; color: var(--apagado); }
+.c-venc b { display: block; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-venc span { font-size: 12px; font-weight: 600; color: var(--c); white-space: nowrap; }
+.c-vend { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.c-vend i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 700; background: hsl(var(--h) 45% 22%); color: hsl(var(--h) 80% 80%); flex: none; }
+.c-vend.vazio { color: var(--semana); font-size: 13px; }
+.c-vend.vazio i { background: transparent; border: 1.5px dashed var(--semana); color: var(--semana); }
+.c-resp { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--cinza); white-space: nowrap; }
+.c-resp i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.pv-tab th { text-transform: none; letter-spacing: 0; }
+.c-cod { white-space: nowrap; }
+.pv-mais { display: flex; justify-content: center; padding: 22px 0; color: var(--apagado); font-size: 13px; }
+
+/* painel da cotação, à direita (no lugar da janela por cima) */
+/* detalhe aberto embaixo da linha */
+.pv-tab tr.aberta td { background: #131a24; border-bottom-color: transparent; }
+.pv-tab tr.aberta td:first-child { box-shadow: inset 2px 0 0 var(--adiante); }
+.pv-tab tr.pv-det td { padding: 4px 24px 28px 26px; background: #131a24; box-shadow: inset 2px 0 0 var(--adiante); cursor: default; }
+.pv-tab tr.pv-det:hover td { background: #131a24; }
+.pd { animation: abrir .18s ease-out both; }
+.pd-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 6px 0 4px; }
+.pd-cab .pp-codigos { margin: 0; }
+@keyframes abrir { from { opacity: 0; transform: translateY(-4px); } }
+.pd .pp-acoes { margin: 0; }
+.pd .pp-sec:first-child { margin-top: 0; }
+.pd-corpo { display: flex; flex-direction: column; gap: 22px; margin-top: 16px; }
+.pd .pd-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 28px; border-top: 1px solid var(--linha); }
+.pd-desc { font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--texto); }
+.pd .pd-campos div { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid #161e29; }
+.pd .pd-campos dt { font-size: 12px; }
+.pd-desc { max-width: 1100px; }
+.pd .pp-sec { margin-top: 20px; }.pp-rot { color: var(--cinza); font-size: 13px; }
+.pp-num { font-size: 36px; font-weight: 600; letter-spacing: -1.4px; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.pp-prazo { font-size: 13px; font-weight: 600; color: var(--c); }
+.pp-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 26px; }
+.pp-acoes button { border: 1px solid var(--linha) !important; border-radius: 99px; padding: 7px 14px !important; font-size: 13px !important; color: var(--texto) !important; }
+.pp-acoes button:hover { background: var(--fundo-linha) !important; }
+.pp-acoes .perigo { color: #ff8b98 !important; }
+.pp-titulo { font-size: 18px; font-weight: 600; letter-spacing: -.4px; line-height: 1.35; }
+.pp-codigos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.pp-codigos span { font-size: 12px; color: var(--cinza); border: 1px solid var(--linha); border-radius: 6px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+.pp-sec { margin-top: 26px; font-size: 12px; font-weight: 600; color: var(--apagado); padding-bottom: 8px; border-bottom: 1px solid var(--linha); }
+.pp-lista { margin: 0; }
+.pp-lista div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; padding: 9px 0; border-bottom: 1px solid #161e29; font-size: 13.5px; }
+.pp-lista dt { color: var(--cinza); }
+.pp-lista dd { margin: 0; overflow-wrap: anywhere; }
+.pp-bruto summary { margin-top: 22px; color: var(--cinza); font-size: 12.5px; cursor: pointer; }
+.pp-bruto p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--cinza); overflow-wrap: anywhere; }
+
+@media (max-width: 1200px) {
+    .col-local, .col-resp { display: none; }
+    .pd .pd-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+    .pv-miolo { padding: 24px 16px 60px; }
+    .pv-topo h1 { font-size: 32px; }
+    .col-qtd, .col-vend { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pd { animation: none; } }
+/* filtro em cada coluna (como no Excel) */
+.th-f { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; margin: 0; color: inherit; font: inherit; cursor: pointer; }
+.th-f svg { width: 12px; height: 12px; opacity: .55; transition: opacity .12s; }
+.th-f:hover { color: var(--texto); }
+.th-f:hover svg { opacity: 1; }
+.th-f.ativo { color: var(--adiante); }
+.th-f.ativo svg { opacity: 1; }
+.fc { position: fixed; z-index: 50; width: 280px; background: #151c27; border: 1px solid #263243; border-radius: 12px; box-shadow: 0 18px 40px #0009; padding: 12px; font-size: 13px; animation: abrir .14s ease-out; }
+.fc[hidden] { display: none; }
+.fc-tit { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--cinza); font-size: 12px; }
+.fc-tit button { background: none; border: 0; color: var(--adiante); font: inherit; cursor: pointer; padding: 0; }
+.fc-tit button:hover { text-decoration: underline; }
+.fc input[type=search] { width: 100%; height: 34px; padding: 0 10px; background: #0b0f15; border: 1px solid var(--linha); border-radius: 8px; color: var(--texto); font: inherit; outline: none; }
+.fc input[type=search]:focus { border-color: var(--adiante); }
+.fc-per { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.fc-per button { height: 28px; padding: 0 10px; border-radius: 99px; background: transparent; border: 1px solid var(--linha); color: var(--cinza); font: inherit; font-size: 12px; cursor: pointer; }
+.fc-per button:hover { color: var(--texto); }
+.fc-per button[aria-pressed=true] { border-color: var(--adiante); color: var(--adiante); }
+.fc-lista { max-height: 240px; overflow: auto; margin-top: 10px; border-top: 1px solid var(--linha); padding-top: 6px; }
+.fc-lista label { display: flex; align-items: flex-start; gap: 8px; padding: 6px 4px; border-radius: 6px; cursor: pointer; color: var(--texto); line-height: 1.35; overflow-wrap: anywhere; }
+.fc-lista label:hover { background: #1b2432; }
+.fc-lista label.todas { color: var(--cinza); border-bottom: 1px solid var(--linha); border-radius: 0; margin-bottom: 4px; }
+.fc-lista input { accent-color: var(--adiante); margin-top: 2px; flex: none; }
+.fc-lista small { margin-left: auto; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.fc-vazio { padding: 8px 4px; color: var(--apagado); }
+.pv-ativos { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 12px; font-size: 12.5px; color: var(--cinza); }
+.pv-ativos:empty { display: none; }
+.pv-ativos button { display: inline-flex; gap: 6px; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; background: #5b8cff1a; border: 0; color: var(--adiante); font: inherit; cursor: pointer; }
+.pv-ativos button:hover { background: #5b8cff33; }
+.pv-ativos .limpar { background: none; color: var(--cinza); padding: 0; }
+/* células comuns às três tabelas */
+.c-2 b { display: block; font-weight: 500; white-space: nowrap; }
+.c-2.quebra b { white-space: normal; max-width: 240px; line-height: 1.4; }
+.c-2 span { display: block; margin-top: 2px; font-size: 12px; color: var(--apagado); white-space: nowrap; }
+.c-venc small { font-weight: 400; font-size: 12px; color: var(--cinza); }
+.c-valor { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pv-nada { padding: 40px 0 !important; text-align: center; color: var(--apagado); cursor: default; }
+@media (max-width: 1200px) { .col-a { display: none; } }
+@media (max-width: 800px) { .col-b { display: none; } }
+</style></head>
+<body class="mc-lateral">
+<div id="topo"><nav class="dash-nav pc-nav" aria-label="Topo">
+            <div class="ml-cab"><a class="brand" href="../minhas_cotacoes.html"><span class="brand-logo"><img src="../img/logo-maestro-dashboard.png" alt=""></span><span class="brand-texto">MAESTRO</span></a><button type="button" class="ml-recolher" id="ml-recolher" title="Recolher menu" aria-label="Recolher menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button></div><div class="ml-acoes">
+        <span class="ml-tit">Ações</span><span class="ml-tit-sep"></span>
+        <button type="button" class="ml-btn" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M12 12v6M9 15h6"></path></svg><span>Gerar DAV</span></button>
+        <button type="button" class="ml-btn" data-acao="atualizar" title="Buscar de novo na planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path></svg><span>Atualizar</span></button>
+    </div>
+            <span class="ml-tit">Navegar</span><div class="dash-nav-links" style="overflow:visible;">
+                <a href="../minhas_cotacoes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg><span>Minhas cotações</span></a>
+                    <details open class="pc-pop pc-nav-planilhas" id="pop-planilhas" style="position:relative; display:inline-flex;">
+                        <summary class="pc-nav-btn-planilhas" style="list-style:none; display:flex; align-items:center; gap:7px; padding:8px 12px; border-radius:7px; color:var(--muted); font-size:12px; background:transparent; border:none; cursor:pointer; font-family:inherit; white-space:nowrap; user-select:none;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M9 10v10"></path></svg><span>Planilhas</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                        </summary>
+                        <div class="pc-menu pc-menu-planilhas" role="menu" style="position:absolute; left:0; right:auto; top:calc(100% + 6px); width:200px; z-index:100; background:#202b3c; border:1px solid #455469; border-radius:10px; box-shadow:0 16px 36px #0007; padding:6px; display:flex; flex-direction:column; gap:2px;">
+                            <a href="../planilha_vale.html" role="menuitem" aria-current="page" style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px; text-decoration:none; color:var(--text); font-size:12px; font-weight:600; transition:background .15s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18"></path></svg><span>Planilha Vale</span></a>
+                            <a href="../planilha_anmyna.html" role="menuitem" style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px; text-decoration:none; color:var(--text); font-size:12px; font-weight:600; transition:background .15s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg><span>Planilha Anmyna</span></a>
+                        </div>
+                    </details>
+                    <details class="pc-pop pc-nav-planilhas pc-nav-portais" id="pop-portais">
+                        <summary class="pc-nav-btn-planilhas" aria-label="Portais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 8V4M9 14h.01M15 14h.01"></path></svg><span>Portais</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+                        <div class="pc-menu pc-menu-planilhas pc-menu-portais" role="menu" id="menu-portais"><a href="../coupa.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"></path><path d="m3 7 9 5 9-5M12 12v10"></path></svg><span>Coupa Enterprise</span></a><a href="../me.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"></path></svg><span>Mercado Eletrônico</span></a><a href="../findes.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6 4v-4l6 4V4h4v17z"></path><path d="M2 21h20"></path></svg><span>Sistema Findes</span></a><a href="../ariba.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.2 10.1 4 4 0 0 0 7 18z"></path></svg><span>SAP Ariba</span></a><a href="../comprasgov.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 3 8 8M9.5 6.5l8 8M11.25 4.75l-4.5 4.5M19.25 12.75l-4.5 4.5M10.5 11.5 3 19l2 2 7.5-7.5"></path></svg><span>ComprasGov</span></a><a href="../arcelormittal.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-6.5 0-4.5-4-6.5-4-11-2.5 1.5-4.5 4-4.5 7-1-1-1.5-2.5-1.5-3.5C7 9.5 5 12 5 15.5 5 19.3 8 22 12 22z"></path></svg><span>ArcelorMittal</span></a></div>
+                    </details>
+                <a href="../cotabot.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"></circle><path d="m16 16 5 5"></path></svg><span>Cotabot</span></a>
+                <details class="pc-pop pc-nav-planilhas ml-estat"><summary class="pc-nav-btn-planilhas" aria-label="Estatísticas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Estatísticas</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+            <div class="pc-menu pc-menu-planilhas" role="menu">
+                <a href="../dashboard2.html?view=overview" role="menuitem" title="Visão geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg><span>Visão geral</span></a><a href="../dashboard2.html?view=vendors" role="menuitem" title="Vendedores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"></path></svg><span>Vendedores</span></a>
+                <a href="../dashboard2.html?view=quotes" role="menuitem" title="Cotações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg><span>Cotações</span></a><a href="../dashboard2.html?view=history" role="menuitem" title="Histórico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path></svg><span>Histórico</span></a>
+            </div></details>
+            </div><div class="ml-atalhos"><kbd>←</kbd> <kbd>→</kbd> cotação anterior e próxima<br><kbd>Esc</kbd> fechar</div>
+            <div class="dash-nav-right"><div class="ml-perfil" title="Vendedor logado"><span class="avatar" aria-hidden="true">MI</span><div class="ml-perfil-txt"><b>MICHELI</b><span class="source-pill" id="mc-conexao"><span class="status-dot"></span><span>Ao vivo</span></span></div><button type="button" class="icon-button" data-acao="sair" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"></path></svg></button></div></div></nav></div>
+<div id="pv" data-planilha="vale">
+  <main class="pv-miolo">
+    <div class="pv-topo">
+        <div><small id="sub"></small><h1 id="titulo"></h1></div>
+        <div class="pv-acoes" id="acoes"></div>
+    </div>
+
+    <div class="pv-abas" role="tablist" id="abas"></div>
+    <div id="aviso"></div>
+    <div class="pv-rapidos" id="rapidos"></div>
+
+    <div class="pv-ferr">
+        <label class="pv-busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q"></label>
+        <span id="ferramentas" style="display:contents"></span>
+        <button type="button" class="f">Colunas</button>
+        <button type="button" class="f sem">Exportar Excel</button>
+    </div>
+
+    <div class="pv-ativos" id="ativos"></div>
+    <table class="pv-tab">
+        <thead><tr id="cabecalho"></tr></thead>
+        <tbody id="linhas"></tbody>
+    </table>
+    <div class="fc" id="fc" hidden role="dialog" aria-label="Filtrar coluna"></div>
+    <div class="pv-mais" id="mais"></div>
+  </main>
+</div>
+
+<script>
+// ---------- utilidades ----------
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+const dataEm = d => { const x = new Date(hoje); x.setDate(x.getDate() + d); return x.toLocaleDateString('pt-BR'); };
+const diasAte = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(s || '')); return m ? Math.round((new Date(+m[3], m[2] - 1, +m[1]) - hoje) / 864e5) : null; };
+const corPrazo = d => d === null ? 'var(--apagado)' : d < 0 ? 'var(--vencida)' : d === 0 ? 'var(--hoje)' : d <= 7 ? 'var(--semana)' : 'var(--adiante)';
+const prazoTxt = (d, passado = 'venceu há') => d === null ? '' : d < 0 ? `${passado} ${-d} ${-d === 1 ? 'dia' : 'dias'}` : d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
+const hue = s => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) * 47 % 360;
+const vazio = v => v === null || v === undefined || String(v).trim() === '';
+const campo = (r, ...ks) => { for (const k of ks) if (!vazio(r[k])) return String(r[k]).trim(); return ''; };
+const reais = v => vazio(v) ? '' : isNaN(Number(v)) ? String(v) : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+// ---------- células ----------
+const celVend = v => v ? `<div class="c-vend" style="--h:${hue(v)}"><i>${esc(v.slice(0, 2))}</i>${esc(v)}</div>` : '<div class="c-vend vazio"><i>?</i>Sem vendedor</div>';
+const celData = (data, hora, d, passado) => `<div class="c-venc" style="--c:${corPrazo(d)}"><b>${esc(data || '-')}${hora ? ` <small>${esc(hora)}</small>` : ''}</b>${d !== null ? `<span>${prazoTxt(d, passado)}</span>` : ''}</div>`;
+const celStatus = (txt, cor) => `<span class="c-resp" style="--c:${cor}"><i></i>${esc(txt)}</span>`;
+const celDuas = (a, b, quebra) => `<div class="c-2 ${quebra ? 'quebra' : ''}"><b>${esc(a || '-')}</b>${b ? `<span>${esc(b)}</span>` : ''}</div>`;
+const celTexto = t => `<div class="c-item"><b title="${esc(t)}">${esc(t || '-')}</b></div>`;
+
+// ---------- dados de exemplo, com as mesmas chaves do JSON de cada planilha ----------
+const VALE_COT = [
+  ['308058', 15, '13543152 || MANCAL;180MM;DES1085KSS15439IT201REV1 - PT || MANCAL;TIPO MANCAL:PEDESTAL BIPARTIDO;QUANTIDADE FUROS:4 FUROS FIXACAO;DIAMETRO EIXO:180MM;MATERIAL:FERRO FUNDIDO CINZENTO; REFERENCIA COMPLETA: SNL3136+23136CCK/W33+H3136/TS36/ETS36;(MAT/SUBCONJ: 1 FIXO/1 LIVRE);USO: TRUCK CABECA MOVEL TR1085KS01; FABRICANTE/REFERENCIA: SKF / SNL313623136CCKW33H3136TS36ETS; VALE / DES 1085KS-S-15439 IT201 REV1;', '1 PC', 'Canaã dos Carajás - PA (EXW)', '', '', 'SNL313623136CCKW33H3136TS36ETS', 'SKF'],
+  ['308055', 15, '10442871 || ROLAMENTO;ROLOS ESFERICOS || ROLAMENTO;TIPO:ROLOS ESFERICOS;DIAMETRO INTERNO:180MM;DIAMETRO EXTERNO:300MM;LARGURA:96MM;FURO:CONICO 1:12; FABRICANTE/REFERENCIA: SKF / 23136CCK/W33;', '2 PC', 'Canaã dos Carajás - PA (EXW)', '', '', '23136CCK/W33', 'SKF'],
+  ['308056', 15, '12098834 || LUVA;FIXACAO;H3136 || LUVA;TIPO:FIXACAO;ROSCA:M190X3;DIAMETRO EIXO:160MM; FABRICANTE/REFERENCIA: SKF / H3136;', '4 PC', 'Itabirito - MG (EXW)', 'GUSTAVO', '', 'H3136', 'SKF'],
+  ['308053', 15, '11873320 || VEDACAO;LABIRINTO;TS36 || VEDACAO;TIPO:LABIRINTO;APLICACAO:MANCAL SNL;DIAMETRO EIXO:160MM; FABRICANTE/REFERENCIA: SKF / TS36;', '6 PC', 'Vitória - ES (EXW)', 'MICHELI', 'RESPONDIDA', 'TS36', 'SKF'],
+  ['308041', 2, '13001877 || DRONE;MULTIROTOR || DRONE;TIPO:QUADRICOPTERO;CAMERA:1080P;AUTONOMIA:45MIN; FABRICANTE/REFERENCIA: DJI / MATRICE 400;', '1 UN', 'Mariana - MG (CIF)', 'MICHELI', '', 'MATRICE 400', 'DJI'],
+  ['308039', 0, '10077412 || SENSOR;MULTIGAS || SENSOR;TIPO:DETECTOR PORTATIL;GASES:O2,CO,H2S,LEL; FABRICANTE/REFERENCIA: SOARABILITY / SNIFFER 4D NANO 2+;', '1 UN', 'Anchieta - ES (CIF)', 'ANA PAULA', '', 'SNIFFER 4D NANO 2+', 'Soarability'],
+  ['308030', 5, '12555019 || CABO;REDE;CAT6 || CABO;TIPO:UTP;CATEGORIA:6;COMPRIMENTO:305M;CAIXA; FABRICANTE/REFERENCIA: FURUKAWA / 23400013;', '4 CX', 'Itabira - MG (CIF)', 'GUSTAVO', 'NÃO RESPONDIDA', '23400013', 'Furukawa'],
+  ['308022', 9, '10981166 || BATERIA;RECARREGAVEL || BATERIA;TIPO:LI-ION;APLICACAO:DRONE;CAPACIDADE:5880MAH; FABRICANTE/REFERENCIA: DJI / TB100;', '3 UN', 'Mariana - MG (CIF)', '', '', 'TB100', 'DJI'],
+  ['308017', 12, '13320045 || CHAVE;FIM DE CURSO || CHAVE;TIPO:FIM DE CURSO;CONTATOS:1NA+1NF;GRAU PROTECAO:IP67; FABRICANTE/REFERENCIA: SCHMERSAL / TR 236-11Z;', '10 UN', 'São Luís - MA (EXW)', 'RAFAEL', '', 'TR 236-11Z', 'Schmersal'],
+  ['308004', 21, '11200457 || KIT;DIDATICO;ROBOTICA || KIT;TIPO:EDUCACIONAL;FAIXA ETARIA:10+; FABRICANTE/REFERENCIA: LEGO / SPIKE PRIME 45678;', '2 UN', 'Sem localidade', 'ANA PAULA', 'RESPONDIDA', '45678', 'LEGO'],
+].map(([n, d, item, qtd, local, vend, resp, modelos, marcas]) => ({ 'COTAÇÃO': n, 'VENCIMENTO': dataEm(d), 'ITEM': item, 'QUANTIDADE': qtd, 'LOCALIDADE': local, 'VENDEDOR': vend, 'MODELOS': modelos, 'MARCAS': marcas, 'RESPOSTA': resp }));
+
+const VALE_PED = [
+  ['4501987632', 18450.9, 3, 'GUSTAVO', 'CARLOS MENDES', 'Itabira - MG', ''],
+  ['4501987101', 2380, -4, 'MICHELI', 'ANA LÚCIA FREITAS', 'Vitória - ES', '58213'],
+  ['4501986990', 96720.45, 12, 'ANA PAULA', 'RODRIGO ALVES', 'Canaã dos Carajás - PA', ''],
+  ['4501986544', 740.5, 0, 'MICHELI', 'JOSÉ ROBERTO LIMA', 'Mariana - MG', ''],
+  ['4501986012', 12999, -12, 'RAFAEL', 'PATRÍCIA GOMES', 'São Luís - MA', '58177'],
+  ['4501985873', 5430.2, 6, '', 'MARCOS VIEIRA', 'Itabirito - MG', ''],
+  ['4501985420', 31000, 20, 'GUSTAVO', 'FERNANDA COSTA', 'Parauapebas - PA', ''],
+  ['4501984998', 1560.75, -1, 'ANA PAULA', 'LUCAS MOREIRA', 'Anchieta - ES', '58102'],
+].map(([n, v, d, vend, req, cid, nf]) => ({ 'PEDIDO': n, 'VALOR ': v, 'DATA DE ENTREGA': dataEm(d), 'VENDEDOR': vend, 'REQUISITANTE ': req, 'CIDADE': cid, 'NF': nf }));
+
+const anm = ([n, portal, cli, vend, prod, dv, hv, de, emp, resp, obs]) => ({ 'NÚMERO DA COTAÇÃO': n, 'PORTAL': portal, 'CLIENTE': cli, 'VENDEDOR ': vend, 'PRODUTO': prod,
+    'DATA DE VENCIMENTO': dataEm(dv), 'HORÁRIO DE VENCIMENTO': hv, 'DATA DE ENTREGA': de === null ? '' : dataEm(de), 'HORÁRIO DE ENTREGA': '', 'POR QUAL EMPRESA': emp, 'RESPONDIDO': resp, 'OBSERVAÇÕES': obs });
+const ANM_2026 = [
+  ['90213/2026', 'COMPRASNET', 'UNIVERSIDADE FEDERAL DO ESPÍRITO SANTO', 'MICHELI', 'Notebook 14" Core i5, 16 GB RAM, SSD 512 GB, Windows 11 Pro, garantia on-site de 36 meses', 0, '10:00', 30, 'VENTURA', '', 'Entrega no campus de Goiabeiras.'],
+  ['PE 118/2026', 'LICITAÇÕES-E', 'PREFEITURA DE SERRA', 'GUSTAVO', 'Cadeira giratória com braços reguláveis, encosto em tela, NR-17', 2, '09:30', 45, 'ANMYNA', '', ''],
+  ['COUPA-778120', 'COUPA', 'ARCELORMITTAL TUBARÃO', '', 'Multímetro digital True RMS CAT IV 600 V com certificado de calibração RBC', 4, '17:00', 20, 'VENTURA', '', 'Cliente pede datasheet junto da proposta.'],
+  ['ME-5543921', 'MERCADO ELETRÔNICO', 'SAMARCO MINERAÇÃO', 'ANA PAULA', 'Rádio comunicador digital IP67 com bateria extra e carregador de mesa', 7, '12:00', 15, 'ANMYNA', 'SIM', ''],
+  ['ARIBA-60011', 'SAP ARIBA', 'SUZANO PAPEL E CELULOSE', 'RAFAEL', 'Switch gerenciável 24 portas Gigabit PoE+ com 4 SFP', 9, '18:00', 30, 'VENTURA', '', ''],
+  ['FINDES-0912', 'FINDES', 'SENAI ES', 'MICHELI', 'Kit de robótica educacional com 30 peças e software de programação em blocos', 14, '23:59', 60, 'ANMYNA', 'SIM', 'Prazo de entrega negociável.'],
+  ['90188/2026', 'COMPRASNET', 'INSTITUTO FEDERAL DO ESPÍRITO SANTO', 'GUSTAVO', 'Projetor multimídia 4.000 lúmens Full HD com suporte de teto', -2, '10:00', null, 'VENTURA', 'SIM', ''],
+  ['COUPA-777905', 'COUPA', 'VALE S.A.', '', 'Lanterna tática recarregável à prova de explosão, certificação INMETRO Ex', 21, '16:00', 30, 'ANMYNA', '', ''],
+].map(anm);
+const ANM_2025 = [
+  ['89770/2025', 'COMPRASNET', 'UNIVERSIDADE FEDERAL DE MINAS GERAIS', 'MICHELI', 'Monitor 27" IPS QHD com ajuste de altura', -40, '10:00', -10, 'VENTURA', 'SIM', ''],
+  ['PE 401/2025', 'LICITAÇÕES-E', 'PREFEITURA DE VILA VELHA', 'RAFAEL', 'Impressora multifuncional laser monocromática A4 duplex', -55, '09:00', -20, 'ANMYNA', 'SIM', 'Ganhamos o item 3.'],
+  ['ME-5329001', 'MERCADO ELETRÔNICO', 'SAMARCO MINERAÇÃO', 'ANA PAULA', 'Detector de gases portátil 4 gases com estação de calibração', -70, '12:00', null, 'VENTURA', '', 'Cliente cancelou.'],
+].map(anm);
+
+// ---------- o que muda de uma planilha (e aba) para outra ----------
+const respVale = r => { const t = campo(r, 'RESPOSTA'); return /RESPONDID/.test(t) && !/N[ÃA]O/.test(t) ? 'Respondida' : t ? 'Não respondida' : 'Aguardando'; };
+const COR_RESP = { 'Respondida': 'var(--feita)', 'Não respondida': 'var(--hoje)', 'Aguardando': 'var(--apagado)', 'Pendente': 'var(--semana)' };
+const vendDe = r => campo(r, 'VENDEDOR ', 'VENDEDOR');
+const localVale = r => { const m = /^(.*?)\s*\((\w+)\)$/.exec(campo(r, 'LOCALIDADE')); return m ? [m[1], `frete ${m[2]}`] : [campo(r, 'LOCALIDADE'), '']; };
+const respAnm = r => campo(r, 'RESPONDIDO').toUpperCase() === 'SIM' ? 'Respondida' : 'Pendente';
+const nfDe = r => campo(r, 'NF');
+
+const colVendedor = { nome: 'Vendedor', cls: 'col-b', val: r => vendDe(r) || '(sem vendedor)', cel: r => celVend(vendDe(r)) };
+
+const VISOES = {
+  vale: [
+    { nome: 'Cotações', reg: VALE_COT, chave: 'COTAÇÃO', busca: 'Buscar cotação, item, código, vendedor ou localidade',
+      acoesDet: ['Copiar item', 'Editar', 'Apagar'],
+      colunas: [
+        { nome: 'Cotação', val: r => campo(r, 'COTAÇÃO'), cel: r => `<span class="c-num">${esc(campo(r, 'COTAÇÃO'))}</span>` },
+        { nome: 'Item', val: r => campo(r, 'ITEM'), cel: r => celTexto(campo(r, 'ITEM')) },
+        { nome: 'Qtd', cls: 'col-b', val: r => campo(r, 'QUANTIDADE'), cel: r => `<span class="c-qtd">${esc(campo(r, 'QUANTIDADE'))}</span>` },
+        { nome: 'Localidade', cls: 'col-a', val: r => localVale(r)[0], cel: r => celDuas(...localVale(r)) },
+        { nome: 'Vencimento', val: r => campo(r, 'VENCIMENTO'), dias: r => diasAte(campo(r, 'VENCIMENTO')), cel: r => celData(campo(r, 'VENCIMENTO'), '', diasAte(campo(r, 'VENCIMENTO'))) },
+        colVendedor,
+        { nome: 'Resposta', cls: 'col-a', val: respVale, cel: r => celStatus(respVale(r), COR_RESP[respVale(r)]) },
+      ],
+      rapidos: [
+        ['todas', 'Todas', 'var(--cinza)', () => true],
+        ['semvend', 'Sem vendedor', 'var(--semana)', r => !vendDe(r)],
+        ['semresp', 'Sem resposta', 'var(--hoje)', r => respVale(r) !== 'Respondida'],
+        ['semana', 'Vencem nesta semana', 'var(--adiante)', r => { const d = diasAte(campo(r, 'VENCIMENTO')); return d !== null && d >= 0 && d <= 7; }],
+      ] },
+    { nome: 'Pedidos', reg: VALE_PED, chave: 'PEDIDO', busca: 'Buscar pedido, vendedor, requisitante, cidade ou NF',
+      acoesDet: ['Copiar número', 'Editar', 'Apagar'],
+      colunas: [
+        { nome: 'Pedido', val: r => campo(r, 'PEDIDO'), cel: r => `<span class="c-num">${esc(campo(r, 'PEDIDO'))}</span>` },
+        { nome: 'Valor', val: r => reais(campo(r, 'VALOR ', 'VALOR')), cel: r => `<span class="c-valor">${esc(reais(campo(r, 'VALOR ', 'VALOR')) || '-')}</span>` },
+        { nome: 'Entrega', val: r => campo(r, 'DATA DE ENTREGA'), dias: r => diasAte(campo(r, 'DATA DE ENTREGA')), cel: r => celData(campo(r, 'DATA DE ENTREGA'), '', diasAte(campo(r, 'DATA DE ENTREGA')), 'há') },
+        colVendedor,
+        { nome: 'Requisitante', cls: 'col-a', val: r => campo(r, 'REQUISITANTE ', 'REQUISITANTE'), cel: r => celDuas(campo(r, 'REQUISITANTE ', 'REQUISITANTE')) },
+        { nome: 'Cidade', cls: 'col-a', val: r => campo(r, 'CIDADE'), cel: r => celDuas(campo(r, 'CIDADE')) },
+        { nome: 'NF', val: r => nfDe(r) || '(sem NF)', cel: r => nfDe(r) ? celStatus(`NF ${nfDe(r)}`, 'var(--feita)') : celStatus('Sem NF', 'var(--semana)') },
+      ],
+      rapidos: [
+        ['todas', 'Todos', 'var(--cinza)', () => true],
+        ['semnf', 'Sem NF', 'var(--semana)', r => !nfDe(r)],
+        ['semvend', 'Sem vendedor', 'var(--hoje)', r => !vendDe(r)],
+        ['semana', 'Entregam nesta semana', 'var(--adiante)', r => { const d = diasAte(campo(r, 'DATA DE ENTREGA')); return d !== null && d >= 0 && d <= 7; }],
+      ] },
+  ],
+  anmyna: [['COTAÇÕES 2026', ANM_2026], ['COTAÇÕES 2025', ANM_2025]].map(([nome, reg]) => ({
+      nome, reg, chave: 'NÚMERO DA COTAÇÃO', busca: 'Buscar cotação, cliente, vendedor, produto ou portal',
+      acoesDet: ['Copiar produto', 'Marcar como respondida', 'Editar'],
+      colunas: [
+        { nome: 'Cotação', val: r => campo(r, 'NÚMERO DA COTAÇÃO'), cel: r => `<span class="c-num">${esc(campo(r, 'NÚMERO DA COTAÇÃO'))}</span>${campo(r, 'POR QUAL EMPRESA') ? `<span class="c-cod">${esc(campo(r, 'POR QUAL EMPRESA'))}</span>` : ''}` },
+        { nome: 'Portal', cls: 'col-a', val: r => campo(r, 'PORTAL') || '(sem portal)', cel: r => celDuas(campo(r, 'PORTAL')) },
+        { nome: 'Cliente', val: r => campo(r, 'CLIENTE') || '(sem cliente)', cel: r => celDuas(campo(r, 'CLIENTE'), '', true) },
+        colVendedor,
+        { nome: 'Produto', val: r => campo(r, 'PRODUTO'), cel: r => celTexto(campo(r, 'PRODUTO')) },
+        { nome: 'Vencimento', val: r => campo(r, 'DATA DE VENCIMENTO'), dias: r => diasAte(campo(r, 'DATA DE VENCIMENTO')), cel: r => celData(campo(r, 'DATA DE VENCIMENTO'), campo(r, 'HORÁRIO DE VENCIMENTO'), diasAte(campo(r, 'DATA DE VENCIMENTO'))) },
+        { nome: 'Entrega', cls: 'col-a', val: r => campo(r, 'DATA DE ENTREGA') || '(sem data)', cel: r => celDuas(campo(r, 'DATA DE ENTREGA'), campo(r, 'HORÁRIO DE ENTREGA')) },
+        { nome: 'Status', val: respAnm, cel: r => celStatus(respAnm(r), COR_RESP[respAnm(r)]) },
+      ],
+      rapidos: [
+        ['todas', 'Todas', 'var(--cinza)', () => true],
+        ['pend', 'Pendentes', 'var(--semana)', r => respAnm(r) === 'Pendente'],
+        ['resp', 'Respondidas', 'var(--feita)', r => respAnm(r) === 'Respondida'],
+        ['semvend', 'Sem vendedor', 'var(--hoje)', r => !vendDe(r)],
+        ['semana', 'Vencem nesta semana', 'var(--adiante)', r => { const d = diasAte(campo(r, 'DATA DE VENCIMENTO')); return d !== null && d >= 0 && d <= 7; }],
+      ] })),
+};
+const PLANILHAS = {
+  vale: { titulo: 'Planilha Vale', sub: 'Planilha dos estagiários, sincronizada com o portal',
+          acoes: ['Registrar cotação', 'Registrar pedido', 'Registrar vendedor', 'NFs e cadastro automático', 'Sincronizar Excel'],
+          aviso: 'O serviço de NF está offline: os robôs de NF e cadastro estão parados.', ferramentas: [] },
+  anmyna: { titulo: 'Planilha Anmyna', sub: 'Cotações da base Anmyna, de todos os portais',
+          acoes: ['Registrar cotação', 'Registrar vendedor'], aviso: '', ferramentas: ['Ordem: últimas registradas'] },
+};
+
+// ---------- estado ----------
+const MODO = document.getElementById('pv').dataset.planilha;
+const P = PLANILHAS[MODO], ABAS = VISOES[MODO];
+let aba = 0, filtro = 'todas', aberta = null, colAberta = null;
+let filtrosCol = {};   // col -> { sel: Set de valores (vazio = todos), periodo }
+const V = () => ABAS[aba];
+
+// ---------- cabeçalho da página ----------
+function topo() {
+    document.getElementById('titulo').textContent = P.titulo;
+    document.getElementById('sub').textContent = P.sub;
+    document.getElementById('acoes').innerHTML = P.acoes.map(a => `<button type="button" class="txt">${esc(a)}</button>`).join('') + '<button type="button" class="pri">Atualizar dados</button>';
+    document.getElementById('aviso').innerHTML = P.aviso ? `<div class="pv-aviso" role="alert"><i></i>${esc(P.aviso)} <button type="button">Ver detalhes</button></div>` : '';
+    document.getElementById('ferramentas').innerHTML = P.ferramentas.map(f => `<button type="button" class="f">${esc(f)}</button>`).join('');
+    document.getElementById('abas').innerHTML = ABAS.map((v, i) => `<button type="button" class="pv-aba" role="tab" data-aba="${i}" aria-selected="${i === aba}">${esc(v.nome)} <b>${v.reg.length.toLocaleString('pt-BR')}</b></button>`).join('');
+    document.getElementById('q').placeholder = V().busca;
+    document.getElementById('rapidos').innerHTML = V().rapidos.map(([k, t, c, f]) =>
+        `<button type="button" class="pv-rap" data-f="${k}" aria-pressed="${k === filtro}" style="--c:${c}"><i></i>${esc(t)} <b>${V().reg.filter(f).length.toLocaleString('pt-BR')}</b></button>`).join('');
+}
+
+// ---------- linha e detalhe ----------
+function linha(r, i) {
+    return `<tr class="${aberta === i ? 'aberta' : ''}" data-i="${i}" tabindex="0" aria-expanded="${aberta === i}">
+        ${V().colunas.map(c => `<td class="${c.cls || ''}">${c.cel(r)}</td>`).join('')}</tr>`;
+}
+// mostra o que o JSON trouxer: os campos na ordem em que vierem e, embaixo, os textos longos
+const ehTexto = k => { const l = k.trim().toLowerCase(); return l === 'item' || l === 'itens' || l.includes('descri') || l === 'produto' || l.includes('observa'); };
+const nomeCampo = k => k.trim().toLowerCase().replace(/^./, x => x.toUpperCase());
+function detalhe(r) {
+    const chaves = Object.keys(r);
+    const textos = chaves.filter(k => ehTexto(k) && !vazio(r[k])), outros = chaves.filter(k => !ehTexto(k));
+    const valor = v => vazio(v) ? '<span style="color:var(--apagado)">-</span>' : esc(v);
+    return `<tr class="pv-det"><td colspan="${V().colunas.length}"><div class="pd">
+        <div class="pd-cab"><span class="pp-rot">${esc(nomeCampo(V().chave))} ${esc(r[V().chave])}</span>
+            <div class="pp-acoes">${V().acoesDet.map(a => `<button type="button" class="${a === 'Apagar' ? 'perigo' : ''}">${esc(a)}</button>`).join('')}</div></div>
+        <div class="pd-corpo">
+            <dl class="pp-lista pd-campos">${outros.map(k => `<div><dt>${esc(nomeCampo(k))}</dt><dd>${valor(r[k])}</dd></div>`).join('')}</dl>
+            ${textos.map(k => `<div><div class="pp-sec" style="margin-top:0">${esc(nomeCampo(k))}</div><div class="pd-desc">${valor(r[k])}</div></div>`).join('')}
+        </div>
+    </div></td></tr>`;
+}
+
+// ---------- filtro por coluna: lista de valores com busca, como no Excel ----------
+const PERIODOS = [['passou', 'Já passou', d => d < 0], ['hoje', 'Hoje', d => d === 0], ['7', 'Até 7 dias', d => d >= 0 && d <= 7], ['30', 'Até 30 dias', d => d >= 0 && d <= 30]];
+const icoFiltro = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
+const temFiltro = i => !!filtrosCol[i] && (filtrosCol[i].sel.size > 0 || !!filtrosCol[i].periodo);
+
+function passaColunas(r, exceto = -1) {
+    return Object.keys(filtrosCol).every(k => {
+        const i = Number(k), f = filtrosCol[k], col = V().colunas[i];
+        if (i === exceto) return true;
+        if (f.sel.size && !f.sel.has(col.val(r))) return false;
+        if (f.periodo) { const d = col.dias(r); if (d === null || !PERIODOS.find(p => p[0] === f.periodo)[2](d)) return false; }
+        return true;
+    });
+}
+function cabecalho() {
+    document.getElementById('cabecalho').innerHTML = V().colunas.map((col, i) =>
+        `<th class="${col.cls || ''}"><button type="button" class="th-f ${temFiltro(i) ? 'ativo' : ''}" data-col="${i}" aria-haspopup="dialog" aria-expanded="${colAberta === i}">${esc(col.nome)}${icoFiltro}</button></th>`).join('');
+    const nomes = Object.keys(filtrosCol).filter(k => temFiltro(k)).map(k => {
+        const f = filtrosCol[k], col = V().colunas[k];
+        const txt = f.periodo ? PERIODOS.find(p => p[0] === f.periodo)[1] : f.sel.has('\u0000') ? 'nenhum' : f.sel.size === 1 ? [...f.sel][0] : `${f.sel.size} valores`;
+        return `<button type="button" data-tira="${k}" title="Tirar este filtro">${esc(col.nome)}: ${esc(txt.length > 40 ? txt.slice(0, 40) + '…' : txt)} ✕</button>`;
+    });
+    document.getElementById('ativos').innerHTML = nomes.length ? `${nomes.join('')}<button type="button" class="limpar" data-tira="todos">Limpar filtros</button>` : '';
+}
+function painelFiltro() {
+    const i = colAberta, col = V().colunas[i], f = filtrosCol[i] || { sel: new Set(), periodo: '' };
+    const termo = (document.getElementById('fc-busca')?.value || '').toLowerCase();
+    const conta = new Map();
+    V().reg.filter(r => passaColunas(r, i)).forEach(r => { const v = col.val(r); conta.set(v, (conta.get(v) || 0) + 1); });
+    const valores = [...conta.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })).filter(v => !termo || v.toLowerCase().includes(termo));
+    const marcado = v => f.sel.size === 0 || f.sel.has(v);
+    return `<div class="fc-tit"><span>Filtrar ${esc(col.nome.toLowerCase())}</span><button type="button" data-fc="limpar">Limpar</button></div>
+        <input type="search" id="fc-busca" placeholder="Procurar valor" value="${esc(termo)}" autocomplete="off">
+        ${col.dias ? `<div class="fc-per">${PERIODOS.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${f.periodo === k}">${t}</button>`).join('')}</div>` : ''}
+        <div class="fc-lista">${valores.length
+            ? `<label class="todas"><input type="checkbox" data-fc="todas" ${f.sel.size === 0 ? 'checked' : ''}>Selecionar tudo</label>`
+              + valores.map(v => `<label><input type="checkbox" data-v="${esc(v)}" ${marcado(v) ? 'checked' : ''}><span>${esc(v.length > 90 ? v.slice(0, 90) + '…' : v)}</span><small>${conta.get(v)}</small></label>`).join('')
+            : '<div class="fc-vazio">Nada encontrado.</div>'}</div>`;
+}
+function abrirFiltro(i, botao) {
+    colAberta = i;
+    const fc = document.getElementById('fc');
+    fc.innerHTML = painelFiltro(); fc.hidden = false;
+    const r = botao.getBoundingClientRect();
+    fc.style.top = `${r.bottom + 8}px`;
+    fc.style.left = `${Math.max(8, Math.min(r.left - 8, innerWidth - fc.offsetWidth - 8))}px`;
+    document.getElementById('fc-busca').focus();
+    cabecalho();
+}
+function fecharFiltro() { if (colAberta === null) return; colAberta = null; document.getElementById('fc').hidden = true; cabecalho(); }
+function redesenharPainel() {
+    const busca = document.getElementById('fc-busca'), pos = busca.selectionStart;
+    document.getElementById('fc').innerHTML = painelFiltro();
+    const nova = document.getElementById('fc-busca'); nova.focus(); nova.setSelectionRange(pos, pos);
+    desenhar(); cabecalho();
+}
+const estadoCol = i => (filtrosCol[i] ||= { sel: new Set(), periodo: '' });
+
+// ---------- desenho ----------
+function desenhar() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const rap = V().rapidos.find(x => x[0] === filtro)[3];
+    const lista = V().reg.map((r, i) => [r, i]).filter(([r]) =>
+        rap(r) && (!q || Object.values(r).some(v => String(v).toLowerCase().includes(q))) && passaColunas(r));
+    document.getElementById('linhas').innerHTML = lista.length
+        ? lista.map(([r, i]) => linha(r, i) + (aberta === i ? detalhe(r) : '')).join('')
+        : `<tr><td colspan="${V().colunas.length}" class="pv-nada">Nada com esses filtros.</td></tr>`;
+    document.getElementById('mais').textContent = `Mostrando ${lista.length} de ${V().reg.length.toLocaleString('pt-BR')}.`;
+}
+function trocarAba(i) {
+    aba = i; filtro = 'todas'; aberta = null; filtrosCol = {}; colAberta = null;
+    document.getElementById('fc').hidden = true;
+    document.getElementById('q').value = '';
+    topo(); cabecalho(); desenhar();
+}
+
+// ---------- eventos ----------
+document.getElementById('abas').addEventListener('click', e => { const b = e.target.closest('[data-aba]'); if (b) trocarAba(Number(b.dataset.aba)); });
+document.getElementById('rapidos').addEventListener('click', e => {
+    const b = e.target.closest('.pv-rap'); if (!b) return;
+    filtro = b.dataset.f;
+    document.querySelectorAll('.pv-rap').forEach(x => x.setAttribute('aria-pressed', x === b));
+    desenhar();
+});
+const alternar = tr => { if (!tr || !tr.dataset.i) return; const i = Number(tr.dataset.i); aberta = aberta === i ? null : i; desenhar(); };
+document.getElementById('linhas').addEventListener('click', e => { if (e.target.closest('.pv-det')) return; alternar(e.target.closest('tr')); });
+document.getElementById('linhas').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr[data-i]')) alternar(e.target); });
+document.getElementById('q').addEventListener('input', desenhar);
+document.getElementById('cabecalho').addEventListener('click', e => {
+    const b = e.target.closest('.th-f'); if (!b) return;
+    e.stopPropagation();
+    const i = Number(b.dataset.col);
+    colAberta === i ? fecharFiltro() : abrirFiltro(i, b);
+});
+document.getElementById('fc').addEventListener('input', e => { if (e.target.id === 'fc-busca') redesenharPainel(); });
+document.getElementById('fc').addEventListener('click', e => {
+    e.stopPropagation();   // o painel é redesenhado: o alvo sai do DOM e o "clique fora" fecharia o menu
+    const i = colAberta, f = estadoCol(i);
+    const per = e.target.closest('[data-per]');
+    if (per) { f.periodo = f.periodo === per.dataset.per ? '' : per.dataset.per; return redesenharPainel(); }
+    if (e.target.closest('button[data-fc="limpar"]')) { delete filtrosCol[i]; document.getElementById('fc-busca').value = ''; return redesenharPainel(); }
+    const chk = e.target.closest('input[type=checkbox]'); if (!chk) return;
+    const todos = [...document.querySelectorAll('#fc [data-v]')].map(x => x.dataset.v);
+    if (chk.dataset.fc === 'todas') f.sel = chk.checked ? new Set() : new Set(['\u0000']);
+    else {
+        const sel = f.sel.size === 0 ? new Set(todos) : new Set(f.sel); sel.delete('\u0000');
+        chk.checked ? sel.add(chk.dataset.v) : sel.delete(chk.dataset.v);
+        f.sel = todos.every(v => sel.has(v)) ? new Set() : (sel.size ? sel : new Set(['\u0000']));
+    }
+    redesenharPainel();
+});
+document.getElementById('ativos').addEventListener('click', e => {
+    const b = e.target.closest('[data-tira]'); if (!b) return;
+    if (b.dataset.tira === 'todos') filtrosCol = {}; else delete filtrosCol[b.dataset.tira];
+    fecharFiltro(); desenhar(); cabecalho();
+});
+document.addEventListener('click', e => { if (colAberta !== null && !e.target.closest('#fc')) fecharFiltro(); });
+addEventListener('scroll', fecharFiltro, { passive: true });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (colAberta !== null) return fecharFiltro(); if (aberta !== null) { aberta = null; desenhar(); } });
+document.getElementById('ml-recolher')?.addEventListener('click', () => document.body.classList.toggle('ml-recolhido'));
+
+// no protótipo, o menu Planilhas leva para os protótipos e marca a planilha aberta
+document.querySelectorAll('.pc-menu-planilhas a[href*="planilha_"]').forEach(a => {
+    const nome = a.getAttribute('href').includes('anmyna') ? 'anmyna' : 'vale';
+    a.setAttribute('href', `planilha_${nome}_nova.html`);
+    if (nome === MODO) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+});
+
+aberta = 0;
+topo(); cabecalho(); desenhar();
+</script>
+</body>
+</html>

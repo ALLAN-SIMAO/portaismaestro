@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTÓTIPO · Admin com menu lateral único</title>
+<link rel="icon" href="../favicon-32x32.png">
+<link rel="stylesheet" href="../dashboard-comum/menu-lateral-portal.css">
+<style>
+    /* Protótipo: só mostra como ficaria. Nada aqui é usado pelo sistema. */
+    :root { --bg: #0f1219; --card: #161b22; --card2: #1a2230; --borda: #2a3441; --txt: #f8fafc; --muted: #9aaec3; --verde: #34d399; --ambar: #f4bf68; --azul: #60a5fa; --rosa: #ff6b9d; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--txt); font: 14px/1.5 Inter, -apple-system, 'Segoe UI', sans-serif; }
+    .faixa-proto { position: fixed; top: 10px; right: 14px; z-index: 2000; background: #f4bf68; color: #1a1200; font-weight: 700; font-size: 11px; letter-spacing: .5px; padding: 5px 10px; border-radius: 999px; box-shadow: 0 6px 20px #0006; }
+    .mlp-tit.grupo-admin { color: #f4bf68; }
+    .mlp-badge { margin-left: auto; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: #212b3d; color: var(--muted); }
+    body.ml-recolhido .mlp-badge { display: none; }
+
+    .tela { display: none; min-height: 100vh; }
+    .tela.ativa { display: block; }
+
+    /* ---------- Dashboard (mock) ---------- */
+    .dash { padding: 28px 34px 40px; max-width: 1400px; }
+    .dash-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .dash-topo h1 { margin: 0; font-size: 24px; font-weight: 750; }
+    .dash-topo p { margin: 2px 0 0; color: var(--muted); }
+    .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); border: 1px solid var(--borda); padding: 5px 11px; border-radius: 999px; }
+    .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--verde); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 16px 18px; }
+    .kpi span { color: var(--muted); font-size: 12px; }
+    .kpi b { display: block; font-size: 28px; font-weight: 750; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi small { color: var(--verde); font-size: 12px; }
+    .grade2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+    .painel { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 18px; }
+    .painel h2 { margin: 0 0 2px; font-size: 15px; }
+    .painel p.sub { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+    .barra { display: grid; grid-template-columns: 110px 1fr 40px; align-items: center; gap: 10px; margin: 9px 0; font-size: 12.5px; }
+    .barra .t { height: 9px; border-radius: 6px; background: #212b3d; overflow: hidden; display: flex; }
+    .barra .t i { display: block; height: 100%; }
+    .barra .n { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; color: var(--muted); font-weight: 550; padding: 6px 8px; border-bottom: 1px solid var(--borda); }
+    td { padding: 9px 8px; border-bottom: 1px solid #1f2733; }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #1e3a2f; color: var(--verde); }
+    .tag.a { background: #3a2f1e; color: var(--ambar); }
+
+    /* ---------- Portal (mock do Coupa, SEM navbar flutuante) ---------- */
+    .portal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 520px); min-height: 100vh; }
+    .foto { position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 40px; background: #0b0e14; }
+    .foto img.fundo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+    .foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, #0b0e14ee); }
+    .hero { position: relative; z-index: 1; }
+    .hero .por { color: #cbd5e1; margin: 0; }
+    .hero h1 { font-size: 54px; margin: 0; line-height: 1.05; }
+    .hero .st { color: var(--muted); margin: 6px 0 22px; }
+    .hero dl { display: flex; gap: 34px; margin: 0; }
+    .hero dt { color: var(--muted); font-size: 12px; }
+    .hero dd { margin: 0; font-size: 26px; font-weight: 750; }
+    .lado { background: var(--card); border-left: 1px solid var(--borda); padding: 30px 28px; }
+    .lado h2 { margin: 0 0 4px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+    .lado h2 img { height: 22px; }
+    .status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+    .status i { width: 9px; height: 9px; border-radius: 50%; background: #64748b; }
+    fieldset { border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }
+    legend { color: var(--muted); font-size: 12px; padding: 0 6px; }
+    .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+    .seg label { padding: 7px 14px; border: 1px solid var(--borda); border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .seg label.on { background: var(--card2); border-color: var(--azul); }
+    .btn-ligar { width: 100%; padding: 13px; border: 0; border-radius: 9px; background: var(--verde); color: #052e1f; font-weight: 750; font-size: 14px; cursor: pointer; }
+    .nota { margin-top: 18px; padding: 12px 14px; border-radius: 10px; border: 1px dashed #f4bf6888; color: #f4d9a8; font-size: 12.5px; background: #f4bf6810; }
+
+    @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grade2 { grid-template-columns: 1fr; } .portal { grid-template-columns: 1fr; } .foto { min-height: 320px; } }
+</style>
+</head>
+<body class="mlp-on">
+<div class="faixa-proto">PROTÓTIPO · login ADMIN</div>
+
+<aside class="mlp" aria-label="Menu">
+    <div class="mlp-cab">
+        <a class="mlp-brand" href="#" data-ir="overview"><span class="mlp-logo"><img src="../img/logo-maestro-dashboard.png" alt=""></span><span>MAESTRO</span></a>
+        <button type="button" class="mlp-recolher" title="Recolher menu" aria-label="Recolher menu"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    </div>
+
+    <span class="mlp-tit">Ações</span><span class="mlp-sep"></span>
+    <div class="mlp-links">
+        <button type="button" class="mlp-item" title="Gerar DAV"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg><span>Gerar DAV</span></button>
+        <button type="button" class="mlp-item" title="Atualizar"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg><span>Atualizar</span></button>
+    </div>
+
+    <span class="mlp-tit">Gestão comercial</span><span class="mlp-sep"></span>
+    <nav class="mlp-links">
+        <a class="mlp-item" href="#" data-ir="overview" title="Visão geral"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Visão geral</span></a>
+        <a class="mlp-item" href="#" data-ir="vendors" title="Vendedores"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/></svg><span>Vendedores</span></a>
+        <a class="mlp-item" href="#" data-ir="quotes" title="Cotações"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><span>Cotações</span><span class="mlp-badge">1.284</span></a>
+        <a class="mlp-item" href="#" data-ir="history" title="Histórico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></a>
+        <a class="mlp-item" href="#" data-ir="emails" title="E-mails"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>E-mails</span></a>
+        <a class="mlp-item" href="#" data-ir="cotabot" title="Cotabot"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Cotabot</span></a>
+    </nav>
+
+    <span class="mlp-tit">Planilhas e portais</span><span class="mlp-sep"></span>
+    <nav class="mlp-links">
+        <details class="mlp-grupo">
+            <summary class="mlp-item" title="Planilhas"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg><span>Planilhas</span><svg viewBox="0 0 24 24" class="mlp-seta"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="mlp-sub">
+                <a class="mlp-item" href="#" data-ir="planilha_vale" title="Planilha Vale"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg><span>Planilha Vale</span></a>
+                <a class="mlp-item" href="#" data-ir="planilha_anmyna" title="Planilha Anmyna"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><span>Planilha Anmyna</span></a>
+                <a class="mlp-item" href="#" data-ir="sync" title="Sincronização planilha"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg><span>Sincronização</span></a>
+                <a class="mlp-item" href="#" data-ir="nfs" title="Notas fiscais (NFs)"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg><span>Notas fiscais (NFs)</span></a>
+            </div>
+        </details>
+        <details class="mlp-grupo" id="grupo-portais">
+            <summary class="mlp-item" title="Portais"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/></svg><span>Portais</span><span class="mlp-badge">6</span><svg viewBox="0 0 24 24" class="mlp-seta"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="mlp-sub portais">
+                <a class="mlp-item" href="#" data-ir="portal" data-portal="Coupa" title="Coupa Enterprise"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg><span>Coupa Enterprise</span></a>
+                <a class="mlp-item" href="#" data-ir="portal" data-portal="Mercado Eletrônico" title="Mercado Eletrônico"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></svg><span>Mercado Eletrônico</span></a>
+                <a class="mlp-item" href="#" data-ir="portal" data-portal="Findes" title="Sistema Findes"><svg viewBox="0 0 24 24"><path d="M3 21V10l6 4v-4l6 4V4h4v17z"/><path d="M2 21h20"/></svg><span>Sistema Findes</span></a>
+                <a class="mlp-item" href="#" data-ir="portal" data-portal="SAP Ariba" title="SAP Ariba"><svg viewBox="0 0 24 24"><path d="M7 18h10a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.2 10.1 4 4 0 0 0 7 18z"/></svg><span>SAP Ariba</span></a>
+                <a class="mlp-item" href="#" data-ir="portal" data-portal="ComprasGov" title="ComprasGov"><svg viewBox="0 0 24 24"><path d="m13 3 8 8M9.5 6.5l8 8M11.25 4.75l-4.5 4.5M19.25 12.75l-4.5 4.5M10.5 11.5 3 19l2 2 7.5-7.5"/></svg><span>ComprasGov</span></a>
+                <a class="mlp-item" href="#" data-ir="portal" data-portal="ArcelorMittal" title="ArcelorMittal"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.7 7-6.5 0-4.5-4-6.5-4-11-2.5 1.5-4.5 4-4.5 7-1-1-1.5-2.5-1.5-3.5C7 9.5 5 12 5 15.5 5 19.3 8 22 12 22z"/></svg><span>ArcelorMittal</span></a>
+            </div>
+        </details>
+    </nav>
+
+    <span class="mlp-tit">Operação e robôs</span><span class="mlp-sep"></span>
+    <nav class="mlp-links">
+        <a class="mlp-item" href="#" data-ir="monitoramento" title="Monitoramento"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Monitoramento</span></a>
+        <a class="mlp-item" href="#" data-ir="atividade" title="Atividade"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Atividade</span></a>
+        <a class="mlp-item" href="#" data-ir="servidor" title="Servidor"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span>Servidor</span></a>
+        <a class="mlp-item" href="#" data-ir="sincronizar" title="Rodar agora"><svg viewBox="0 0 24 24"><path d="m6 4 14 8-14 8z"/></svg><span>Rodar agora</span></a>
+    </nav>
+
+    <span class="mlp-tit grupo-admin">Controle e admin</span><span class="mlp-sep"></span>
+    <nav class="mlp-links">
+        <a class="mlp-item" href="#" data-ir="contas" title="Contas e acessos"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Contas e acessos</span></a>
+        <a class="mlp-item" href="#" data-ir="audit" title="Auditoria"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/></svg><span>Auditoria</span></a>
+        <a class="mlp-item" href="#" data-ir="users" title="Usuários e apelidos"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/></svg><span>Usuários e apelidos</span></a>
+        <a class="mlp-item" href="#" data-ir="config" title="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Configurações</span></a>
+    </nav>
+
+    <div class="mlp-rodape">
+        <div class="mlp-perfil" title="Usuário logado">
+            <span class="mlp-avatar" aria-hidden="true">AD</span>
+            <div class="mlp-perfil-txt"><b>ADMINISTRADOR</b><span class="mlp-con"><i></i><span>Conectado</span></span></div>
+            <button type="button" class="mlp-sair" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></button>
+        </div>
+    </div>
+</aside>
+
+<!-- Tela 1: Dashboard (onde o ADMIN cai depois do login) -->
+<section class="tela ativa" id="tela-dash">
+    <div class="dash">
+        <div class="dash-topo">
+            <div><h1 id="dash-titulo">Visão geral</h1><p>Gestão de cotações · tela inicial do administrador</p></div>
+            <span class="pill"><i></i>Painel administrativo</span>
+        </div>
+        <div class="kpis">
+            <div class="kpi"><span>Cotações abertas</span><b>1.284</b><small>+38 hoje</small></div>
+            <div class="kpi"><span>Respondidas no mês</span><b>612</b><small>+12% vs. mês anterior</small></div>
+            <div class="kpi"><span>Vencendo em 48h</span><b>47</b><small style="color:var(--ambar)">atenção</small></div>
+            <div class="kpi"><span>Robôs ligados</span><b>4 / 6</b><small>Coupa, ME, Ariba, Findes</small></div>
+        </div>
+        <div class="grade2">
+            <div class="painel">
+                <h2>Carteira por vendedor</h2><p class="sub">Distribuição dos registros por status (dados fictícios)</p>
+                <div class="barra"><span>Vendedor A</span><span class="t"><i style="width:48%;background:#34d399"></i><i style="width:22%;background:#60a5fa"></i><i style="width:10%;background:#f4bf68"></i></span><span class="n">214</span></div>
+                <div class="barra"><span>Vendedor B</span><span class="t"><i style="width:40%;background:#34d399"></i><i style="width:18%;background:#60a5fa"></i><i style="width:8%;background:#f4bf68"></i></span><span class="n">176</span></div>
+                <div class="barra"><span>Vendedor C</span><span class="t"><i style="width:30%;background:#34d399"></i><i style="width:20%;background:#60a5fa"></i><i style="width:12%;background:#f4bf68"></i></span><span class="n">158</span></div>
+                <div class="barra"><span>Vendedor D</span><span class="t"><i style="width:26%;background:#34d399"></i><i style="width:14%;background:#60a5fa"></i><i style="width:6%;background:#f4bf68"></i></span><span class="n">121</span></div>
+                <div class="barra"><span>Vendedor E</span><span class="t"><i style="width:18%;background:#34d399"></i><i style="width:10%;background:#60a5fa"></i><i style="width:5%;background:#f4bf68"></i></span><span class="n">89</span></div>
+            </div>
+            <div class="painel">
+                <h2>Próximos vencimentos</h2><p class="sub">Ordem por vencimento</p>
+                <table>
+                    <thead><tr><th>Nº</th><th>Portal</th><th>Vence</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr><td>7781203</td><td>Coupa</td><td>hoje 16:00</td><td><span class="tag a">Pendente</span></td></tr>
+                        <tr><td>ME-55190</td><td>ME</td><td>hoje 18:00</td><td><span class="tag">Respondida</span></td></tr>
+                        <tr><td>FD-2231</td><td>Findes</td><td>amanhã</td><td><span class="tag a">Pendente</span></td></tr>
+                        <tr><td>AR-90012</td><td>Ariba</td><td>amanhã</td><td><span class="tag">Respondida</span></td></tr>
+                        <tr><td>7781588</td><td>Coupa</td><td>05/12</td><td><span class="tag a">Pendente</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="nota">Protótipo: o menu interno do dashboard e a barra de topo ("Voltar ao portal") somem. Tudo passa a ficar só no menu lateral à esquerda, inclusive Planilhas e Portais.</div>
+    </div>
+</section>
+
+<!-- Tela 2: Portal aberto pelo menu (sem a navbar flutuante) -->
+<section class="tela" id="tela-portal">
+    <div class="portal">
+        <div class="foto">
+            <img class="fundo" src="../img/Vale-fundo.jpg" alt="">
+            <div class="hero">
+                <p class="por" id="hero-por">Cotações no Coupa para</p>
+                <h1 id="hero-nome">Vale</h1>
+                <p class="st">Robô desligado</p>
+                <dl><div><dt>na fila</dt><dd>0</dd></div><div><dt>respondidos</dt><dd>0</dd></div><div><dt>para imprimir</dt><dd>0</dd></div></dl>
+            </div>
+        </div>
+        <div class="lado">
+            <h2 id="lado-tit">Robô do Coupa</h2>
+            <span class="status"><i></i>Aguardando…</span>
+            <fieldset><legend>Empresa</legend><div class="seg"><label class="on">Vale</label><label>Anglo</label><label>Outra</label></div></fieldset>
+            <button class="btn-ligar" type="button">LIGAR ROBÔ</button>
+            <div class="nota">Protótipo: a barra flutuante dos portais (Coupa · ME · Findes · Ariba · ComprasGov · ArcelorMittal · Voltar) foi removida. Para trocar de portal, use <b>Portais</b> no menu lateral.</div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Só navegação do protótipo
+    const menu = document.querySelector('.mlp');
+    const titulos = { overview: 'Visão geral', vendors: 'Vendedores', quotes: 'Cotações', history: 'Histórico', emails: 'E-mails', cotabot: 'Cotabot',
+        planilha_vale: 'Planilha Vale', planilha_anmyna: 'Planilha Anmyna', sync: 'Sincronização planilha', nfs: 'Notas fiscais (NFs)',
+        monitoramento: 'Monitoramento', atividade: 'Atividade', servidor: 'Servidor', sincronizar: 'Rodar agora',
+        contas: 'Contas e acessos', audit: 'Auditoria', users: 'Usuários e apelidos', config: 'Configurações' };
+    function marcar(el) {
+        menu.querySelectorAll('[aria-current]').forEach(a => a.removeAttribute('aria-current'));
+        if (el) el.setAttribute('aria-current', 'page');
+    }
+    menu.addEventListener('click', e => {
+        const a = e.target.closest('[data-ir]');
+        if (!a) return;
+        e.preventDefault();
+        const ir = a.dataset.ir;
+        document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+        if (ir === 'portal') {
+            const p = a.dataset.portal;
+            document.getElementById('hero-por').textContent = 'Cotações no ' + p + ' para';
+            document.getElementById('lado-tit').textContent = 'Robô do ' + p;
+            document.getElementById('tela-portal').classList.add('ativa');
+        } else {
+            document.getElementById('dash-titulo').textContent = titulos[ir] || 'Visão geral';
+            document.getElementById('tela-dash').classList.add('ativa');
+        }
+        marcar(a.classList.contains('mlp-brand') ? menu.querySelector('[data-ir="overview"].mlp-item') : a);
+    });
+    marcar(menu.querySelector('[data-ir="overview"].mlp-item'));
+    menu.querySelector('.mlp-recolher').addEventListener('click', () => document.body.classList.toggle('ml-recolhido'));
+</script>
+</body>
+</html>

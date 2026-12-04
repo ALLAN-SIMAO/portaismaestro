@@ -1236,6 +1236,7 @@ test('DAV pelo Cotafrete: com a caixinha marcada a Planilha Base vai junto e a t
     const d = Tela.dadosResposta(cota);
     d.planilhaNome = 'base.xlsx';
     d.planilhaArquivo = { name: 'base.xlsx' };
+    d.planilhaCliente = '4521';
     d.itens = [{ n: 1, produto: 'VÁLVULA', quantidade: 3, preco: '150,00', prazo: '10', ncm: '', origem: '0', icms: '18' }];
     Tela.estado.respondendoPortal = true;
     assert.ok(Tela.detalhe(cota).includes('id="drop-dav"') && Tela.detalhe(cota).includes('Gerar DAV com base na planilha'));
@@ -1268,6 +1269,68 @@ test('DAV pelo Cotafrete: com a caixinha marcada a Planilha Base vai junto e a t
     await Tela.enviarRespostaDoModal(cota);
     assert.equal(enviado.planilha, null);
     assert.equal(Tela.davDe(cota), null);
+});
+
+test('Planilha Base sem Cliente e evento sem CNPJ: a tela avisa e não gera o DAV', async () => {
+    const { context, handlers, elements } = setupMinhasCotacoesEnv();
+    elements.toast = { classList: { add() {}, remove() {} }, innerHTML: '' };
+    const Tela = context.window.Tela;
+    handlers.retorno_planilha_json({
+        sucesso: true,
+        portais_robo: { '800779': 'coupa', '800780': 'coupa' },
+        cotacoes: [
+            { 'COTAÇÃO': '800779', 'VENCIMENTO': dataRel(1), 'LOCALIDADE': 'VALE S.A.', 'ITEM': '(Item 1) VÁLVULA', 'QUANTIDADE': '(Item 1) 3 UN' },
+            { 'COTAÇÃO': '800780', 'VENCIMENTO': dataRel(1), 'LOCALIDADE': 'VALE S.A.', 'ITEM': '(Item 1) VÁLVULA', 'QUANTIDADE': '(Item 1) 3 UN',
+              'CNPJ ENTREGA': '33592510005547' }
+        ]
+    });
+    const semCnpj = Tela.estado.lista.find(c => c['COTAÇÃO'] === '800779');
+    const comCnpj = Tela.estado.lista.find(c => c['COTAÇÃO'] === '800780');
+    let enviado = null;
+    context.enviarRespostaCotacaoPortal = async (payload) => { enviado = payload; return { sucesso: true, gerando_dav: true }; };
+    const preparar = cota => {
+        const d = Tela.dadosResposta(cota);
+        Object.assign(d, { planilhaNome: 'base.xlsx', planilhaArquivo: { name: 'base.xlsx' }, planilhaCliente: '', gerarDavPlanilha: true,
+            itens: [{ n: 1, produto: 'VÁLVULA', quantidade: 3, preco: '150,00', prazo: '10', ncm: '', origem: '0', icms: '18' }] });
+        Tela.estado.aberta = Tela.id(cota);
+        Tela.estado.respondendoPortal = true;
+        return d;
+    };
+
+    // sem Cliente na planilha e sem CNPJ no evento: aviso no painel e o envio é barrado
+    const d = preparar(semCnpj);
+    assert.ok(Tela.detalhe(semCnpj).includes('id="aviso-sem-cliente"'));
+    await Tela.enviarRespostaDoModal(semCnpj);
+    assert.equal(enviado, null);
+    assert.match(elements.toast.innerHTML, /sem o Cliente/);
+
+    // Cliente preenchido na planilha: o aviso some e envia
+    d.planilhaCliente = '4521';
+    assert.ok(!Tela.detalhe(semCnpj).includes('id="aviso-sem-cliente"'));
+    await Tela.enviarRespostaDoModal(semCnpj);
+    assert.ok(enviado && enviado.planilha);
+
+    // evento com CNPJ salvo: a ponte do DAV completa o Cliente, sem aviso
+    enviado = null;
+    preparar(comCnpj);
+    assert.ok(!Tela.detalhe(comCnpj).includes('id="aviso-sem-cliente"'));
+    await Tela.enviarRespostaDoModal(comCnpj);
+    assert.ok(enviado && enviado.planilha);
+});
+
+test('ler Planilha Base devolve o Cliente (C31)', async () => {
+    const { context } = setupMinhasCotacoesEnv();
+    const modelo = fs.readFileSync(path.join(__dirname, '../public/PLANILHA BASE.xlsx'));
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(modelo);
+    const ws = wb.getWorksheet('ORÇAMENTO');
+    ws.getCell('B2').value = 'VÁLVULA';
+    ws.getCell('C2').value = 1;
+    let lido = await context.window.lerPlanilhaBaseResposta(await wb.xlsx.writeBuffer());
+    assert.equal(lido.cliente, '');
+    ws.getCell('C31').value = 33592510005547;
+    lido = await context.window.lerPlanilhaBaseResposta(await wb.xlsx.writeBuffer());
+    assert.equal(lido.cliente, '33592510005547');
 });
 
 test('Word padrão Coupa inclui ONDE ENCONTRAR? enviado pelo robô, com links externos válidos e sem duplicidade', async () => {

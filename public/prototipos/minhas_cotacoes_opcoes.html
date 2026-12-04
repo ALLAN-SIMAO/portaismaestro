@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAESTRO | Minhas Cotações — opções</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<!-- mesmo CSS da página real: o visual continua o do portal -->
+<link rel="stylesheet" href="../dashboard-cotacoes/style.css">
+<link rel="stylesheet" href="../dashboard-comum/comum.css">
+<link rel="stylesheet" href="../minhas-cotacoes/tela.css">
+<style>
+/* ---- barra do protótipo (não vai para a página real) ---- */
+.px-proto{position:sticky;top:0;z-index:80;background:#0b0e13;border-bottom:1px solid var(--border);padding:10px 24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px}
+.px-proto b{color:var(--muted);font-weight:550}
+.px-proto .seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.px-proto .seg button{padding:7px 13px;border-radius:99px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:550}
+.px-proto .seg button[aria-pressed=true]{background:#183047;border-color:var(--cyan);color:#cfe8ff}
+.px-proto label{display:flex;gap:6px;align-items:center;color:var(--muted);margin-left:auto}
+.px-nota{width:100%;color:var(--muted);display:flex;gap:22px;flex-wrap:wrap}
+.px-nota .p{color:var(--green)}.px-nota .c{color:var(--amber)}
+.pc-nav{top:0}
+
+/* ---- resumo: cards de prazo menores, numa linha só ---- */
+.px-resumo{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin-bottom:16px}
+.px-resumo .card-num{flex:1 1 150px;padding:10px 14px;display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:12px;text-align:left;min-height:0}
+.px-resumo .card-num::after{display:none}
+.px-resumo .card-num strong{font-size:22px;color:var(--c)}
+.px-resumo .card-num span{display:flex;flex-direction:column;line-height:1.3}
+.px-resumo .card-num small{font-size:11px;color:var(--text);font-weight:550}
+.px-resumo .b-visao{margin:0;flex:0 0 auto}
+.px-visao-corpo{margin:-4px 0 16px}
+
+/* ---- cartão enxuto: avisos viram selos de uma linha ---- */
+.px-selos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.px-selos .tag{font-size:10px;padding:2px 7px}
+.tag.ciano{color:var(--cyan);border-color:#2b4a6e}
+.px-dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+
+/* ---- opção B: tabela ---- */
+.px-tab{width:100%;border-collapse:collapse;font-size:12px}
+.px-tab th{text-align:left;font-size:10px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;padding:10px 12px;border-bottom:1px solid var(--border);background:#141b25;position:sticky;top:0}
+.px-tab td{padding:12px;border-bottom:1px solid #2a344180;vertical-align:middle}
+.px-tab tr.px-linha{cursor:pointer}
+.px-tab tr.px-linha:hover td{background:var(--panel-hover)}
+.px-tab tr.feita td{opacity:.6}
+.px-tab tr.px-grupo td{background:#141b25;font-size:11px;font-weight:600;color:var(--muted);padding:8px 12px}
+.px-tab tr.px-grupo .px-dot{margin-right:6px;color:var(--cor)}
+.px-tab .b-num{font-size:14px}
+.px-tab .px-prod{max-width:340px}
+.px-tab .px-prod b{display:block;font-weight:550;color:#dfe8f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px-tab .px-acoes{display:flex;gap:4px;justify-content:flex-end;align-items:center}
+.px-tab td.px-esq{border-left:3px solid var(--cor)}
+
+/* ---- opção C: lista + painel ---- */
+.px-split{display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start}
+.px-lista{background:#141b25;border:1px solid var(--border);border-radius:14px;max-height:calc(100vh - 170px);overflow:auto;position:sticky;top:70px}
+.px-lista h2{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:12px 14px 6px;display:flex;gap:8px;align-items:center}
+.px-mini{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;background:transparent;padding:11px 14px;border-left:3px solid transparent;border-top:1px solid #2a344160;cursor:pointer}
+.px-mini:hover{background:var(--panel)}
+.px-mini.sel{background:var(--panel);border-left-color:var(--cyan)}
+.px-mini.feita{opacity:.6}
+.px-mini .b-num{font-size:14px}
+.px-mini .px-nome{grid-column:2/4;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px-mini .px-selos{grid-column:2/4;margin-top:2px}
+.px-painel{background:var(--panel);border:1px solid var(--border);border-radius:14px;min-height:400px}
+
+/* ---- detalhe: barra de ações em 3 níveis + abas ---- */
+.px-acoes-det{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 4px}
+.px-acoes-det .sp{flex:1}
+.px-abas{display:flex;gap:2px;border-bottom:1px solid var(--border);margin:16px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.px-abas button{background:transparent;padding:10px 14px;font-size:12px;font-weight:550;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.px-abas button:hover{color:var(--text)}
+.px-abas button[aria-selected=true]{color:var(--text);border-bottom-color:var(--cyan)}
+.px-aba-corpo{padding-top:16px}
+.px-passo{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:14px 0;border-top:1px solid #2a344180}
+.px-passo:first-child{border-top:0;padding-top:0}
+.px-passo .n{width:26px;height:26px;border-radius:50%;background:#1c344b;color:#bce8ff;display:grid;place-items:center;font-size:12px;font-weight:650}
+.px-passo h4{font-size:13px;margin:2px 0 4px;font-weight:600}
+.px-passo p{color:var(--muted);font-size:11px;margin:0 0 10px}
+.px-passo .pc-dropzone{min-height:84px}
+.px-passo .pc-check-ds-linha{margin-bottom:8px}
+
+/* lightbox da print */
+.px-luz{position:fixed;inset:0;background:#000c;z-index:120;display:grid;place-items:center;padding:24px}
+.px-luz figure{margin:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;max-width:900px;width:100%}
+.px-luz .barra{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px}
+.px-luz img{width:100%;border-radius:8px;display:block}
+
+@media (max-width:1000px){
+  .px-split{grid-template-columns:1fr}
+  .px-lista{position:static;max-height:none}
+  .px-tab .px-col-local,.px-tab .px-col-sel{display:none}
+}
+</style>
+</head>
+<body>
+<div class="px-proto">
+  <b>Protótipo — escolha a opção:</b>
+  <div class="seg" id="px-opcoes"></div>
+  <label><input type="checkbox" id="px-captcha"> Simular captcha</label>
+  <div class="px-nota" id="px-nota"></div>
+</div>
+<div id="topo"></div>
+<main id="main" class="dash-main"></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------- dados fictícios ----------------
+const P = ['Rolamento rígido de esferas 6205-2RS','Retentor 25x52x7 NBR','Graxa de lítio EP2 – cartucho 400g','Anel elástico externo 25mm','Bucha de bronze 30x40x25','Arruela lisa M12 zincada'];
+const Q = [
+ {id:1,num:'PPG0241188',origem:'EDIVIT',portal:'coupa',prod:'Rolamento rígido de esferas 6205-2RS',n:3,cid:'Vitória',marca:'SKF',cod:'35001117',d:0,resp:false,novo:true},
+ {id:2,num:'4500998123',origem:'VALE',portal:'vale',prod:'Luva de raspa cano longo',n:1,cid:'Serra',marca:'',cod:'10022871',d:0,resp:false,erro:'Item 2 sem preço na planilha'},
+ {id:3,num:'PPG0241201',origem:'EDIVIT',portal:'coupa',prod:'Mangueira hidráulica 1/2" R2',n:6,cid:'Vitória',marca:'Parker',cod:'35001502',d:0,resp:true,prints:3,dav:{estado:'pronto',numero:'88412'}},
+ {id:4,num:'ME-77812',origem:'MERCADO ELETRÔNICO',portal:'',prod:'Disjuntor tripolar 63A curva C',n:2,cid:'Cariacica',marca:'WEG',cod:'',d:1,resp:false},
+ {id:5,num:'4500998340',origem:'VALE',portal:'vale',prod:'Óleo hidráulico ISO VG 68 – balde 20L',n:4,cid:'Anchieta',marca:'Lubrax',cod:'10023340',d:2,resp:false,dav:{estado:'gerando'}},
+ {id:6,num:'PPG0241250',origem:'EDIVIT',portal:'coupa',prod:'Parafuso sextavado M12x50 aço inox',n:12,cid:'Vitória',marca:'Ciser',cod:'35001988',d:3,resp:false,dav:{estado:'erro',mensagem:'Produto sem NCM no cadastro'}},
+ {id:7,num:'ARI-55120',origem:'',portal:'',prod:'Cabo flexível 4mm² preto (rolo 100m)',n:1,cid:'Linhares',marca:'Sil',cod:'',d:5,resp:true,anmyna:true},
+ {id:8,num:'4500998512',origem:'VALE',portal:'vale',prod:'Correia em V perfil B-54',n:2,cid:'Serra',marca:'Gates',cod:'10024512',d:6,resp:false},
+ {id:9,num:'FIN-3341',origem:'FINDES',portal:'',prod:'Notebook 15" i5 16GB SSD 512GB',n:2,cid:'Vitória',marca:'Dell',cod:'',d:11,resp:false},
+ {id:10,num:'PPG0241302',origem:'EDIVIT',portal:'coupa',prod:'Válvula esfera 2" tripartida',n:1,cid:'Aracruz',marca:'Genebre',cod:'35002210',d:14,resp:false},
+ {id:11,num:'PPG0239910',origem:'EDIVIT',portal:'coupa',prod:'Filtro de ar compressor Atlas',n:2,cid:'Vitória',marca:'Atlas Copco',cod:'35000911',d:-3,resp:false,outro:'MARCOS'},
+];
+
+// ---------------- estado ----------------
+const E = {opc:'A',status:'pendentes',aberta:null,sel:new Set(),confirmando:false,respondeu:null,aba:'produtos',pop:null,captcha:false,luz:null,dav:false,selC:1,
+  resp:{} };
+const R = q => (E.resp[q.id] ||= {planilha:'',gerarDav:false,davs:[],ds:[],dsLinha:false});
+
+// ---------------- ícones (os mesmos da página) ----------------
+const IC = {
+ busca:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',baixar:'<path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/>',
+ excel:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 8 8 8M16 8l-8 8"/>',word:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/>',
+ base:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',copiar:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+ responder:'<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',ok:'<path d="m5 12 4 4L19 6"/>',fechar:'<path d="m6 6 12 12M6 18 18 6"/>',
+ mais:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',local:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',calendario:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ marca:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',ordem:'<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
+ seta:'<path d="m6 9 6 6 6-6"/>',esq:'<path d="m15 6-6 6 6 6"/>',dir:'<path d="m9 6 6 6-6 6"/>',tabela:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+ robo:'<rect x="4" y="8" width="20" height="12" rx="3" transform="translate(-2 0)"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',sair:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+ atualizar:'<path d="M20 7a8.1 8.1 0 0 0-14-2L3 8M3 3v5h5M4 17a8.1 8.1 0 0 0 14 2l3-3M16 16h5v5"/>',cotacoes:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+ upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',pdf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h3"/>',
+ enviar:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/>',dav:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/>',
+ foto:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/>',
+};
+const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+
+// ---------------- regras de prazo ----------------
+const urgen = d => Math.max(.06, Math.min(1, 1 - d/8));
+function prazo(q){
+  if(q.d<0) return {txt:`Venceu há ${-q.d}d`,cls:'red',urg:1};
+  if(q.d===0) return {txt:'Vence hoje',sub:'5h restantes',cls:'red',urg:urgen(0)};
+  if(q.d===1) return {txt:'Amanhã',cls:'amber',urg:urgen(1)};
+  return {txt:`Em ${q.d} dias`,cls:q.d<=7?'blue':'',urg:urgen(q.d)};
+}
+const prazoHtml = q => { const p=prazo(q); return `<span class="pc-prazo ${q.resp?'':p.cls}">${ic(q.resp?'ok':'relogio')}<b>${q.resp?'Respondida':p.txt}</b>${!q.resp&&p.sub?` · ${p.sub}`:''}</span>`; };
+const COR = q => q.erro?'var(--red)':q.resp?'var(--green)':({red:'var(--red)',amber:'var(--amber)',blue:'var(--blue)'}[prazo(q).cls]||'#5b6f88');
+const statusTag = q => q.resp ? '<span class="tag verde">Respondida</span>' : `<span class="tag ${q.d===0?'vermelho':'amarelo'}">Pendente</span>`;
+const DAVT = {gerando:'Gerando DAV…',erro:'Erro no DAV',pronto:'DAV pronto'};
+const tituloDav = s => s.estado==='pronto'&&s.numero ? `DAV ${s.numero} pronto` : DAVT[s.estado];
+
+// selos de uma linha: substituem os blocos de erro / DAV / prints dentro do cartão
+function selos(q){
+  const s=[];
+  if(q.erro) s.push(`<span class="tag vermelho" title="${esc(q.erro)}"><i class="px-dot"></i>Não respondida no portal</span>`);
+  if(q.dav) s.push(`<span class="tag ${q.dav.estado==='pronto'?'verde':q.dav.estado==='erro'?'vermelho':'amarelo'}">${ic('dav')}${esc(tituloDav(q.dav))}</span>`);
+  if(q.prints) s.push(`<span class="tag ciano">${ic('foto')}${q.prints} prints</span>`);
+  if(q.outro) s.push(`<span class="tag azul">De ${esc(q.outro)}</span>`);
+  if(q.anmyna) s.push('<span class="tag" style="color:#a78bfa;border-color:#4c3d74">Planilha Anmyna</span>');
+  return s.length?`<div class="px-selos">${s.join('')}</div>`:'';
+}
+
+// ---------------- filtros ----------------
+function filtradas(){
+  const s=E.status;
+  return Q.filter(q=>{
+    if(q.outro) return true; // na página real só aparece com a busca pelo número exato
+    if(s==='hoje') return q.d===0;
+    if(s==='amanha') return q.d===1;
+    if(s==='semana') return q.d>=1&&q.d<=7;
+    if(s==='pendentes') return !q.resp;
+    return true;
+  }).sort((a,b)=>a.d-b.d||a.resp-b.resp);
+}
+const N = {hoje:Q.filter(q=>q.d===0&&!q.outro).length,hojeP:Q.filter(q=>q.d===0&&!q.resp).length,amanha:Q.filter(q=>q.d===1).length,amanhaP:Q.filter(q=>q.d===1&&!q.resp).length,semana:Q.filter(q=>q.d>=1&&q.d<=7).length,pend:Q.filter(q=>!q.resp&&!q.outro).length,todas:Q.filter(q=>!q.outro).length,resp:Q.filter(q=>q.resp).length};
+const grupos = l => [
+  {t:'Vence hoje',sub:'responda primeiro',cor:'var(--red)',cs:l.filter(q=>q.d===0)},
+  {t:'Esta semana',sub:'de amanhã a 7 dias',cor:'var(--amber)',cs:l.filter(q=>q.d>=1&&q.d<=7)},
+  {t:'Mais adiante',sub:'depois de 7 dias',cor:'var(--blue)',cs:l.filter(q=>q.d>7)},
+  {t:'Vencidas',sub:'de outro vendedor',cor:'#5b6f88',cs:l.filter(q=>q.d<0)},
+].filter(g=>g.cs.length);
+
+// ---------------- pedaços iguais em todas as opções ----------------
+function nav(){
+  return `<nav class="dash-nav pc-nav" aria-label="Topo">
+    <a class="brand" href="#"><span class="brand-logo"><img src="../img/logo-maestro-dashboard.png" alt=""></span><span class="brand-texto">MAESTRO</span></a>
+    <div class="dash-nav-links" style="overflow:visible;">
+      <a href="#" aria-current="page">${ic('cotacoes')}<span>Minhas cotações</span></a>
+      <details class="pc-pop pc-nav-planilhas"><summary class="pc-nav-btn-planilhas">${ic('tabela')}<span>Planilhas</span>${ic('seta')}</summary>
+        <div class="pc-menu pc-menu-planilhas" role="menu"><a href="#">${ic('base')}<span>Planilha Vale</span></a><a href="#">${ic('cotacoes')}<span>Planilha Anmyna</span></a></div></details>
+      <details class="pc-pop pc-nav-planilhas pc-nav-portais"><summary class="pc-nav-btn-planilhas">${ic('robo')}<span>Portais</span>${ic('seta')}</summary>
+        <div class="pc-menu pc-menu-planilhas pc-menu-portais" role="menu">${['Coupa Enterprise','Portal Vale Metais','Mercado Eletrônico','Sistema Findes','SAP Ariba','ComprasGov','ArcelorMittal'].map(t=>`<a href="#">${ic('robo')}<span>${t}</span></a>`).join('')}</div></details>
+      <a href="#">${ic('busca')}<span>Cotabot</span></a>
+      <a href="#">${ic('cotacoes')}<span>Estatísticas</span></a>
+    </div>
+    <div class="dash-nav-right">
+      <span class="source-pill"><span class="status-dot"></span><span>Conectado</span></span>
+      <div class="admin-account"><span class="avatar">JO</span><span>JOÃO SILVA</span></div>
+      <button type="button" class="icon-button" title="Sair" aria-label="Sair">${ic('sair')}</button>
+    </div></nav>`;
+}
+function captcha(){
+  if(!E.captcha) return '';
+  return `<section class="panel pc-captcha-banner" role="alert"><div class="pc-captcha-topo"><div>
+      <div class="eyebrow">Intervenção de segurança solicitada pelo portal</div><h2>⚠️ Desafio Captcha Detectado</h2>
+      <p>Qualquer vendedor pode clicar na imagem abaixo para responder ao Captcha e liberar o robô.</p></div>
+      <button type="button" class="button text small" data-a="captcha-off">Ocultar</button></div>
+    <div class="pc-captcha-palco"><div style="height:120px;display:grid;place-items:center;color:var(--dim);border:1px dashed var(--border);border-radius:8px">imagem do captcha</div></div></section>`;
+}
+function titulo(dica){
+  return `<div class="dash-titulo"><div><div class="eyebrow">Área do vendedor</div><h1>Minhas cotações</h1><p>${dica}</p></div>
+    <div class="dash-estado">
+      <button type="button" class="button" data-a="atualizar" title="Buscar de novo na planilha">${ic('atualizar')}Atualizar</button>
+      <button type="button" class="button primary" data-a="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela">${ic('dav')}Gerar DAV</button>
+    </div></div>`;
+}
+// os 3 cards antigos viram uma linha de "abas" menores + o atalho da visão geral
+function resumo(){
+  const c=(k,rot,v,pe,cor)=>`<button type="button" class="card-num ${E.status===k?'selecionado':''}" style="--c:${cor}" data-a="status" data-v="${k}" aria-pressed="${E.status===k}"><strong>${v}</strong><span><small>${rot}</small><em>${pe}</em></span></button>`;
+  return `<div class="px-resumo">
+    ${c('pendentes','Todas pendentes',N.pend,`de ${N.todas} atribuídas`,'var(--text)')}
+    ${c('hoje','Vencem hoje',N.hoje,`${N.hojeP} sem resposta`,'var(--red)')}
+    ${c('amanha','Vencem amanhã',N.amanha,`${N.amanhaP} sem resposta`,'var(--amber)')}
+    ${c('semana','Próximos 7 dias',N.semana,'de amanhã a 7 dias','var(--cyan)')}
+    ${c('todas','Todas',N.todas,`${N.resp} respondidas`,'var(--muted)')}
+  </div>
+  <details class="b-visao" ${E.pop==='visao'?'open':''} data-pop="visao"><summary>${ic('seta')}Visão geral (gráfico de vencimentos e seu ritmo)</summary><div class="b-grid">${grafico()}${ritmo()}</div></details>`;
+}
+function grafico(){
+  const dias=Array.from({length:14},(_,d)=>{const l=Q.filter(q=>q.d===d);return{d,p:l.filter(q=>!q.resp).length,r:l.filter(q=>q.resp).length}});
+  const max=Math.max(1,...dias.map(x=>x.p+x.r));
+  const rot=d=>d===0?'Hoje':new Date(Date.now()+d*864e5).toLocaleDateString('pt-BR').slice(0,5);
+  return `<section class="panel"><div class="panel-head"><div><h2>Vencimentos nos próximos 14 dias</h2><p>Clique num dia para ver só as cotações dele.</p></div></div>
+    <div class="b-chart"><div class="deadline-chart">${dias.map(x=>`<button type="button" class="day-column ${x.d===0?'today':''}"><span class="bar-value">${x.p+x.r||''}</span><span class="column-stack" style="height:${Math.round((x.p+x.r)/max*100)}%"><i class="segment green" style="flex:${x.r}"></i><i class="segment ${x.d===0?'red':'amber'}" style="flex:${x.p}"></i></span><span class="date-label">${rot(x.d)}</span></button>`).join('')}</div></div></section>`;
+}
+function ritmo(){
+  const C=2*Math.PI*62,p=N.resp/N.todas;
+  const loc=Object.entries(Q.reduce((a,q)=>(a[q.cid]=(a[q.cid]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return `<section class="panel"><div class="panel-head"><div><h2>Seu ritmo</h2><p>Clique numa cidade para filtrar.</p></div></div>
+    <div class="b-ritmo"><div class="anel"><svg viewBox="0 0 140 140"><circle class="fundo" cx="70" cy="70" r="62"/><circle class="valor" cx="70" cy="70" r="62" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-p)}"/></svg><div class="anel-centro"><strong>${Math.round(p*100)}%</strong><span>respondidas</span></div></div>
+    <div class="barras">${loc.map(([l,n])=>`<button type="button" class="barra"><span>${l}</span><span class="barra-trilho"><i style="--w:${n/loc[0][1]*100}%"></i></span><b>${n}</b></button>`).join('')}</div></div></section>`;
+}
+function pilula(id,i,rot,corpo){
+  return `<div class="pc-pill-wrap"><details class="pc-pop" data-pop="${id}" ${E.pop===id?'open':''}><summary class="pc-pill">${ic(i)}<span>${rot}</span>${ic('seta')}</summary><div class="pc-pop-corpo">${corpo}</div></details></div>`;
+}
+function exportar(){
+  const n = E.sel.size || filtradas().length, esc_ = E.sel.size?`${n} selecionada${n>1?'s':''}`:`${n} na lista`;
+  return `<details class="pc-pop pc-exportar" data-pop="exp" ${E.pop==='exp'?'open':''}><summary class="button">${ic('baixar')}<span>Exportar</span><span class="pc-escopo">${esc_}</span></summary>
+    <div class="pc-menu" role="menu"><small>Vai no arquivo: ${esc_}</small>
+      <button type="button" role="menuitem">${ic('excel')}<span><b>Planilha Excel</b><em>Uma linha por cotação, com status e prazo</em></span></button>
+      <button type="button" role="menuitem">${ic('word')}<span><b>Word padrão Coupa</b><em>Documento com todas as cotações e itens</em></span></button></div></details>`;
+}
+function filtros(){
+  const op=l=>`<div class="pc-pop-opcoes">${l.map((t,i)=>`<button type="button" aria-pressed="${i===0}">${t}</button>`).join('')}</div>`;
+  const multi=vals=>`<div class="pc-pop-lista">${vals.map(v=>`<label><input type="checkbox" class="pc-check"><span>${v}</span><small>${Q.filter(q=>q.cid===v||q.marca===v).length}</small></label>`).join('')}</div>`;
+  return `<section class="panel b-filtros"><div class="pc-filtros">
+    <label class="pc-busca">${ic('busca')}<input id="pc-busca" type="search" placeholder="Buscar cotação, produto, código, marca ou cidade" aria-label="Buscar"><kbd>/</kbd></label>
+    <div class="pc-pills">
+      ${pilula('prazo','calendario','Vencimento',op(['Qualquer data','Vence hoje','Até 7 dias','Até 15 dias','Até 30 dias'])+'<div class="pc-pop-periodo"><span>Ou um período</span><label>De <input type="date"></label><label>Até <input type="date"></label></div>')}
+      ${pilula('local','local','Localidade',multi([...new Set(Q.map(q=>q.cid))]))}
+      ${pilula('marca','marca','Marca',multi([...new Set(Q.map(q=>q.marca).filter(Boolean))]))}
+      ${pilula('ordem','ordem','Prioridade',op(['Prioridade','Vence primeiro','Vence por último']))}
+    </div>
+    ${exportar()}</div></section>`;
+}
+function barraSel(l){
+  return `<div class="b-barra">${E.sel.size
+    ? `<div class="pc-selbar">${E.sel.size} selecionada(s). O Exportar agora gera só essas. <button type="button" class="button text small" data-a="limpar-sel">Limpar seleção</button></div>`
+    : `<small>${l.length} de ${N.todas} cotações na fila</small>`}</div>`;
+}
+const atalhos = () => `<div class="pc-atalhos"><span><kbd>/</kbd> buscar</span><span><kbd>←</kbd> <kbd>→</kbd> cotação anterior e próxima</span><span><kbd>Esc</kbd> fechar</span></div>`;
+const chk = q => `<label class="b-sel" title="Selecionar para exportar"><input class="pc-check" type="checkbox" data-sel="${q.id}" ${E.sel.has(q.id)?'checked':''} aria-label="Selecionar ${q.num}"></label>`;
+const copiarNum = q => `<button type="button" class="b-copiar-num" data-a="copiar-num" title="Copiar número" aria-label="Copiar número">${ic('copiar')}</button>`;
+function menuCotacao(q){
+  return `<details class="pc-pop b-mais" data-pop="m${q.id}" ${E.pop==='m'+q.id?'open':''}><summary class="icon-button" title="Exportar esta cotação" aria-label="Mais exportações">${ic('mais')}</summary>
+    <div class="pc-menu" role="menu"><small>Exportar só esta cotação</small>
+      <button type="button" role="menuitem">${ic('word')}<span><b>Word Coupa</b><em>Documento no padrão Coupa</em></span></button>
+      <button type="button" role="menuitem">${ic('base')}<span><b>Planilha Base</b><em>Aba ORÇAMENTO com os ${q.n} produto(s)</em></span></button></div></details>`;
+}
+
+// ---------------- detalhe da cotação (o mesmo nas 3 opções) ----------------
+function detalhe(q){
+  const p=prazo(q);
+  const abas=[['produtos',`Produtos <span class="nav-count">${q.n}</span>`]];
+  if(q.portal) abas.push(['responder',`${ic('responder')}Responder no portal`]);
+  if(q.prints) abas.push(['prints',`Prints <span class="nav-count">${q.prints}</span>`]);
+  abas.push(['campos','Todos os campos']);
+  if(!abas.find(a=>a[0]===E.aba)) E.aba='produtos';
+  // ação principal: Responder (se tem robô) ou Marcar como respondida
+  let principal='';
+  if(E.respondeu===q.id){
+    const prox=filtradas().find(x=>!x.resp&&x.id!==q.id);
+    principal = prox?`<button type="button" class="button primary" data-a="abrir" data-id="${prox.id}">Ir para a próxima pendente: ${prox.num}${ic('dir')}</button>`:'<span class="pc-resp-fim">Nenhuma outra pendente.</span>';
+  } else if(!q.resp){
+    principal = q.portal ? `<button type="button" class="button primary" data-a="aba" data-v="responder">${ic('responder')}Responder no ${q.portal==='coupa'?'Coupa':'Vale'}</button>` : '';
+    principal += E.confirmando
+      ? `<button type="button" class="button ${q.portal?'':'primary'}" data-a="confirmar" data-id="${q.id}">${ic('ok')}Confirmar: respondida</button><button type="button" class="button text" data-a="cancelar">Cancelar</button>`
+      : `<button type="button" class="button ${q.portal?'':'primary'}" data-a="marcar">${ic('ok')}Marcar como respondida</button>`;
+  }
+  return `<div class="pc-det">
+    <header class="pc-det-topo">
+      <div class="eyebrow">Cotação · ${esc(q.cid)}${q.origem?` · ${esc(q.origem)}`:''}${q.anmyna?' · Planilha Anmyna':''}</div>
+      <div class="pc-det-num"><h2>${q.num}</h2><button type="button" class="icon-button" data-a="copiar-num" title="Copiar número">${ic('copiar')}</button>${q.outro?`<span class="tag azul">De ${esc(q.outro)}</span>`:''}</div>
+      <div class="pc-det-linha">${statusTag(q)}<span class="pc-prazo ${p.cls}">${ic('relogio')}<b>${p.txt}</b>${p.sub?` · ${p.sub}`:''}</span></div>
+    </header>
+    <div class="px-acoes-det">
+      ${principal}
+      <span class="sp"></span>
+      <button type="button" class="button" data-a="copiar">${ic('copiar')}Copiar itens</button>
+      <details class="pc-pop" data-pop="det-exp" ${E.pop==='det-exp'?'open':''}><summary class="button" style="list-style:none">${ic('baixar')}Exportar${ic('seta')}</summary>
+        <div class="pc-menu" role="menu"><small>Exportar esta cotação</small>
+          <button type="button" role="menuitem">${ic('word')}<span><b>Word Coupa</b><em>Documento no padrão Coupa</em></span></button>
+          <button type="button" role="menuitem">${ic('base')}<span><b>Planilha Base</b><em>Aba ORÇAMENTO com os ${q.n} produto(s)</em></span></button></div></details>
+    </div>
+    ${q.erro?`<div class="pc-alerta-erro-evento" role="alert"><span class="pc-alerta-erro-dot"></span><span class="pc-alerta-erro-label">Não respondido:</span><strong class="pc-alerta-erro-msg">${esc(q.erro)}</strong></div>`:''}
+    ${q.dav?`<div class="pc-dav-status ${q.dav.estado}" role="status"><strong class="pc-dav-titulo">${esc(tituloDav(q.dav))}</strong>${q.dav.mensagem?`<span class="pc-dav-msg">${esc(q.dav.mensagem)}</span>`:''}</div>`:''}
+    <div class="px-abas" role="tablist">${abas.map(([k,t])=>`<button type="button" role="tab" aria-selected="${E.aba===k}" data-a="aba" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="px-aba-corpo">${E.aba==='produtos'?produtos(q):E.aba==='responder'?responder(q):E.aba==='prints'?prints(q):campos(q)}</div>
+  </div>`;
+}
+function produtos(q){
+  return `<div class="pc-itens">${Array.from({length:q.n},(_,i)=>`<div class="pc-item"><span class="pc-item-n">${i+1}</span><div class="pc-item-prod"><strong>${esc(i?P[i%P.length]:q.prod)}</strong>
+    <div class="pc-item-meta">${q.cod?`<span class="pc-cod">${+q.cod+i*13}</span>`:''}${q.marca?`<span>Marca <b>${esc(q.marca)}</b></span>`:''}</div></div><span class="pc-qtd">${(i+1)*2} UN</span></div>`).join('')}</div>`;
+}
+function campos(q){
+  const c={'COTAÇÃO':`COTAÇÃO/ES (${q.origem||'—'}) > ${q.num}`,'VENCIMENTO':new Date(Date.now()+q.d*864e5).toLocaleDateString('pt-BR'),'LOCALIDADE':q.cid,'VENDEDOR':'JOÃO SILVA','RESPOSTA':q.resp?'RESPONDIDA':'NÃO','COMPRADOR':'Ana Paula','OBSERVAÇÃO':'Entrega no almoxarifado central'};
+  return `<dl class="detail-grid">${Object.entries(c).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+}
+function prints(q){
+  const img=n=>`data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='400' height='240'><rect width='400' height='240' fill='#e8edf3'/><rect x='20' y='20' width='360' height='30' fill='#c9d3de'/><rect x='20' y='70' width='240' height='14' fill='#c9d3de'/><rect x='20' y='96' width='300' height='14' fill='#c9d3de'/><text x='20' y='200' font-family='sans-serif' font-size='22' fill='#555'>Print do item ${n}</text></svg>`)}`;
+  return `<div class="pc-prints-grid">${Array.from({length:q.prints},(_,i)=>`<figure class="pc-print-card"><figcaption><b>Item ${i+1}</b><span>R$ ${(120+i*37).toFixed(2).replace('.',',')} · 15d</span></figcaption>
+    <div class="pc-print-link" data-a="luz" data-v="${i+1}"><img src="${img(i+1)}" alt="Print do item ${i+1}"><div class="pc-print-zoom-hint">🔍 Clique para Ampliar</div></div></figure>`).join('')}</div>`;
+}
+// Responder no portal: os mesmos campos de hoje, em passos numerados
+function responder(q){
+  const r=R(q);
+  const drop=(tipo,i,t,s,cheio)=>`<label class="pc-dropzone ${cheio?'preenchido':''}" data-a="arq" data-v="${tipo}"><span class="pc-drop-icone">${ic(i)}</span><strong>${t}</strong><small>${s}</small></label>`;
+  const arq=(nome,tipo)=>`<div class="pc-drop-arquivos"><div class="pc-drop-arq ok"><span>${ic(tipo)}<b>${esc(nome)}</b></span><button type="button" class="pc-drop-rem" data-a="rem" data-v="${tipo}" aria-label="Remover">${ic('fechar')}</button></div></div>`;
+  const itens=r.planilha?`<div class="pc-resp-itens-lista">${Array.from({length:q.n},(_,i)=>`<div class="pc-resp-item-card"><div class="pc-resp-item-topo"><span class="pc-item-n">${i+1}</span><strong>${esc(i?P[i%P.length]:q.prod)}</strong><span class="pc-qtd">Qtd: ${(i+1)*2}</span></div>
+      <div class="pc-resp-campos-grid">${[['Valor Unitário de Venda (R$)',(120+i*37).toFixed(2).replace('.',',')],['Prazo (Dias)','15'],['NCM','8482.10.10'],['Origem','0'],['ICMS (%)','17']].map(([l,v])=>`<label class="pc-resp-campo"><span>${l}</span><input type="text" value="${v}"></label>`).join('')}</div>
+      ${r.dsLinha?drop('dsi','upload',`Arraste o Datasheet (Item ${i+1})`,'ou clique para selecionar (.pdf)',false):''}</div>`).join('')}</div>`:'<p class="muted" style="font-size:12px">Os itens aparecem aqui depois que você anexar a Planilha Base.</p>';
+  return `<div class="px-passos">
+    <div class="px-passo"><span class="n">1</span><div><h4>Planilha Base</h4><p>Os preços, prazos e NCM são lidos dela.</p>
+      ${r.planilha?arq(r.planilha,'excel'):drop('planilha','base','Arraste a Planilha Base','ou clique para selecionar (.xlsx)')}</div></div>
+    <div class="px-passo"><span class="n">2</span><div><h4>DAV</h4><p>Gere pelo Cotafrete ou anexe um DAV pronto.</p>
+      <label class="pc-check-ds-linha"><input type="checkbox" class="pc-check" data-a="gerar-dav-chk" ${r.gerarDav?'checked':''}><span>Gerar DAV com base na planilha</span></label>
+      ${r.gerarDav?'':(r.davs.length?arq(r.davs[0],'pdf'):drop('dav','upload','Arraste o DAV','ou clique para selecionar (.pdf)'))}</div></div>
+    <div class="px-passo"><span class="n">3</span><div><h4>Datasheet</h4><p>Um para a cotação toda, ou um por item.</p>
+      <label class="pc-check-ds-linha"><input type="checkbox" class="pc-check" data-a="ds-linha" ${r.dsLinha?'checked':''}><span>Datasheet por linha</span></label>
+      ${r.dsLinha?'<p>Anexe cada um no item, no passo 4.</p>':(r.ds.length?arq(r.ds[0],'pdf'):drop('ds','upload','Arraste o Datasheet','ou clique para selecionar um ou mais (.pdf)'))}</div></div>
+    <div class="px-passo"><span class="n">4</span><div><h4>Confira os itens</h4><p>Confira os valores lidos da planilha ou edite qualquer campo antes de enviar.</p>${itens}</div></div>
+  </div>
+  <div class="pc-resp-rodape"><button type="button" class="button text" data-a="aba" data-v="produtos">Cancelar</button>
+    <button type="button" class="button primary" data-a="enviar" ${r.planilha?'':'disabled'}>${ic('enviar')}<span>Enviar Resposta</span></button></div>`;
+}
+
+// ---------------- OPÇÃO A: quadro arrumado ----------------
+function cartaoA(q){
+  const p=prazo(q);
+  return `<article class="b-card ${q.resp?'feita':''} ${q.erro?'com-erro':''} ${q.novo?'pc-novo':''}" style="--cor:${COR(q)}" data-a="abrir" data-id="${q.id}" tabindex="0">
+    <div class="b-num-linha"><span class="b-num">${q.num}</span>${copiarNum(q)}${q.novo?'<span class="pc-selo-novo">NOVA</span>':''}${chk(q)}</div>
+    ${q.origem?`<div class="b-origem">${esc(q.origem)}</div>`:''}
+    <div class="b-prazo">${prazoHtml(q)}${q.resp?'':`<div class="pc-urg ${p.cls}"><i style="--w:${Math.round(p.urg*100)}%"></i></div>`}</div>
+    <div class="b-nome">${esc(q.prod)}</div>
+    ${selos(q)}
+    <div class="b-pe"><span class="lugar">${ic('local')}${esc(q.cid)} · ${q.n} ${q.n>1?'itens':'item'}</span>
+      <button type="button" class="button small" data-a="copiar">${ic('copiar')}Copiar itens</button>${menuCotacao(q)}</div>
+  </article>`;
+}
+function opA(){
+  const l=filtradas(), g=grupos(l);
+  return `${titulo('Comece por <b class="red">Vence hoje</b>. Clique num cartão para ver os produtos, responder e exportar.')}
+    ${resumo()}${filtros()}${barraSel(l)}
+    <div class="b-board n${g.length}" style="--n:${g.length}">${g.map(c=>`<section class="b-col" style="--cor:${c.cor}"><header class="b-col-head"><span class="ponto"></span><h2>${c.t}</h2><p>${c.sub}</p><span class="counter">${c.cs.length}</span></header>
+      <div class="b-cards">${c.cs.map(cartaoA).join('')}</div></section>`).join('')}</div>${atalhos()}`;
+}
+
+// ---------------- OPÇÃO B: tabela ----------------
+function opB(){
+  const l=filtradas(), g=grupos(l);
+  return `${titulo('Uma linha por cotação, já em ordem de prazo. Clique na linha para abrir.')}
+    ${resumo()}${filtros()}${barraSel(l)}
+    <section class="panel" style="overflow:visible"><table class="px-tab">
+      <thead><tr><th class="px-col-sel" style="width:36px"></th><th>Cotação</th><th>Produto</th><th class="px-col-local">Local</th><th>Prazo</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${g.map(c=>`<tr class="px-grupo" style="--cor:${c.cor}"><td colspan="7"><i class="px-dot"></i>${c.t} · ${c.cs.length} <span style="color:var(--dim);font-weight:400">— ${c.sub}</span></td></tr>
+        ${c.cs.map(q=>`<tr class="px-linha ${q.resp?'feita':''}" data-a="abrir" data-id="${q.id}" tabindex="0">
+          <td class="px-esq px-col-sel" style="--cor:${COR(q)}">${chk(q)}</td>
+          <td><div style="display:flex;align-items:center;gap:4px"><span class="b-num">${q.num}</span>${copiarNum(q)}${q.novo?'<span class="pc-selo-novo">NOVA</span>':''}</div><div class="b-origem">${esc(q.origem||(q.anmyna?'ANMYNA':''))}</div></td>
+          <td class="px-prod"><b>${esc(q.prod)}</b><small>${q.n} ${q.n>1?'itens':'item'}${q.marca?` · ${esc(q.marca)}`:''}${q.cod?` · ${q.cod}`:''}</small></td>
+          <td class="px-col-local"><small>${esc(q.cid)}</small></td>
+          <td>${prazoHtml(q)}</td>
+          <td>${selos(q)||'<small>—</small>'}</td>
+          <td><div class="px-acoes"><button type="button" class="button small" data-a="copiar">${ic('copiar')}Copiar itens</button>${menuCotacao(q)}</div></td>
+        </tr>`).join('')}`).join('')}</tbody></table></section>${atalhos()}`;
+}
+
+// ---------------- OPÇÃO C: lista + painel ----------------
+function opC(){
+  const l=filtradas(), g=grupos(l);
+  if(!l.find(q=>q.id===E.selC)&&l[0]) E.selC=l[0].id;
+  const q=Q.find(x=>x.id===E.selC);
+  return `${titulo('Escolha uma cotação na lista; ela abre ao lado, sem janela por cima.')}
+    ${resumo()}${filtros()}${barraSel(l)}
+    <div class="px-split">
+      <aside class="px-lista">${g.map(c=>`<h2><span class="ponto" style="width:8px;height:8px;border-radius:50%;background:${c.cor}"></span>${c.t}<span class="counter" style="margin-left:auto">${c.cs.length}</span></h2>
+        ${c.cs.map(x=>`<div class="px-mini ${x.id===E.selC?'sel':''} ${x.resp?'feita':''}" data-a="sel-c" data-id="${x.id}" tabindex="0" style="border-left-color:${x.id===E.selC?'var(--cyan)':COR(x)}">
+          ${chk(x)}<span class="b-num">${x.num}${x.novo?' <span class="pc-selo-novo">NOVA</span>':''}</span>${prazoHtml(x)}
+          <span class="px-nome">${esc(x.prod)} · ${esc(x.cid)}</span>${selos(x)}</div>`).join('')}`).join('')}</aside>
+      <section class="px-painel">${q?detalhe(q):''}</section>
+    </div>${atalhos()}`;
+}
+
+const OPC={
+  A:{nome:'A · Quadro arrumado',f:opA,p:'Mesmo quadro de hoje, que o time já conhece. Cartão mais limpo: erro, DAV e prints viram selos de uma linha.',c:'Ainda são 3–4 colunas lado a lado; com muitas cotações, é preciso rolar cada coluna.'},
+  B:{nome:'B · Tabela',f:opB,p:'Mais cotações na tela de uma vez, colunas sempre no mesmo lugar. Bom para quem tem muitas cotações.',c:'Mais parecida com planilha; menos visual que o quadro.'},
+  C:{nome:'C · Lista + painel',f:opC,p:'Não abre janela por cima: a cotação aparece ao lado e a lista continua visível.',c:'Precisa de tela larga; em notebook pequeno o painel fica estreito.'},
+};
+
+// ---------------- desenho ----------------
+function render(){
+  document.getElementById('px-opcoes').innerHTML=Object.entries(OPC).map(([k,o])=>`<button type="button" data-opc="${k}" aria-pressed="${E.opc===k}">${o.nome}</button>`).join('');
+  document.getElementById('px-nota').innerHTML=`<span class="p">+ ${OPC[E.opc].p}</span><span class="c">− ${OPC[E.opc].c}</span>`;
+  document.getElementById('main').innerHTML=captcha()+OPC[E.opc].f();
+  janela(); luz(); janelaDav();
+}
+function janela(){
+  let el=document.getElementById('pc-modal');
+  const q=E.opc!=='C'&&Q.find(x=>x.id===E.aberta);
+  if(!q){ if(el) el.remove(); document.body.classList.remove('pc-travado'); return; }
+  if(!el){ el=document.createElement('div'); el.id='pc-modal'; el.className='pc-modal-fundo'; el.innerHTML='<div class="pc-modal" role="dialog" aria-modal="true" tabindex="-1"></div>'; document.body.appendChild(el); document.body.classList.add('pc-travado'); }
+  const l=filtradas(), i=l.indexOf(q);
+  el.firstElementChild.innerHTML=`<div class="pc-modal-barra"><span>${i>=0?`${i+1} de ${l.length} na fila`:'Fora dos filtros atuais'}</span>
+    <button type="button" class="icon-button" data-a="nav" data-v="-1" title="Anterior (←)" aria-label="Anterior">${ic('esq')}</button>
+    <button type="button" class="icon-button" data-a="nav" data-v="1" title="Próxima (→)" aria-label="Próxima">${ic('dir')}</button>
+    <button type="button" class="icon-button" data-a="fechar" title="Fechar (Esc)" aria-label="Fechar">${ic('fechar')}</button></div>${detalhe(q)}`;
+}
+function luz(){
+  let el=document.getElementById('px-luz');
+  if(!E.luz){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='px-luz'; el.className='px-luz'; document.body.appendChild(el); }
+  const src=document.querySelector(`[data-a="luz"][data-v="${E.luz}"] img`)?.src||'';
+  el.innerHTML=`<figure><div class="barra"><span style="margin-right:auto;font-weight:600">Item ${E.luz}</span><button class="button small">－</button><button class="button small">＋</button><button class="button small">Abrir em nova aba</button><button class="button small">${ic('baixar')}Baixar</button><button class="icon-button" data-a="luz-off" aria-label="Fechar">${ic('fechar')}</button></div><img src="${src}" alt=""></figure>`;
+}
+function janelaDav(){
+  let el=document.getElementById('px-dav');
+  if(!E.dav){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='px-dav'; el.className='b-janela-dav'; document.body.appendChild(el); }
+  el.innerHTML=`<div class="b-janela-dav-caixa"><div class="b-janela-dav-barra"><span>Gerar DAV · Cotafrete</span><button type="button" class="icon-button" data-a="dav-off" aria-label="Fechar">${ic('fechar')}</button></div>
+    <div style="flex:1;display:grid;place-items:center;color:var(--dim);min-height:60vh">Cotafrete aberto aqui, já logado</div></div>`;
+}
+function toast(m){ const t=document.getElementById('toast'); t.innerHTML=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2200); }
+function abrir(id){ E.aberta=+id; E.aba='produtos'; E.confirmando=false; E.pop=null; if(E.respondeu!==+id) E.respondeu=null; }
+
+// ---------------- eventos ----------------
+document.addEventListener('click',e=>{
+  const sel=e.target.closest('[data-sel]');
+  if(sel){ e.stopPropagation(); const id=+sel.dataset.sel; sel.checked?E.sel.add(id):E.sel.delete(id); render(); return; }
+  if(e.target.closest('.b-sel')) return;
+  const o=e.target.closest('[data-opc]'); if(o){ E.opc=o.dataset.opc; E.aberta=null; E.pop=null; render(); return; }
+  const sm=e.target.closest('details[data-pop] > summary');
+  if(sm){ e.preventDefault(); e.stopPropagation(); const id=sm.parentElement.dataset.pop; E.pop=E.pop===id?null:id; render(); return; }
+  if(e.target.closest('.pc-menu,.pc-pop-corpo')) { if(e.target.closest('[role=menuitem]')){ E.pop=null; toast('Exportação gerada (simulação)'); render(); } return; }
+  const t=e.target.closest('[data-a]');
+  if(!t){ if(E.pop){E.pop=null;render();} if(e.target.id==='pc-modal'){E.aberta=null;render();} return; }
+  const a=t.dataset.a, v=t.dataset.v, q=Q.find(x=>x.id===(E.opc==='C'?E.selC:E.aberta));
+  switch(a){
+    case 'abrir': abrir(t.dataset.id); break;
+    case 'sel-c': E.selC=+t.dataset.id; E.aba='produtos'; E.confirmando=false; break;
+    case 'fechar': E.aberta=null; break;
+    case 'nav': { const l=filtradas(); const i=l.indexOf(q); const n=l[(i+ +v+l.length)%l.length]; if(n) abrir(n.id); break; }
+    case 'status': E.status=v; break;
+    case 'aba': E.aba=v; break;
+    case 'marcar': E.confirmando=true; break;
+    case 'cancelar': E.confirmando=false; break;
+    case 'confirmar': q.resp=true; E.confirmando=false; E.respondeu=q.id; toast('Marcada como respondida'); break;
+    case 'copiar': e.stopPropagation(); toast('Itens copiados'); return;
+    case 'copiar-num': e.stopPropagation(); toast('Número copiado'); return;
+    case 'atualizar': toast('Atualizado'); return;
+    case 'gerar-dav': E.dav=true; break;
+    case 'dav-off': E.dav=false; break;
+    case 'captcha-off': E.captcha=false; document.getElementById('px-captcha').checked=false; break;
+    case 'limpar-sel': E.sel.clear(); break;
+    case 'luz': E.luz=v; break;
+    case 'luz-off': E.luz=null; break;
+    case 'arq': { e.preventDefault(); const r=R(q); if(v==='planilha') r.planilha='PLANILHA BASE '+q.num+'.xlsx'; if(v==='dav') r.davs=['DAV '+q.num+'.pdf']; if(v==='ds') r.ds=['Datasheet.pdf']; if(v==='dsi') toast('Datasheet do item anexado'); break; }
+    case 'rem': { const r=R(q); if(v==='excel') r.planilha=''; else { r.davs=[]; r.ds=[]; } break; }
+    case 'gerar-dav-chk': R(q).gerarDav=t.checked; break;
+    case 'ds-linha': R(q).dsLinha=t.checked; break;
+    case 'enviar': toast(`Resposta da ${q.num} enviada para a fila do robô`); E.aba='produtos'; break;
+    default: return;
+  }
+  render();
+});
+document.getElementById('px-captcha').addEventListener('change',e=>{E.captcha=e.target.checked;render();});
+document.addEventListener('keydown',e=>{
+  const dig=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if(e.key==='/'&&!dig){e.preventDefault();document.getElementById('pc-busca')?.focus();}
+  else if(e.key==='Escape'){ if(E.luz)E.luz=null; else if(E.dav)E.dav=false; else if(E.pop)E.pop=null; else E.aberta=null; render(); }
+  else if(!dig&&E.aberta&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){ const l=filtradas(),i=l.findIndex(x=>x.id===E.aberta),n=l[(i+(e.key==='ArrowRight'?1:-1)+l.length)%l.length]; abrir(n.id); render(); }
+  else if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='abrir'){ abrir(e.target.dataset.id); render(); }
+});
+document.getElementById('topo').innerHTML=nav();
+render();
+document.body.classList.add('sem-anima');
+})();
+</script>
+</body>
+</html>

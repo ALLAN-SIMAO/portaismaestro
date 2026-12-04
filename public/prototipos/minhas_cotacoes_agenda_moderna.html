@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo | Minhas cotações: agenda moderna</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650;700&display=swap">
+<link rel="stylesheet" href="../dashboard-cotacoes/style.css">
+<link rel="stylesheet" href="../dashboard-comum/comum.css">
+<link rel="stylesheet" href="../minhas-cotacoes/tela.css">
+<link rel="stylesheet" href="../minhas-cotacoes/menu-lateral.css">
+<style>
+:root {
+    --noite: #0b0f15;
+    --noite-2: #131a24;
+    --linha: #1e2733;
+    --marfim: #f5f8fc;
+    --cinza: #8d9aab;
+    --apagado: #566273;
+    --hoje: #ff5a6e;
+    --semana: #ffb340;
+    --adiante: #5b8cff;
+    --feita: #2fd39f;
+    --serif: 'Geist', 'Segoe UI', sans-serif;
+    --sans: 'Geist', 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--noite); color: var(--marfim); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--adiante); outline-offset: 3px; border-radius: 4px; }
+
+/* menu lateral: o mesmo do portal (menu-lateral.css), só garante a fonte dele */
+#topo { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; }
+
+main { padding: 44px 56px 80px; max-width: 1240px; }
+
+/* abertura: a frase diz o que importa hoje */
+.data { color: var(--cinza); font-size: 13px; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: 48px; line-height: 1.08; letter-spacing: -2px; margin: 10px 0 0; }
+
+/* próximos dias: uma coluna por dia, só texto */
+.proximos { margin: 34px 0 38px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--linha); }
+.prox { text-align: left; padding: 16px 16px 4px 0; display: flex; flex-direction: column; gap: 2px; position: relative; }
+.prox::before { content: ""; position: absolute; top: -1px; left: 0; width: 28px; height: 2px; background: var(--c); }
+.prox .sem { font-size: 14.5px; font-weight: 600; color: var(--marfim); }
+.prox .dt { font-size: 12.5px; color: var(--cinza); font-variant-numeric: tabular-nums; }
+.prox .qt { font-size: 13.5px; font-weight: 500; color: var(--marfim); margin-top: 8px; }
+.prox.vazio::before { background: var(--linha); }
+.prox.vazio .sem, .prox.vazio .qt { color: var(--apagado); }
+.prox:hover .sem { text-decoration: underline; text-underline-offset: 4px; }
+.prox[aria-pressed="true"]::before { width: 100%; }
+
+/* busca e filtros: linha só com sublinhado, sem caixas */
+.ferramentas { display: flex; align-items: center; gap: 26px; padding-bottom: 14px; border-bottom: 1px solid var(--linha); flex-wrap: wrap; }
+.busca { flex: 1 1 300px; display: flex; align-items: center; gap: 10px; color: var(--cinza); }
+.busca input { flex: 1; background: transparent; border: 0; outline: 0; font-size: 15px; color: var(--marfim); padding: 6px 0; }
+.busca input::placeholder { color: var(--apagado); }
+.busca svg { width: 18px; height: 18px; flex: none; }
+.filtro { color: var(--cinza); font-size: 13.5px; display: inline-flex; gap: 6px; align-items: center; }
+.filtro:hover { color: var(--marfim); }
+.filtro::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.exportar { background: var(--adiante); color: #fff; font-weight: 600; font-size: 13.5px; padding: 9px 16px; border-radius: 99px; }
+.exportar:hover { background: #7aa2ff; }
+.exportar small { font-weight: 500; opacity: .7; margin-left: 4px; }
+
+/* agenda: dia à esquerda, cotações à direita, separadas só por linhas finas */
+.bloco { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 28px; padding: 26px 0 8px; border-bottom: 1px solid var(--linha); }
+.quando { position: sticky; top: 20px; align-self: start; }
+.quando h2 { font-family: var(--serif); font-weight: 600; font-size: 24px; line-height: 1.1; letter-spacing: -.8px; margin: 0; color: var(--c); }
+.quando p { margin: 4px 0 0; color: var(--cinza); font-size: 12.5px; }
+.linhas { border-left: 2px solid var(--c); }
+.cot { display: grid; grid-template-columns: 140px minmax(0, 1fr) 84px 150px 132px; gap: 20px; align-items: baseline; padding: 14px 0 14px 20px; border-top: 1px solid var(--linha); cursor: pointer; position: relative; }
+.cot:first-child { border-top: 0; padding-top: 2px; }
+.cot:hover { background: linear-gradient(90deg, var(--noite-2), transparent 90%); }
+.cot .num { font-size: 17px; font-weight: 600; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.cot .prod b { display: block; font-weight: 500; font-size: 14.5px; line-height: 1.4; }
+.cot .prod small { color: var(--cinza); font-size: 12.5px; }
+.cot .qtd { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--marfim); }
+.cot .lugar { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cot .acoes { display: flex; gap: 14px; justify-content: flex-end; opacity: 0; transition: opacity .12s; }
+.cot:hover .acoes, .cot:focus-within .acoes { opacity: 1; }
+.cot .acoes button { font-size: 12.5px; color: var(--cinza); }
+.cot .acoes button:hover { color: var(--marfim); text-decoration: underline; text-underline-offset: 3px; }
+.cot .hora { display: block; font-size: 12px; font-weight: 600; color: var(--hoje); margin-top: 2px; }
+.cot.feita .num, .cot.feita .prod b { color: var(--apagado); }
+.cot.feita .num::after { content: "respondida"; display: block; font-size: 11.5px; font-weight: 600; color: var(--feita); letter-spacing: 0; }
+
+.atalhos { margin-top: 30px; color: var(--apagado); font-size: 12px; display: flex; gap: 20px; }
+.atalhos kbd { font-family: inherit; border: 1px solid var(--linha); border-radius: 4px; padding: 0 5px; color: var(--cinza); }
+
+@media (max-width: 1100px) {
+    .cot { grid-template-columns: 120px minmax(0, 1fr) 70px; }
+    .cot .lugar, .cot .acoes { display: none; }
+}
+@media (max-width: 800px) {
+    main { padding: 28px 18px 60px; }
+    h1 { font-size: 34px; }
+    .bloco { grid-template-columns: 1fr; gap: 12px; }
+    .quando { position: static; }
+    .proximos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="mc-lateral">
+<div id="topo"><nav class="dash-nav pc-nav" aria-label="Topo">
+            <div class="ml-cab"><a class="brand" href="../minhas_cotacoes.html"><span class="brand-logo"><img src="../img/logo-maestro-dashboard.png" alt=""></span><span class="brand-texto">MAESTRO</span></a><button type="button" class="ml-recolher" id="ml-recolher" title="Recolher menu" aria-label="Recolher menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button></div><div class="ml-acoes">
+        <span class="ml-tit">Ações</span><span class="ml-tit-sep"></span>
+        <button type="button" class="ml-btn" data-acao="gerar-dav" title="Abrir o Gerar DAV do Cotafrete numa janela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M12 12v6M9 15h6"></path></svg><span>Gerar DAV</span></button>
+        <button type="button" class="ml-btn" data-acao="atualizar" title="Buscar de novo na planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path></svg><span>Atualizar</span></button>
+    </div>
+            <span class="ml-tit">Navegar</span><div class="dash-nav-links" style="overflow:visible;">
+                <a href="../minhas_cotacoes.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg><span>Minhas cotações</span></a>
+                    <details class="pc-pop pc-nav-planilhas" id="pop-planilhas" style="position:relative; display:inline-flex;">
+                        <summary class="pc-nav-btn-planilhas" style="list-style:none; display:flex; align-items:center; gap:7px; padding:8px 12px; border-radius:7px; color:var(--muted); font-size:12px; background:transparent; border:none; cursor:pointer; font-family:inherit; white-space:nowrap; user-select:none;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M9 10v10"></path></svg><span>Planilhas</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                        </summary>
+                        <div class="pc-menu pc-menu-planilhas" role="menu" style="position:absolute; left:0; right:auto; top:calc(100% + 6px); width:200px; z-index:100; background:#202b3c; border:1px solid #455469; border-radius:10px; box-shadow:0 16px 36px #0007; padding:6px; display:flex; flex-direction:column; gap:2px;">
+                            <a href="../planilha_vale.html" role="menuitem" style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px; text-decoration:none; color:var(--text); font-size:12px; font-weight:600; transition:background .15s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18"></path></svg><span>Planilha Vale</span></a>
+                            <a href="../planilha_anmyna.html" role="menuitem" style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px; text-decoration:none; color:var(--text); font-size:12px; font-weight:600; transition:background .15s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg><span>Planilha Anmyna</span></a>
+                        </div>
+                    </details>
+                    <details class="pc-pop pc-nav-planilhas pc-nav-portais" id="pop-portais">
+                        <summary class="pc-nav-btn-planilhas" aria-label="Portais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 8V4M9 14h.01M15 14h.01"></path></svg><span>Portais</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+                        <div class="pc-menu pc-menu-planilhas pc-menu-portais" role="menu" id="menu-portais"><a href="../coupa.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"></path><path d="m3 7 9 5 9-5M12 12v10"></path></svg><span>Coupa Enterprise</span></a><a href="../me.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"></path></svg><span>Mercado Eletrônico</span></a><a href="../findes.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6 4v-4l6 4V4h4v17z"></path><path d="M2 21h20"></path></svg><span>Sistema Findes</span></a><a href="../ariba.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.2 10.1 4 4 0 0 0 7 18z"></path></svg><span>SAP Ariba</span></a><a href="../comprasgov.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 3 8 8M9.5 6.5l8 8M11.25 4.75l-4.5 4.5M19.25 12.75l-4.5 4.5M10.5 11.5 3 19l2 2 7.5-7.5"></path></svg><span>ComprasGov</span></a><a href="../arcelormittal.html" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-6.5 0-4.5-4-6.5-4-11-2.5 1.5-4.5 4-4.5 7-1-1-1.5-2.5-1.5-3.5C7 9.5 5 12 5 15.5 5 19.3 8 22 12 22z"></path></svg><span>ArcelorMittal</span></a></div>
+                    </details>
+                <a href="../cotabot.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"></circle><path d="m16 16 5 5"></path></svg><span>Cotabot</span></a>
+                <details class="pc-pop pc-nav-planilhas ml-estat"><summary class="pc-nav-btn-planilhas" aria-label="Estatísticas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Estatísticas</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+            <div class="pc-menu pc-menu-planilhas" role="menu">
+                <a href="../dashboard2.html?view=overview" role="menuitem" title="Visão geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg><span>Visão geral</span></a><a href="../dashboard2.html?view=vendors" role="menuitem" title="Vendedores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"></path></svg><span>Vendedores</span></a>
+                <a href="../dashboard2.html?view=quotes" role="menuitem" title="Cotações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg><span>Cotações</span></a><a href="../dashboard2.html?view=history" role="menuitem" title="Histórico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path></svg><span>Histórico</span></a>
+            </div></details>
+            </div><div class="ml-atalhos"><kbd>←</kbd> <kbd>→</kbd> cotação anterior e próxima<br><kbd>Esc</kbd> fechar</div>
+            <div class="dash-nav-right"><div class="ml-perfil" title="Vendedor logado"><span class="avatar" aria-hidden="true">MI</span><div class="ml-perfil-txt"><b>MICHELI</b><span class="source-pill" id="mc-conexao"><span class="status-dot"></span><span>Ao vivo</span></span></div><button type="button" class="icon-button" data-acao="sair" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"></path></svg></button></div></div></nav></div>
+
+<main>
+    <div class="data" id="data"></div>
+    <h1 id="frase"></h1>
+
+    <div class="proximos" id="proximos" aria-label="Próximos dias"></div>
+
+    <div class="ferramentas">
+        <label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Buscar cotação, produto, código, marca ou cidade"></label>
+        <button type="button" class="filtro">Localidade</button>
+        <button type="button" class="filtro">Marca</button>
+        <button type="button" class="filtro">Prioridade</button>
+        <button type="button" class="exportar">Exportar <small id="nexp"></small></button>
+    </div>
+
+    <div id="agenda"></div>
+    <div class="atalhos"><span><kbd>/</kbd> buscar</span><span><kbd>←</kbd> <kbd>→</kbd> cotação anterior e próxima</span><span><kbd>Esc</kbd> fechar</span></div>
+</main>
+
+<script>
+const COT = [
+    { n: '171-438226', nome: 'SUPORTE P CAMERA', extra: 'AXIS · +1 produto', qtd: '2 itens', loc: 'Anchieta - ES', d: 0, hora: 'até 11h' },
+    { n: '22789700', nome: 'Drone multirotor Quadricoptero c/camera 1080p; Fabr: DJI//MATRICE 400', qtd: '1 UND', loc: 'Mariana - MG', d: 2 },
+    { n: '22801154', nome: 'Cabo de rede CAT6 caixa 305m', extra: 'Furukawa', qtd: '4 CX', loc: 'Itabira - MG', d: 2, feita: true },
+    { n: '22794723', nome: 'Bateria recarregavel; Fabr: DJI/TB100', qtd: '3 UND', loc: 'Mariana - MG', d: 5 },
+    { n: '237-2025', nome: 'KIT DIDATICO LEGO SPIKE PRIME SET 45678', qtd: '2', loc: 'Sem localidade', d: 10 },
+    { n: '171-529226', nome: 'Sensor Multigás SNIFFER 4D NANO 2+', extra: 'Soarability', qtd: '1 UND', loc: 'Anchieta - ES', d: 30 },
+];
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+const dia = d => { const x = new Date(hoje); x.setDate(x.getDate() + d); return x; };
+const fmt = (x, o) => x.toLocaleDateString('pt-BR', o);
+const cor = d => d === 0 ? 'var(--hoje)' : d <= 7 ? 'var(--semana)' : 'var(--adiante)';
+
+document.getElementById('data').textContent = fmt(hoje, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+const pend = COT.filter(c => !c.feita);
+const nHoje = pend.filter(c => c.d === 0).length, nSem = pend.filter(c => c.d >= 1 && c.d <= 7).length;
+const plural = (n, um, varios) => n === 1 ? um : varios;
+document.getElementById('frase').textContent = nHoje
+    ? `${nHoje} ${plural(nHoje, 'cotação vence', 'cotações vencem')} hoje`
+    : 'Nenhuma cotação vence hoje';
+document.getElementById('nexp').textContent = pend.length;
+
+// próximos 7 dias: dia da semana, data e quantas cotações vencem
+document.getElementById('proximos').innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const d = i + 1, x = dia(d), n = COT.filter(c => c.d === d).length;
+    const sem = d === 1 ? 'Amanhã' : fmt(x, { weekday: 'long' }).replace(/^./, c => c.toUpperCase());
+    return `<button type="button" class="prox ${n ? '' : 'vazio'}" style="--c:${cor(d)}" aria-pressed="false">
+        <span class="sem">${sem}</span><span class="dt">${fmt(x, { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+        <span class="qt">${n ? `${n} ${plural(n, 'cotação', 'cotações')}` : 'nenhuma'}</span></button>`;
+}).join('');
+document.getElementById('proximos').addEventListener('click', e => {
+    const b = e.target.closest('.prox'); if (!b) return;
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    document.querySelectorAll('.prox').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    b.setAttribute('aria-pressed', String(on));
+});
+
+// agenda por dia
+const dias = [...new Set(COT.map(c => c.d))].sort((a, b) => a - b);
+document.getElementById('agenda').innerHTML = dias.map(d => {
+    const x = dia(d), semana = fmt(x, { weekday: 'long' }).replace(/-feira$/, '').replace(/^./, c => c.toUpperCase());
+    const titulo = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d <= 6 ? semana : fmt(x, { day: '2-digit', month: '2-digit' });
+    const sub = d === 0 ? 'responda primeiro' : d <= 6 ? `${fmt(x, { day: '2-digit', month: '2-digit' })}, em ${d} dias` : `${semana}, em ${d} dias`;
+    return `<section class="bloco" style="--c:${cor(d)}">
+        <div class="quando"><h2>${titulo}</h2><p>${sub}</p></div>
+        <div class="linhas">${COT.filter(c => c.d === d).map(c => `
+            <article class="cot ${c.feita ? 'feita' : ''}" tabindex="0" aria-label="Cotação ${esc(c.n)}">
+                <div class="num">${esc(c.n)}${c.hora && !c.feita ? `<span class="hora">${esc(c.hora)}</span>` : ''}</div>
+                <div class="prod"><b>${esc(c.nome)}</b>${c.extra ? `<small>${esc(c.extra)}</small>` : ''}</div>
+                <div class="qtd">${esc(c.qtd)}</div>
+                <div class="lugar">${esc(c.loc)}</div>
+                <div class="acoes"><button type="button">Copiar itens</button><button type="button">Exportar</button></div>
+            </article>`).join('')}</div>
+    </section>`;
+}).join('');
+// recolher o menu, como no portal
+document.getElementById('ml-recolher').addEventListener('click', () => document.body.classList.toggle('ml-recolhido'));
+</script>
+</body>
+</html>

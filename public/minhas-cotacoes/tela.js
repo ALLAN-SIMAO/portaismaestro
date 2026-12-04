@@ -216,6 +216,13 @@
         // cotações de OUTRO vendedor achadas pela busca do número exato (permissão conferida no servidor)
         outros: [], outrosNumero: '', portaisOutros: {},
     };
+    // Planilha Base sem o Cliente e evento sem o CNPJ salvo pelo robô (CNPJ ENTREGA): o Cotafrete recusa o DAV
+    const AVISO_SEM_CLIENTE = 'A Planilha Base está sem o Cliente (Código ou CNPJ/CPF, célula C31) e o evento não trouxe o CNPJ. '
+        + 'Preencha o Cliente na planilha e anexe de novo.';
+    function planilhaSemCliente(c, d) {
+        return Boolean(d && d.planilhaArquivo) && !String(d.planilhaCliente || '').trim()
+            && !String((c && c['CNPJ ENTREGA']) || '').trim();
+    }
     function dadosResposta(c) {
         if (!c) return null;
         const k = id(c);
@@ -225,6 +232,7 @@
                 planilhaArquivo: null,   // com "Gerar DAV com base na planilha", vai ao Cotafrete
                 gerarDavPlanilha: false,
                 planilhaErro: '',
+                planilhaCliente: '',   // Cliente (C31) lido da planilha anexada
                 carregandoPlanilha: false,
                 davs: [],
                 datasheets: [],
@@ -613,6 +621,7 @@
                     </label>
                     ${d.planilhaNome ? `<div class="pc-drop-arquivos"><div class="pc-drop-arq ok"><span title="${esc(d.planilhaNome)}">${icone('excel')}<b>${esc(d.planilhaNome)}</b></span><button type="button" class="pc-drop-rem" data-acao="limpar-planilha-resp" data-id="${k}" title="Remover planilha" aria-label="Remover planilha">${icone('fechar')}</button></div></div>` : ''}
                     ${d.planilhaErro ? `<small class="pc-drop-erro">${esc(d.planilhaErro)}</small>` : ''}
+                    ${planilhaSemCliente(c, d) ? `<small class="pc-drop-erro" id="aviso-sem-cliente">${esc(AVISO_SEM_CLIENTE)}</small>` : ''}
                     </div>
                 </div>
                 <div class="pc-drop-col">
@@ -1459,12 +1468,14 @@
                 }
                 const lido = await lerPlanilhaBaseResposta(arq, c);
                 d.itens = Array.isArray(lido && lido.itens) ? lido.itens : [];
+                d.planilhaCliente = String((lido && lido.cliente) || '').trim();
                 d.planilhaArquivo = arq;
                 d.itensSalvos = false;
                 d.carregandoPlanilha = false;
                 d.enviado = false;
                 redesenhar();
-                toast(`Planilha <b>${esc(d.planilhaNome)}</b> carregada (${d.itens.length} ${d.itens.length === 1 ? 'item' : 'itens'}). Confira os dados abaixo.`);
+                toast(`Planilha <b>${esc(d.planilhaNome)}</b> carregada (${d.itens.length} ${d.itens.length === 1 ? 'item' : 'itens'}). Confira os dados abaixo.`
+                    + (planilhaSemCliente(c, d) ? `<br>${esc(AVISO_SEM_CLIENTE)}` : ''));
             } catch (err) {
                 d.carregandoPlanilha = false;
                 d.planilhaErro = (err && err.message) ? err.message : 'Erro ao ler a planilha.';
@@ -1508,6 +1519,10 @@
         const gerarDav = Boolean(d.gerarDavPlanilha);
         if (gerarDav && !(d.planilhaArquivo && /\.xlsx$/i.test(d.planilhaNome))) {
             toast('Para gerar o DAV, a Planilha Base precisa ser .xlsx.');
+            return;
+        }
+        if (gerarDav && planilhaSemCliente(c, d)) {
+            toast(esc(AVISO_SEM_CLIENTE));
             return;
         }
         d.enviando = true;
@@ -1578,6 +1593,7 @@
             d.planilhaNome = '';
             d.planilhaArquivo = null;
             d.planilhaErro = '';
+            d.planilhaCliente = '';
             d.itens = [];
             d.itensSalvos = false;
             redesenhar();

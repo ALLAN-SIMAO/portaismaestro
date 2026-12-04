@@ -1,0 +1,124 @@
+/* Minhas cotações: camada visual ("mesa de cotações").
+   Carregada por último em minhas_cotacoes.html; só muda a aparência, não a estrutura nem o comportamento.
+   Para voltar ao visual anterior, basta tirar o <link> deste arquivo. */
+
+:root {
+    --bg: #0d131b;
+    --nav: #111924;
+    --panel: #151e2a;
+    --panel-hover: #1a2534;
+    --border: #233041;
+    --text: #e9eef5;
+    --muted: #8fa0b5;
+    --dim: #6c7d92;
+    --cyan: #6aa7e8;
+    --blue: #6ea8f5;
+    --green: #4fcf9c;
+    --amber: #e9b85c;
+    --red: #f27b7b;
+    --regra: #1c2735;
+    --num: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
+    font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+}
+body { font-size: 13px; -webkit-font-smoothing: antialiased; }
+
+/* ---------- cabeçalho ---------- */
+.dash-titulo { margin-bottom: 22px; }
+.dash-titulo .eyebrow { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--dim); }
+.dash-titulo h1 { font-family: var(--num); font-size: 40px; font-weight: 600; letter-spacing: -.5px; line-height: 1.05; margin-top: 2px; }
+.dash-titulo p { font-size: 13px; margin-top: 8px; }
+.dash-titulo p b.red { color: var(--red); font-weight: 600; }
+
+/* ---------- números do topo: uma faixa só, dividida ---------- */
+.b-cards-num { gap: 0; margin-bottom: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.b-cards-num .card-num { background: transparent; border: 0; border-radius: 0; border-left: 1px solid var(--border); padding: 18px 22px 16px; gap: 4px; }
+.b-cards-num .card-num:first-child { border-left: 0; }
+.b-cards-num .card-num::after { display: none; }
+.b-cards-num .card-num:hover { transform: none; background: var(--panel-hover); }
+.b-cards-num .card-num small { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.b-cards-num .card-num small::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
+.b-cards-num .card-num strong { font-family: var(--num); font-size: 44px; font-weight: 600; letter-spacing: -1px; line-height: 1; color: #46566b; }
+.b-cards-num .card-num strong:not([data-contar="0"]) { color: var(--c); }
+.b-cards-num .card-num em { font-size: 11.5px; color: var(--dim); }
+.b-cards-num .card-num.selecionado { background: color-mix(in srgb, var(--c) 9%, var(--panel)); box-shadow: inset 0 3px 0 var(--c); }
+.b-cards-num .card-num:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+
+/* ---------- visão geral ---------- */
+.b-visao > summary { font-size: 12px; font-weight: 500; }
+.b-visao .panel { background: var(--panel); border-color: var(--border); border-radius: 14px; }
+.b-visao .panel-head h2 { font-size: 14px; font-weight: 600; }
+.b-visao .panel-head p { font-size: 11.5px; color: var(--dim); }
+.b-chart .date-label { font-family: var(--num); font-size: 11.5px; }
+.b-chart .bar-value { font-family: var(--num); font-size: 13px; font-weight: 600; }
+.b-chart .column-stack { border-radius: 4px 4px 2px 2px; }
+.b-ritmo .anel-centro strong { font-family: var(--num); font-size: 30px; font-weight: 600; }
+.b-ritmo .barra { font-size: 11.5px; }
+.b-ritmo .barra b { font-family: var(--num); font-size: 13px; }
+.b-ritmo .barra-trilho { height: 6px; background: var(--regra); }
+.anel .fundo { stroke: var(--regra); }
+
+/* ---------- busca e filtros: sem caixa em volta ---------- */
+.b-filtros { background: transparent; border: 0; padding: 0; margin-bottom: 18px; }
+.pc-busca { height: 46px; background: var(--panel); border-color: var(--border); border-radius: 12px; }
+.pc-busca input { font-size: 14px; }
+.pc-busca:focus-within { border-color: var(--cyan); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 20%, transparent); }
+.pc-pill { height: 40px; padding: 0 14px; background: var(--panel); border-color: var(--border); color: #c9d5e3; font-size: 12.5px; font-weight: 500; }
+.pc-pill:hover { background: var(--panel-hover); border-color: #34465c; }
+.pc-pill-wrap.ativo .pc-pill { background: color-mix(in srgb, var(--cyan) 16%, var(--panel)); border-color: color-mix(in srgb, var(--cyan) 55%, transparent); color: #dcebfb; }
+.pc-pop-corpo, .pc-menu { background: #18222f; border-color: #2c3b4f; }
+.pc-pop-opcoes button:hover, .pc-pop-lista label:hover, .pc-menu button:hover { background: #223043; }
+.button.primary { background: #2f6fd0; border-color: #3d7fe0; }
+.button.primary:hover { background: #3a7ce0; }
+.pc-escopo { font-family: var(--num); font-size: 11px; }
+body.mc-lateral #main .pc-filtros .pc-exportar { flex-basis: auto; margin-left: auto; }
+.b-barra { margin-bottom: 14px; min-height: 0; }
+.b-barra > small { font-size: 12px; color: var(--dim); }
+
+/* ---------- raias por prazo: sem caixa, só um traço colorido no topo ---------- */
+.b-board { gap: 22px; }
+.b-board.n1, .b-board.n2 { max-width: 1180px; }
+.b-col { background: transparent; border: 0; border-radius: 0; }
+.b-col-head { background: transparent; border: 0; border-top: 2px solid var(--cor); border-radius: 0; padding: 12px 2px 4px; align-items: baseline; gap: 10px; }
+.b-col-head .ponto { display: none; }
+.b-col-head h2 { font-family: var(--num); font-size: 19px; font-weight: 600; letter-spacing: -.1px; }
+.b-col-head p { font-size: 12px; color: var(--dim); }
+.b-col-head .counter { background: transparent; padding: 0; font-family: var(--num); font-size: 19px; font-weight: 600; color: var(--cor); }
+.b-cards { padding: 10px 0 0; gap: 12px; }
+
+/* ---------- cartão ---------- */
+.b-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 12px 20px; box-shadow: inset 3px 0 0 var(--cor, #4a5d75); transition: border-color .15s, background .15s; }
+.b-card::before { display: none; }
+.b-card:hover { transform: none; background: var(--panel-hover); border-color: #314257; }
+.b-card:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.b-num { font-family: var(--num); font-size: 26px; font-weight: 600; letter-spacing: 0; color: #fff; line-height: 1.1; }
+.b-origem { text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+.b-prazo { margin-top: 6px; }
+.pc-prazo { font-size: 12px; }
+.pc-prazo b { font-weight: 600; }
+.pc-urg { height: 3px; background: var(--regra); }
+.b-nome { font-size: 14px; font-weight: 500; color: var(--text); margin-top: 10px; line-height: 1.45; }
+.b-chips { margin-top: 10px; }
+.b-chips .pc-qtd { font-family: var(--num); font-size: 12.5px; font-weight: 600; background: var(--regra); color: #d6e4f3; border-radius: 6px; padding: 2px 8px; }
+.pc-cod { font-family: var(--num); font-size: 11.5px; background: transparent; border-color: #2c3b4f; color: #a9c3dc; }
+.b-chips .tag { font-size: 11px; color: var(--muted); border-color: #2c3b4f; }
+.pc-mais { font-size: 11.5px !important; }
+.b-pe { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--regra); font-size: 11.5px; }
+.b-pe .button.small { background: transparent; border-color: transparent; color: var(--muted); font-size: 11.5px; }
+.b-pe .button.small:hover { background: #223043; color: var(--text); }
+.b-mais > summary { border-color: transparent; }
+.b-mais > summary:hover { border-color: var(--border); }
+.b-card.feita { opacity: .55; }
+
+/* ---------- janela da cotação ---------- */
+.pc-modal { background: var(--panel); border-color: #2c3b4f; }
+.pc-modal-barra { background: var(--panel); }
+.pc-det-num h2 { font-family: var(--num); font-size: 36px; font-weight: 600; letter-spacing: 0; }
+.pc-item-n, .pc-item .pc-qtd { font-family: var(--num); }
+
+@media (max-width: 650px) {
+    .dash-titulo h1 { font-size: 32px; }
+    .b-cards-num .card-num { padding: 14px 16px; }
+    .b-cards-num .card-num strong { font-size: 34px; }
+    .b-cards-num .card-num:nth-child(3) { border-left: 0; border-top: 1px solid var(--border); }
+    body.mc-lateral #main .pc-filtros .pc-exportar { flex-basis: 100%; }
+}
