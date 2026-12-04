@@ -1313,6 +1313,8 @@
     let timerCaptchaGlobal = null;
     function receberCaptcha(imagemB64) {
         if (!imagemB64) return;
+        // Com o modal comum (dashboard-comum/captcha-global.js) o captcha aparece nele, não no banner da tela
+        if (typeof window !== 'undefined' && window.CaptchaGlobal) return;
         const jaEstavaAberto = Boolean(estado.captchaImagem);
         const novaSrc = String(imagemB64).startsWith('data:image')
             ? String(imagemB64)
